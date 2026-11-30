@@ -17,7 +17,8 @@ from __future__ import annotations
 
 __version__ = "1.0.0"
 
-CHANNELS = ("youtube", "threads", "instagram", "naver_clip", "naver_blog")
+CHANNELS = ("youtube", "youtube_studio", "threads", "threads_web", "instagram",
+            "instagram_web", "naver_clip", "naver_blog", "tistory")
 
 
 def __getattr__(name):

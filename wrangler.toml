@@ -66,10 +66,14 @@ GITHUB_REF = "main"
 # 승인 게이트를 자동화할 때만 true (첫 10편은 false 권장)
 AUTO_DISPATCH = "false"
 BATCH_LIMIT = "2"
+# 쇼츠 공장 무인 순환 — true 면 크론이 scripted 큐가 빈 것을 보고 factory.yml 을 깨운다.
+AUTO_FACTORY = "false"
+FACTORY_BATCH = "1"
 
 # 비밀값은 여기에 쓰지 않는다 (wrangler secret 으로만):
 #   ADMIN_TOKEN   대시보드 Bearer 토큰 (16자 이상)
-#   GITHUB_PAT    Actions workflow_dispatch 권한 PAT (repo:actions)
+#   GITHUB_PAT    Actions workflow_dispatch 권한 PAT (repo:actions) — factory.yml 디스패치에 필요
+#   (선택) ANTHROPIC_API_KEY / GEMINI_API_KEY 는 Worker 가 아니라 GitHub 시크릿에 둔다.
 #   참고: GITHUB_PAT 가 없어도 Worker 는 동작하며, 디스패치 대신 D1 대기열에 적재한다.
 
 # 커스텀 도메인 예시

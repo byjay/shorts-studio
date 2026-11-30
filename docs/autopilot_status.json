@@ -1,8 +1,8 @@
 {
  "schema": "autopilot_status@1",
- "run_id": "20261201-002030",
- "generated_at": "2026-12-01T00:22:06+09:00",
- "elapsed_s": 0.0,
+ "run_id": "20261201-011859",
+ "generated_at": "2026-12-01T01:20:59+09:00",
+ "elapsed_s": 120.8,
  "origin": "https://go.codeb.app",
  "dry": false,
  "stages": [
@@ -20,74 +20,323 @@
    "mode": "auto",
    "label": "자동",
    "ok": true,
-   "detail": "2건 생성 · 규칙 통과 2 (script_rules v4 · sns_viral_rules v1)",
+   "detail": "2건 생성 · 규칙 통과 2 · 반려 0 (script_rules v4 · sns_viral_rules v1)",
    "items": 2,
    "rejected": 0
   },
   {
-   "stage": "links",
-   "mode": "semi",
-   "label": "반자동",
+   "stage": "render",
+   "mode": "skipped",
+   "label": "건너뜀",
    "ok": true,
-   "detail": "2건 슬러그 배정 → https://go.codeb.app/<slug> · SQL links_20261201-002030.sql · D1 반영은 PIN 필요(DASH_URL·DASH_PIN)",
+   "detail": "렌더 생략(--render 미지정) — 기존 산출물만 사용"
+  },
+  {
+   "stage": "links",
+   "mode": "auto",
+   "label": "자동",
+   "ok": true,
+   "detail": "2건 슬러그 배정 → https://go.codeb.app/<slug> · SQL links_20261201-011859.sql · 스냅샷 병합 2건(2추가/0갱신) · 배포 후 열림",
    "rows": 2,
-   "sql": "/workspace/repos/shorts-studio/state/autopilot/links_20261201-002030.sql",
-   "json": "/workspace/repos/shorts-studio/state/autopilot/links_20261201-002030.json",
-   "pushed": null
+   "sql": "/workspace/repos/shorts-studio/state/autopilot/links_20261201-011859.sql",
+   "json": "/workspace/repos/shorts-studio/state/autopilot/links_20261201-011859.json",
+   "applied": {
+    "method": "snapshot",
+    "path": "/workspace/repos/gisablog/blog/dash/data/snapshot.json",
+    "exists": true,
+    "added": 2,
+    "updated": 0,
+    "unchanged": 0,
+    "error": "",
+    "written": true,
+    "applied": 2,
+    "requires_deploy": true,
+    "note": "gisablog 커밋·푸시 후 Pages 배포가 끝나면 /go/<slug> 가 열린다"
+   }
   },
   {
    "stage": "publish",
    "mode": "blocked",
    "label": "대기",
    "ok": true,
-   "detail": "발행 가능 채널 0개(OAuth 토큰·네이버 세션 없음) — 큐와 매니페스트만 생성 (manifest_20261201-002030.json)",
+   "detail": "계획만(외부 전송 0) · 렌더 0/2 · 채널 준비 0개 · checkpoint instagram, instagram_web",
    "channels": [
     {
      "channel": "youtube",
      "state": "NEEDS_CONFIG",
      "label": "YouTube 쇼츠",
+     "kind": "api",
      "why": "Google OAuth가 없다(client_id, client_secret, refresh_token). `python publish_all.py auth google` → 1회 승인 후 state/tokens/google.json 생성. verified 여부와 무관하게 업로드는 되지만, 동의화면이 '테스트'면 refresh token이 7일 만료된다. 할당량은 기본 100편/일."
     },
     {
      "channel": "threads",
      "state": "NEEDS_CONFIG",
      "label": "Threads",
+     "kind": "api",
      "why": "Threads API 설정 없음(THREADS_USER_ID / THREADS_ACCESS_TOKEN). Meta 개발자 콘솔에서 Threads 유스케이스 앱 생성 → threads_basic·threads_content_publish 승인 → long-lived 토큰(60일) 발급."
     },
     {
      "channel": "instagram",
-     "state": "NEEDS_CONFIG",
+     "state": "SKIPPED",
      "label": "Instagram 릴스",
-     "why": "Instagram Graph API 설정 없음(IG_USER_ID / IG_ACCESS_TOKEN). 인스타 계정을 프로페셔널로 전환 → Facebook 페이지 연결 → Meta 앱에 instagram_basic·instagram_content_publish 권한(앱 검수) 필요."
+     "kind": "api",
+     "why": "@gisaclub 계정이 로그인 checkpoint(2차 확인)에 걸린 이력 — 자동 로그인·게시를 시도하지 않는다(계정 잠금은 되돌릴 수 없다).",
+     "checkpoint": true
+    },
+    {
+     "channel": "youtube_studio",
+     "state": "NEEDS_SESSION",
+     "label": "YouTube 스튜디오(웹)",
+     "kind": "browser",
+     "why": "YOUTUBE_STUDIO_SESSION 없음 — `python publish_all.py session export --channel youtube_studio` 로 1회 로그인 후 저장 · python publish_all.py session export --channel youtube_studio --out /workspace/repos/shorts-studio/state/sessions/youtube_studio.json",
+     "session": {
+      "exists": false,
+      "expired": false,
+      "days_left": null,
+      "path": ""
+     }
+    },
+    {
+     "channel": "threads_web",
+     "state": "NEEDS_SESSION",
+     "label": "Threads 웹",
+     "kind": "browser",
+     "why": "THREADS_SESSION 없음 — `python publish_all.py session export --channel threads` 로 1회 로그인 후 저장 · python publish_all.py session export --channel threads --out /workspace/repos/shorts-studio/state/sessions/threads.json",
+     "session": {
+      "exists": false,
+      "expired": false,
+      "days_left": null,
+      "path": ""
+     }
     },
     {
      "channel": "naver_clip",
      "state": "NEEDS_SESSION",
      "label": "네이버 클립",
-     "why": "NAVER_SESSION(저장 세션 JSON)이 없다. 로그인 상태를 export 한 파일 경로를 준다. `python publish_all.py session check --session <파일>` 로 유효성부터 확인."
+     "kind": "browser",
+     "why": "NAVER_SESSION 없음 — `python publish_all.py session export --channel naver_clip` 로 1회 로그인 후 저장 · python publish_all.py session export --channel naver_clip --out /workspace/repos/shorts-studio/state/sessions/naver.json",
+     "session": {
+      "exists": false,
+      "expired": false,
+      "days_left": null,
+      "path": ""
+     }
     },
     {
      "channel": "naver_blog",
      "state": "NEEDS_SESSION",
      "label": "네이버 블로그",
-     "why": "NAVER_SESSION(저장 세션 JSON)이 없다. 로그인 상태를 export 한 파일 경로를 준다. `python publish_all.py session check --session <파일>` 로 유효성부터 확인."
+     "kind": "browser",
+     "why": "NAVER_SESSION 없음 — `python publish_all.py session export --channel naver_clip` 로 1회 로그인 후 저장 · python publish_all.py session export --channel naver_clip --out /workspace/repos/shorts-studio/state/sessions/naver.json",
+     "session": {
+      "exists": false,
+      "expired": false,
+      "days_left": null,
+      "path": ""
+     }
+    },
+    {
+     "channel": "tistory",
+     "state": "NEEDS_SESSION",
+     "label": "티스토리",
+     "kind": "browser",
+     "why": "TISTORY_SESSION 없음 — `python publish_all.py session export --channel tistory` 로 1회 로그인 후 저장 · python publish_all.py session export --channel tistory --out /workspace/repos/shorts-studio/state/sessions/tistory.json",
+     "session": {
+      "exists": false,
+      "expired": false,
+      "days_left": null,
+      "path": ""
+     }
+    },
+    {
+     "channel": "instagram_web",
+     "state": "SKIPPED",
+     "label": "Instagram 릴스(웹)",
+     "kind": "browser",
+     "why": "웹 업로드도 같은 계정 checkpoint 를 건드린다 — 자동화 금지.",
+     "session": {
+      "exists": false,
+      "expired": false,
+      "days_left": null,
+      "path": ""
+     },
+     "checkpoint": true
     }
    ],
-   "manifest": "/workspace/repos/shorts-studio/state/autopilot/manifest_20261201-002030.json",
-   "rendered": 0
+   "manifest": "/workspace/repos/shorts-studio/state/autopilot/manifest_20261201-011859.json",
+   "rendered": 0,
+   "publish_mode": "dry",
+   "results": [],
+   "report": "/workspace/repos/shorts-studio/state/autopilot/publish_20261201-011859.json",
+   "human_tasks": {
+    "open": 18,
+    "items": [
+     {
+      "id": "ht_e3fb85c34196",
+      "channel": "instagram_web",
+      "kind": "checkpoint",
+      "kind_label": "사람 확인(checkpoint)",
+      "job": "",
+      "title": "Instagram 릴스(웹) — 사람 확인(checkpoint)",
+      "detail": "웹 업로드도 같은 계정 checkpoint 를 건드린다 — 자동화 금지. 자동 발행 건너뜀",
+      "action": "앱에서 직접 게시. 세션이 살아나면 정책에서 이 채널을 뺀다(사람 결정).",
+      "evidence": "policy: publish/policy.py",
+      "priority": 5,
+      "status": "open",
+      "created_at": "2026-12-01T01:16:51+09:00",
+      "resolved_at": ""
+     },
+     {
+      "id": "ht_c574ad2b4220",
+      "channel": "tistory",
+      "kind": "config",
+      "kind_label": "API·앱 설정",
+      "job": "",
+      "title": "티스토리 — API·앱 설정",
+      "detail": "티스토리 블로그 ID가 필요하다(--tistory-blog 또는 TISTORY_BLOG)",
+      "action": "",
+      "evidence": "",
+      "priority": 5,
+      "status": "open",
+      "created_at": "2026-12-01T01:16:51+09:00",
+      "resolved_at": ""
+     },
+     {
+      "id": "ht_8ea940b7bb20",
+      "channel": "naver_blog",
+      "kind": "config",
+      "kind_label": "API·앱 설정",
+      "job": "",
+      "title": "네이버 블로그 — API·앱 설정",
+      "detail": "네이버 블로그 ID가 필요하다(--naver-blog-id 또는 NAVER_BLOG_ID)",
+      "action": "",
+      "evidence": "",
+      "priority": 5,
+      "status": "open",
+      "created_at": "2026-12-01T01:16:51+09:00",
+      "resolved_at": ""
+     },
+     {
+      "id": "ht_c7a569765b5d",
+      "channel": "instagram_web",
+      "kind": "checkpoint",
+      "kind_label": "사람 확인(checkpoint)",
+      "job": "",
+      "title": "Instagram @gisaclub (웹) 직접 게시",
+      "detail": "Instagram @gisaclub (웹) — 자동 발행 금지(직접 게시)",
+      "action": "앱에서 직접 게시. 세션이 살아나면 정책에서 이 채널을 뺀다(사람 결정).",
+      "evidence": "publish/policy.py",
+      "priority": 7,
+      "status": "open",
+      "created_at": "2026-12-01T00:46:48+09:00",
+      "resolved_at": ""
+     },
+     {
+      "id": "ht_6c39fb4f40fe",
+      "channel": "tistory",
+      "kind": "session",
+      "kind_label": "브라우저 로그인/세션",
+      "job": "",
+      "title": "티스토리 준비 필요",
+      "detail": "TISTORY_SESSION 없음 — `python publish_all.py session export --channel tistory` 로 1회 로그인 후 저장 · python publish_all.py session export --channel tistory --out /workspace/repos/shorts-studio/state/sessions/tistory.json",
+      "action": "`python publish_all.py channels` 참고",
+      "evidence": "",
+      "priority": 4,
+      "status": "open",
+      "created_at": "2026-12-01T00:46:48+09:00",
+      "resolved_at": ""
+     },
+     {
+      "id": "ht_904c2f4ae589",
+      "channel": "naver_blog",
+      "kind": "session",
+      "kind_label": "브라우저 로그인/세션",
+      "job": "",
+      "title": "네이버 블로그 준비 필요",
+      "detail": "NAVER_SESSION 없음 — `python publish_all.py session export --channel naver_clip` 로 1회 로그인 후 저장 · python publish_all.py session export --channel naver_clip --out /workspace/repos/shorts-studio/state/sessions/naver.json",
+      "action": "`python publish_all.py channels` 참고",
+      "evidence": "",
+      "priority": 4,
+      "status": "open",
+      "created_at": "2026-12-01T00:46:48+09:00",
+      "resolved_at": ""
+     },
+     {
+      "id": "ht_e57c60d74504",
+      "channel": "naver_clip",
+      "kind": "session",
+      "kind_label": "브라우저 로그인/세션",
+      "job": "",
+      "title": "네이버 클립 준비 필요",
+      "detail": "NAVER_SESSION 없음 — `python publish_all.py session export --channel naver_clip` 로 1회 로그인 후 저장 · python publish_all.py session export --channel naver_clip --out /workspace/repos/shorts-studio/state/sessions/naver.json",
+      "action": "`python publish_all.py channels` 참고",
+      "evidence": "",
+      "priority": 4,
+      "status": "open",
+      "created_at": "2026-12-01T00:46:48+09:00",
+      "resolved_at": ""
+     },
+     {
+      "id": "ht_aad7cec30ebf",
+      "channel": "threads_web",
+      "kind": "session",
+      "kind_label": "브라우저 로그인/세션",
+      "job": "",
+      "title": "Threads 웹 준비 필요",
+      "detail": "THREADS_SESSION 없음 — `python publish_all.py session export --channel threads` 로 1회 로그인 후 저장 · python publish_all.py session export --channel threads --out /workspace/repos/shorts-studio/state/sessions/threads.json",
+      "action": "`python publish_all.py channels` 참고",
+      "evidence": "",
+      "priority": 4,
+      "status": "open",
+      "created_at": "2026-12-01T00:46:48+09:00",
+      "resolved_at": ""
+     },
+     {
+      "id": "ht_e97493160bbe",
+      "channel": "youtube_studio",
+      "kind": "session",
+      "kind_label": "브라우저 로그인/세션",
+      "job": "",
+      "title": "YouTube 스튜디오(웹) 준비 필요",
+      "detail": "YOUTUBE_STUDIO_SESSION 없음 — `python publish_all.py session export --channel youtube_studio` 로 1회 로그인 후 저장 · python publish_all.py session export --channel youtube_studio --out /workspace/repos/shorts-studio/state/sessions/youtube_studio.json",
+      "action": "`python publish_all.py channels` 참고",
+      "evidence": "",
+      "priority": 4,
+      "status": "open",
+      "created_at": "2026-12-01T00:46:48+09:00",
+      "resolved_at": ""
+     },
+     {
+      "id": "ht_628ef3c1972f",
+      "channel": "instagram",
+      "kind": "checkpoint",
+      "kind_label": "사람 확인(checkpoint)",
+      "job": "",
+      "title": "Instagram @gisaclub 직접 게시",
+      "detail": "Instagram @gisaclub — 자동 발행 금지(직접 게시)",
+      "action": "인스타그램 앱에서 @gisaclub 로그인 → checkpoint 해제 후, 같은 영상·캡션을 직접 게시하거나 세션을 새로 저장한다.",
+      "evidence": "publish/policy.py",
+      "priority": 7,
+      "status": "open",
+      "created_at": "2026-12-01T00:46:48+09:00",
+      "resolved_at": ""
+     }
+    ]
+   }
   },
   {
    "stage": "sync",
    "mode": "auto",
    "label": "자동",
    "ok": true,
-   "detail": "J-Hub 데이터 갱신: blog/dash/data/pipeline_status.json, blog/dash/data/workstreams.json, blog/dash/data/sns_rules.json",
+   "detail": "J-Hub 데이터 갱신: blog/dash/data/pipeline_status.json, blog/dash/data/workstreams.json, blog/dash/data/sns_rules.json, blog/dash/data/human_tasks.json",
    "detail_json": {
     "ok": true,
     "written": [
      "blog/dash/data/pipeline_status.json",
      "blog/dash/data/workstreams.json",
-     "blog/dash/data/sns_rules.json"
+     "blog/dash/data/sns_rules.json",
+     "blog/dash/data/human_tasks.json"
     ],
     "dry": false,
     "stages": [
@@ -102,8 +351,13 @@
       "ok": true
      },
      {
+      "id": "render",
+      "mode": "skipped",
+      "ok": true
+     },
+     {
       "id": "links",
-      "mode": "semi",
+      "mode": "auto",
       "ok": true
      },
      {
@@ -119,13 +373,15 @@
     ],
     "sns_rules": "10/18 강제",
     "published_added": 0,
+    "human_tasks": 18,
+    "rotation": "변경 없음",
     "totals": {
      "items": 2,
      "links": 2,
      "ready": 2,
      "hold": 0,
-     "auto": 2,
-     "semi": 2,
+     "auto": 3,
+     "semi": 1,
      "blocked": 1
     }
    }
@@ -141,89 +397,129 @@
      "configured": false
     },
     "path": "web",
+    "pool": {
+     "ok": 2,
+     "failed": 4,
+     "distinct_slots": 6,
+     "distinct_models": 4,
+     "surfaces": [
+      "api",
+      "api(fallback)",
+      "web"
+     ]
+    },
     "votes": [
      {
-      "slot_id": "kori-dss",
-      "model": "gemini web (designssir · Pro · u/8)",
+      "slot_id": "kori-dss3",
+      "model": "gemini-3-flash-preview",
       "data": {
        "verdicts": [
         {
          "id": "G1",
          "verdict": "TRUE",
-         "why": "원고 A와 B 모두 가격, 쿠팡 랭킹 순위, 수집일이 '근거' 줄과 정확히 일치하며 근거 줄에 없는 숫자를 만들지 않았습니다."
+         "why": "모든 상품의 가격(12,500원/12,200원), 순위(13위/11위), 수집일(2026-11-30)이 상품 DB 근거와 정확히 일치합니다."
         },
         {
          "id": "G2",
          "verdict": "TRUE",
-         "why": "원고 A와 B 모두 총 길이가 28.0초로 25~32초 범위이고, 0.0~1.5초 훅 하위 구간에 제품명·카테고리명·가격이 없습니다."
+         "why": "총 길이가 28.0초로 기준 범위 내에 있으며, 0.0~1.5초 구간 대본에 제품명, 카테고리명, 가격이 포함되지 않았습니다."
         },
         {
          "id": "G3",
          "verdict": "TRUE",
-         "why": "원고 A와 B 모두 15.0s[review] 문장에 '아쉬운'과 숫자 '1'이 함께 포함되어 있습니다."
+         "why": "15.0초 이후 시작되는 리뷰 구간에 '아쉬운'이라는 키워드와 숫자 '1'이 포함된 문장이 존재합니다."
         },
         {
          "id": "G4",
          "verdict": "TRUE",
-         "why": "원고 A와 B 모두 구매 명령 표현이 없고 가격표, 품번, 프로필 링크 1번이라는 클릭 명분이 제시되어 있습니다."
+         "why": "구매 명령어가 없으며, 가격표, 품번, 프로필 링크를 언급하여 클릭 명분을 명확히 제시했습니다."
         },
         {
          "id": "G5",
          "verdict": "TRUE",
-         "why": "원고 A와 B 모두 24.0s[cta] 구간에 '쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.' 문구가 포함되어 있습니다."
+         "why": "대본 및 캡션 하단에 '쿠팡 파트너스' 대가성 문구가 원고 내용대로 포함되어 있습니다."
         }
        ],
        "fixes": []
-      },
-      "surface": "web"
+      }
      },
      {
-      "slot_id": "claude-ultra",
-      "model": "claude-sonnet-4-5-20250929",
+      "slot_id": "kori-dss4",
+      "model": "gemini-flash-lite-latest",
       "data": {
        "verdicts": [
         {
          "id": "G1",
          "verdict": "TRUE",
-         "why": "두 원고 모두 가격(19,800원/19,700원), 순위(13위/25위), 수집일(2026-11-30)이 상품 DB 근거 줄과 정확히 일치하며, 근거에 없는 숫자를 만들지 않았다."
+         "why": "두 상품 모두 원고에 적힌 가격, 순위, 수집일 등의 수치가 상품 DB 근거 줄과 정확히 일치하며 없는 숫자를 만들지 않았습니다."
         },
         {
          "id": "G2",
          "verdict": "TRUE",
-         "why": "두 원고 모두 총 길이 28.0초이고, 0.0~1.5초 구간에 '이거 진짜 쓸 만할까?'만 있어 제품명·카테고리명·가격이 나오지 않는다."
+         "why": "총 길이는 두 원고 모두 28.0초(25~32초 범위)이며, 0.0~1.5초 구간(이거 진짜 쓸 만할까?)에 제품명·카테고리명·가격이 없습니다."
         },
         {
          "id": "G3",
          "verdict": "TRUE",
-         "why": "두 원고 모두 15.0초 이후 review 구간에 '아쉬운 점은 1가지입니다' 문장이 있어 '아쉬운'과 숫자 '1'이 함께 존재한다."
+         "why": "15.0초 이후에 시작하는 review 구간에 '아쉬운 점은 1가지입니다'라는 문장이 있으며 '아쉬운'이라는 단어와 숫자 '1'이 함께 포함되어 있습니다."
         },
         {
          "id": "G4",
          "verdict": "TRUE",
-         "why": "두 원고 모두 구매 명령어가 없고, cta 구간에 '가격표와 품번은 프로필 링크 1번에 올려뒀습니다'라는 클릭 명분이 있다."
+         "why": "구매 명령('구매하세요' 등)은 없고, '가격표와 품번은 프로필 링크 1번에 올려뒀습니다'라는 클릭 명분이 있습니다."
         },
         {
          "id": "G5",
          "verdict": "TRUE",
-         "why": "두 원고 모두 대본 cta와 릴스 캡션에 '쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다' 문구가 그대로 있다."
+         "why": "원고의 cta 및 캡션 등에 '쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다' 문구가 그대로 포함되어 있습니다."
         }
        ],
        "fixes": []
-      },
-      "surface": "web"
+      }
      }
     ],
-    "web_votes_file": "/workspace/repos/shorts-studio/state/autopilot/web_votes_20261201-002030.json",
     "slot_report": [
      {
+      "index": 0,
       "slot_id": "kori-dss",
-      "model": "gemini web (designssir · Pro · u/8)",
+      "masked_email": "",
+      "model": "gemini-flash-lite-latest",
       "surface": "web"
      },
      {
-      "slot_id": "claude-ultra",
-      "model": "claude-sonnet-4-5-20250929",
-      "surface": "web"
+      "index": 1,
+      "slot_id": "kori-cstar",
+      "masked_email": "cs***@gmail.com",
+      "model": "gemini-flash-latest",
+      "surface": "api(fallback)"
+     },
+     {
+      "index": 2,
+      "slot_id": "kori-dss2",
+      "masked_email": "de***@gmail.com",
+      "model": "gemini-pro-latest",
+      "surface": "api"
+     },
+     {
+      "index": 3,
+      "slot_id": "kori-dss3",
+      "masked_email": "de***@gmail.com",
+      "model": "gemini-3-flash-preview",
+      "surface": "api"
+     },
+     {
+      "index": 4,
+      "slot_id": "kori-dss4",
+      "masked_email": "de***@gmail.com",
+      "model": "gemini-flash-lite-latest",
+      "surface": "api"
+     },
+     {
+      "index": 5,
+      "slot_id": "kori-dss5",
+      "masked_email": "de***@gmail.com",
+      "model": "gemini-flash-latest",
+      "surface": "api"
      }
     ],
     "aggregate": {
@@ -280,7 +576,7 @@
     },
     "pool_status": {
      "schema": "gemini_pool@1",
-     "generated_at": "2026-12-01T00:22:06+09:00",
+     "generated_at": "2026-12-01T01:20:59+09:00",
      "size": 8,
      "ready": 6,
      "ready_web": 2,
@@ -336,8 +632,8 @@
         "state": "unknown",
         "surface": "",
         "url": "https://aistudio.google.com/u/1/apps",
-        "checked_at": "2026-11-30T23:21:00+09:00",
-        "note": "브라우저 세션 없음(재로그인 필요 — 읽기 전용 좌석). Gemini API 키 정상: /v1beta/models 50개 조회 성공. 브라우저 표면(aistudio·gemini)은 비어 있음."
+        "checked_at": "2026-12-01T00:23:39+09:00",
+        "note": "Gemini API 키 정상(무료: flash-lite-latest 가용) · 브라우저 세션 없음"
        },
        "api": true
       },
@@ -355,8 +651,8 @@
         "state": "unknown",
         "surface": "",
         "url": "",
-        "checked_at": "2026-11-30T23:21:00+09:00",
-        "note": "API 키 정상(50개 모델). 브라우저 세션 없음."
+        "checked_at": "2026-12-01T00:23:39+09:00",
+        "note": "Gemini API 키 정상(무료: flash-lite-latest 가용) · 브라우저 세션 없음"
        },
        "api": true
       },
@@ -374,8 +670,8 @@
         "state": "unknown",
         "surface": "",
         "url": "",
-        "checked_at": "2026-11-30T23:21:00+09:00",
-        "note": "API 키 정상(50개 모델). 브라우저 세션 없음. 참고: 09:xx AI Studio My apps에 POS 도면관리 시스템 존재."
+        "checked_at": "2026-12-01T00:23:39+09:00",
+        "note": "Gemini API 키 정상(무료: flash-lite-latest 가용) · 브라우저 세션 없음"
        },
        "api": true
       },
@@ -393,8 +689,8 @@
         "state": "unknown",
         "surface": "",
         "url": "",
-        "checked_at": "2026-11-30T23:21:00+09:00",
-        "note": "API 키 정상(50개 모델). 브라우저 세션 없음."
+        "checked_at": "2026-12-01T00:23:39+09:00",
+        "note": "Gemini API 키 정상(무료: flash-lite-latest 가용) · 브라우저 세션 없음"
        },
        "api": true
       },
@@ -468,7 +764,7 @@
  ],
  "pool": {
   "schema": "gemini_pool@1",
-  "generated_at": "2026-12-01T00:22:06+09:00",
+  "generated_at": "2026-12-01T01:20:59+09:00",
   "size": 8,
   "ready": 6,
   "ready_web": 2,
@@ -524,8 +820,8 @@
      "state": "unknown",
      "surface": "",
      "url": "https://aistudio.google.com/u/1/apps",
-     "checked_at": "2026-11-30T23:21:00+09:00",
-     "note": "브라우저 세션 없음(재로그인 필요 — 읽기 전용 좌석). Gemini API 키 정상: /v1beta/models 50개 조회 성공. 브라우저 표면(aistudio·gemini)은 비어 있음."
+     "checked_at": "2026-12-01T00:23:39+09:00",
+     "note": "Gemini API 키 정상(무료: flash-lite-latest 가용) · 브라우저 세션 없음"
     },
     "api": true
    },
@@ -543,8 +839,8 @@
      "state": "unknown",
      "surface": "",
      "url": "",
-     "checked_at": "2026-11-30T23:21:00+09:00",
-     "note": "API 키 정상(50개 모델). 브라우저 세션 없음."
+     "checked_at": "2026-12-01T00:23:39+09:00",
+     "note": "Gemini API 키 정상(무료: flash-lite-latest 가용) · 브라우저 세션 없음"
     },
     "api": true
    },
@@ -562,8 +858,8 @@
      "state": "unknown",
      "surface": "",
      "url": "",
-     "checked_at": "2026-11-30T23:21:00+09:00",
-     "note": "API 키 정상(50개 모델). 브라우저 세션 없음. 참고: 09:xx AI Studio My apps에 POS 도면관리 시스템 존재."
+     "checked_at": "2026-12-01T00:23:39+09:00",
+     "note": "Gemini API 키 정상(무료: flash-lite-latest 가용) · 브라우저 세션 없음"
     },
     "api": true
    },
@@ -581,8 +877,8 @@
      "state": "unknown",
      "surface": "",
      "url": "",
-     "checked_at": "2026-11-30T23:21:00+09:00",
-     "note": "API 키 정상(50개 모델). 브라우저 세션 없음."
+     "checked_at": "2026-12-01T00:23:39+09:00",
+     "note": "Gemini API 키 정상(무료: flash-lite-latest 가용) · 브라우저 세션 없음"
     },
     "api": true
    },
@@ -645,36 +941,389 @@
  "engine": {
   "configured": false
  },
+ "engine_tiers": {
+  "schema": "engine_tiers@1",
+  "primary": {
+   "order": 1,
+   "label": "Claude Ultra API",
+   "engine": "studio.ultra",
+   "accounts": [
+    "work/.secrets/anthropic-ultra.env"
+   ],
+   "role": "기본 생성·개발·핵심 처리",
+   "configured": true,
+   "model": "claude-sonnet-4-5"
+  },
+  "verify": {
+   "order": 2,
+   "label": "제미나이 네온(웹 Pro)",
+   "engine": "studio.web_gemini",
+   "accounts": [
+    "designssir(u/8)",
+    "cstarfirst(u/7)"
+   ],
+   "role": "온라인 검증",
+   "configured": true,
+   "ready": [
+    "kori-dss",
+    "kori-cstar"
+   ]
+  },
+  "bulk": {
+   "order": 3,
+   "label": "플래시 무료 API 풀",
+   "engine": "studio.pool",
+   "accounts": [
+    "designssir2~5",
+    "cstarfirst"
+   ],
+   "role": "보조·대량 연동",
+   "configured": true,
+   "ready": [
+    "kori-dss2",
+    "kori-dss3",
+    "kori-dss4",
+    "kori-dss5",
+    "kori-cstar"
+   ]
+  },
+  "note": "기본 Claude → 온라인 검증 제미나이 네온 → 대량 플래시 API"
+ },
  "items": [
   {
-   "item_id": "20261201-002030-01",
-   "product_id": "P0084",
-   "name": "얼티브 프로틴 밤맛, 250ml, 18개",
-   "price_krw": 19800,
-   "category": "건강·식품",
+   "item_id": "20261201-011859-01",
+   "product_id": "P0054",
+   "name": "Bebeen 120 유아물티슈 캡형, 50g, 120매, 10개",
+   "price_krw": 12500,
+   "category": "출산·유아",
    "status": "ready_to_publish",
-   "short_url": "https://go.codeb.app/cp-p0084-f32929",
-   "slug": "cp-p0084-f32929",
-   "blog_title": "건강·식품 3가지 추천 실사용 기준",
+   "short_url": "https://go.codeb.app/cp-p0054-bebeen-120-5edc13",
+   "slug": "cp-p0054-bebeen-120-5edc13",
+   "blog_title": "출산·유아 3가지 추천 실사용 기준",
    "seconds": 28.0,
    "rules_ok": true,
-   "review": "passed"
+   "review": "passed",
+   "video": "",
+   "publish": null
   },
   {
-   "item_id": "20261201-002030-02",
-   "product_id": "P0083",
-   "name": "테크 베이킹소다 플러스 구연산 실내건조 액체세제...",
-   "price_krw": 19700,
-   "category": "생활용품",
+   "item_id": "20261201-011859-02",
+   "product_id": "P0052",
+   "name": "미샤 비타씨플러스 잡티씨 탄력앰플, 40ml, 1개",
+   "price_krw": 12200,
+   "category": "뷰티",
    "status": "ready_to_publish",
-   "short_url": "https://go.codeb.app/cp-p0083-4226dd",
-   "slug": "cp-p0083-4226dd",
-   "blog_title": "생활용품 3가지 추천 실사용 기준",
+   "short_url": "https://go.codeb.app/cp-p0052-f5ddb2",
+   "slug": "cp-p0052-f5ddb2",
+   "blog_title": "뷰티 3가지 추천 실사용 기준",
    "seconds": 28.0,
    "rules_ok": true,
-   "review": "passed"
+   "review": "passed",
+   "video": "",
+   "publish": null
   }
  ],
+ "human_tasks": {
+  "open": 18,
+  "by_kind": {
+   "checkpoint": 4,
+   "config": 7,
+   "manual": 2,
+   "session": 5
+  },
+  "items": [
+   {
+    "id": "ht_c7a569765b5d",
+    "channel": "instagram_web",
+    "kind": "checkpoint",
+    "kind_label": "사람 확인(checkpoint)",
+    "title": "Instagram @gisaclub (웹) 직접 게시",
+    "detail": "Instagram @gisaclub (웹) — 자동 발행 금지(직접 게시)",
+    "action": "앱에서 직접 게시. 세션이 살아나면 정책에서 이 채널을 뺀다(사람 결정).",
+    "created_at": "2026-12-01T00:46:48+09:00"
+   },
+   {
+    "id": "ht_628ef3c1972f",
+    "channel": "instagram",
+    "kind": "checkpoint",
+    "kind_label": "사람 확인(checkpoint)",
+    "title": "Instagram @gisaclub 직접 게시",
+    "detail": "Instagram @gisaclub — 자동 발행 금지(직접 게시)",
+    "action": "인스타그램 앱에서 @gisaclub 로그인 → checkpoint 해제 후, 같은 영상·캡션을 직접 게시하거나 세션을 새로 저장한다.",
+    "created_at": "2026-12-01T00:46:48+09:00"
+   },
+   {
+    "id": "ht_e3fb85c34196",
+    "channel": "instagram_web",
+    "kind": "checkpoint",
+    "kind_label": "사람 확인(checkpoint)",
+    "title": "Instagram 릴스(웹) — 사람 확인(checkpoint)",
+    "detail": "웹 업로드도 같은 계정 checkpoint 를 건드린다 — 자동화 금지. 자동 발행 건너뜀",
+    "action": "앱에서 직접 게시. 세션이 살아나면 정책에서 이 채널을 뺀다(사람 결정).",
+    "created_at": "2026-12-01T01:16:51+09:00"
+   },
+   {
+    "id": "ht_c574ad2b4220",
+    "channel": "tistory",
+    "kind": "config",
+    "kind_label": "API·앱 설정",
+    "title": "티스토리 — API·앱 설정",
+    "detail": "티스토리 블로그 ID가 필요하다(--tistory-blog 또는 TISTORY_BLOG)",
+    "action": "",
+    "created_at": "2026-12-01T01:16:51+09:00"
+   },
+   {
+    "id": "ht_8ea940b7bb20",
+    "channel": "naver_blog",
+    "kind": "config",
+    "kind_label": "API·앱 설정",
+    "title": "네이버 블로그 — API·앱 설정",
+    "detail": "네이버 블로그 ID가 필요하다(--naver-blog-id 또는 NAVER_BLOG_ID)",
+    "action": "",
+    "created_at": "2026-12-01T01:16:51+09:00"
+   },
+   {
+    "id": "ht_6a3df45805f4",
+    "channel": "publish",
+    "kind": "manual",
+    "kind_label": "직접 처리",
+    "title": "렌더 산출물 없음 — 발행할 영상이 없다.",
+    "detail": "렌더 산출물 없음 — 발행할 영상이 없다.",
+    "action": "studio 렌더(`python -m studio.pipeline`) 후 --render-dir 로 경로 지정",
+    "created_at": "2026-12-01T00:46:14+09:00"
+   },
+   {
+    "id": "ht_ac4b142ad40d",
+    "channel": "publish",
+    "kind": "manual",
+    "kind_label": "직접 처리",
+    "title": "렌더 산출물 0/2 — 발행할 영상이 없다.",
+    "detail": "렌더 산출물 0/2 — 발행할 영상이 없다.",
+    "action": "studio 렌더(`python -m studio.pipeline`) 후 --render-dir 로 경로 지정",
+    "created_at": "2026-12-01T00:45:11+09:00"
+   },
+   {
+    "id": "ht_c16a9f54540d",
+    "channel": "publish",
+    "kind": "config",
+    "kind_label": "API·앱 설정",
+    "title": "발행 가능 채널 0개 — API 토큰도 저장 세션도 없다.",
+    "detail": "발행 가능 채널 0개 — API 토큰도 저장 세션도 없다.",
+    "action": "`python publish_all.py channels` 로 상태 확인 후 `session export --channel <채널>` 또는 OAuth 1회 승인",
+    "created_at": "2026-12-01T00:45:11+09:00"
+   },
+   {
+    "id": "ht_4f7f46ab5aa1",
+    "channel": "instagram",
+    "kind": "checkpoint",
+    "kind_label": "사람 확인(checkpoint)",
+    "title": "Instagram 릴스 — 사람 확인(checkpoint)",
+    "detail": "@gisaclub 계정이 로그인 checkpoint(2차 확인)에 걸린 이력 — 자동 로그인·게시를 시도하지 않는다(계정 잠금은 되돌릴 수 없다). 자동 발행 건너뜀",
+    "action": "인스타그램 앱에서 @gisaclub 로그인 → checkpoint 해제 후, 같은 영상·캡션을 직접 게시하거나 세션을 새로 저장한다.",
+    "created_at": "2026-12-01T00:41:54+09:00"
+   },
+   {
+    "id": "ht_9a3338be3773",
+    "channel": "threads",
+    "kind": "config",
+    "kind_label": "API·앱 설정",
+    "title": "Threads — API·앱 설정",
+    "detail": "Threads API 설정 없음(THREADS_USER_ID / THREADS_ACCESS_TOKEN). Meta 개발자 콘솔에서 Threads 유스케이스 앱 생성 → threads_basic·threads_content_publish 승인 → long-lived 토큰(60일) 발급.",
+    "action": "",
+    "created_at": "2026-12-01T00:41:54+09:00"
+   },
+   {
+    "id": "ht_e5ed2303d072",
+    "channel": "youtube",
+    "kind": "config",
+    "kind_label": "API·앱 설정",
+    "title": "YouTube 쇼츠 — API·앱 설정",
+    "detail": "Google OAuth가 없다(client_id, client_secret, refresh_token). `python publish_all.py auth google` → 1회 승인 후 state/tokens/google.json 생성. verified 여부와 무관하게 업로드는 되지만, 동의화면이 '테스트'면 refresh token이 7일 만료된다. 할",
+    "action": "",
+    "created_at": "2026-12-01T00:41:54+09:00"
+   },
+   {
+    "id": "ht_6c39fb4f40fe",
+    "channel": "tistory",
+    "kind": "session",
+    "kind_label": "브라우저 로그인/세션",
+    "title": "티스토리 준비 필요",
+    "detail": "TISTORY_SESSION 없음 — `python publish_all.py session export --channel tistory` 로 1회 로그인 후 저장 · python publish_all.py session export --channel tistory --out /workspace/repos/shorts-studio/state/sessions",
+    "action": "`python publish_all.py channels` 참고",
+    "created_at": "2026-12-01T00:46:48+09:00"
+   },
+   {
+    "id": "ht_904c2f4ae589",
+    "channel": "naver_blog",
+    "kind": "session",
+    "kind_label": "브라우저 로그인/세션",
+    "title": "네이버 블로그 준비 필요",
+    "detail": "NAVER_SESSION 없음 — `python publish_all.py session export --channel naver_clip` 로 1회 로그인 후 저장 · python publish_all.py session export --channel naver_clip --out /workspace/repos/shorts-studio/state/sess",
+    "action": "`python publish_all.py channels` 참고",
+    "created_at": "2026-12-01T00:46:48+09:00"
+   },
+   {
+    "id": "ht_e57c60d74504",
+    "channel": "naver_clip",
+    "kind": "session",
+    "kind_label": "브라우저 로그인/세션",
+    "title": "네이버 클립 준비 필요",
+    "detail": "NAVER_SESSION 없음 — `python publish_all.py session export --channel naver_clip` 로 1회 로그인 후 저장 · python publish_all.py session export --channel naver_clip --out /workspace/repos/shorts-studio/state/sess",
+    "action": "`python publish_all.py channels` 참고",
+    "created_at": "2026-12-01T00:46:48+09:00"
+   },
+   {
+    "id": "ht_aad7cec30ebf",
+    "channel": "threads_web",
+    "kind": "session",
+    "kind_label": "브라우저 로그인/세션",
+    "title": "Threads 웹 준비 필요",
+    "detail": "THREADS_SESSION 없음 — `python publish_all.py session export --channel threads` 로 1회 로그인 후 저장 · python publish_all.py session export --channel threads --out /workspace/repos/shorts-studio/state/sessions",
+    "action": "`python publish_all.py channels` 참고",
+    "created_at": "2026-12-01T00:46:48+09:00"
+   },
+   {
+    "id": "ht_e97493160bbe",
+    "channel": "youtube_studio",
+    "kind": "session",
+    "kind_label": "브라우저 로그인/세션",
+    "title": "YouTube 스튜디오(웹) 준비 필요",
+    "detail": "YOUTUBE_STUDIO_SESSION 없음 — `python publish_all.py session export --channel youtube_studio` 로 1회 로그인 후 저장 · python publish_all.py session export --channel youtube_studio --out /workspace/repos/shorts-",
+    "action": "`python publish_all.py channels` 참고",
+    "created_at": "2026-12-01T00:46:48+09:00"
+   },
+   {
+    "id": "ht_c102dc1cab76",
+    "channel": "threads",
+    "kind": "config",
+    "kind_label": "API·앱 설정",
+    "title": "Threads 준비 필요",
+    "detail": "Threads API 설정 없음(THREADS_USER_ID / THREADS_ACCESS_TOKEN). Meta 개발자 콘솔에서 Threads 유스케이스 앱 생성 → threads_basic·threads_content_publish 승인 → long-lived 토큰(60일) 발급.",
+    "action": "`python publish_all.py channels` 참고",
+    "created_at": "2026-12-01T00:46:48+09:00"
+   },
+   {
+    "id": "ht_20dd65a423f2",
+    "channel": "youtube",
+    "kind": "config",
+    "kind_label": "API·앱 설정",
+    "title": "YouTube 쇼츠 준비 필요",
+    "detail": "Google OAuth가 없다(client_id, client_secret, refresh_token). `python publish_all.py auth google` → 1회 승인 후 state/tokens/google.json 생성. verified 여부와 무관하게 업로드는 되지만, 동의화면이 '테스트'면 refresh token이 7일 만료된다. 할",
+    "action": "`python publish_all.py channels` 참고",
+    "created_at": "2026-12-01T00:46:48+09:00"
+   }
+  ],
+  "generated_at": "2026-12-01T01:20:59+09:00",
+  "source": "state/human_tasks.json"
+ },
+ "publish": {
+  "channels": [
+   {
+    "channel": "youtube",
+    "state": "NEEDS_CONFIG",
+    "label": "YouTube 쇼츠",
+    "kind": "api",
+    "why": "Google OAuth가 없다(client_id, client_secret, refresh_token). `python publish_all.py auth google` → 1회 승인 후 state/tokens/google.json 생성. verified 여부와 무관하게 업로드는 되지만, 동의화면이 '테스트'면 refresh token이 7일 만료된다. 할당량은 기본 100편/일."
+   },
+   {
+    "channel": "threads",
+    "state": "NEEDS_CONFIG",
+    "label": "Threads",
+    "kind": "api",
+    "why": "Threads API 설정 없음(THREADS_USER_ID / THREADS_ACCESS_TOKEN). Meta 개발자 콘솔에서 Threads 유스케이스 앱 생성 → threads_basic·threads_content_publish 승인 → long-lived 토큰(60일) 발급."
+   },
+   {
+    "channel": "instagram",
+    "state": "SKIPPED",
+    "label": "Instagram 릴스",
+    "kind": "api",
+    "why": "@gisaclub 계정이 로그인 checkpoint(2차 확인)에 걸린 이력 — 자동 로그인·게시를 시도하지 않는다(계정 잠금은 되돌릴 수 없다).",
+    "checkpoint": true
+   },
+   {
+    "channel": "youtube_studio",
+    "state": "NEEDS_SESSION",
+    "label": "YouTube 스튜디오(웹)",
+    "kind": "browser",
+    "why": "YOUTUBE_STUDIO_SESSION 없음 — `python publish_all.py session export --channel youtube_studio` 로 1회 로그인 후 저장 · python publish_all.py session export --channel youtube_studio --out /workspace/repos/shorts-studio/state/sessions/youtube_studio.json",
+    "session": {
+     "exists": false,
+     "expired": false,
+     "days_left": null,
+     "path": ""
+    }
+   },
+   {
+    "channel": "threads_web",
+    "state": "NEEDS_SESSION",
+    "label": "Threads 웹",
+    "kind": "browser",
+    "why": "THREADS_SESSION 없음 — `python publish_all.py session export --channel threads` 로 1회 로그인 후 저장 · python publish_all.py session export --channel threads --out /workspace/repos/shorts-studio/state/sessions/threads.json",
+    "session": {
+     "exists": false,
+     "expired": false,
+     "days_left": null,
+     "path": ""
+    }
+   },
+   {
+    "channel": "naver_clip",
+    "state": "NEEDS_SESSION",
+    "label": "네이버 클립",
+    "kind": "browser",
+    "why": "NAVER_SESSION 없음 — `python publish_all.py session export --channel naver_clip` 로 1회 로그인 후 저장 · python publish_all.py session export --channel naver_clip --out /workspace/repos/shorts-studio/state/sessions/naver.json",
+    "session": {
+     "exists": false,
+     "expired": false,
+     "days_left": null,
+     "path": ""
+    }
+   },
+   {
+    "channel": "naver_blog",
+    "state": "NEEDS_SESSION",
+    "label": "네이버 블로그",
+    "kind": "browser",
+    "why": "NAVER_SESSION 없음 — `python publish_all.py session export --channel naver_clip` 로 1회 로그인 후 저장 · python publish_all.py session export --channel naver_clip --out /workspace/repos/shorts-studio/state/sessions/naver.json",
+    "session": {
+     "exists": false,
+     "expired": false,
+     "days_left": null,
+     "path": ""
+    }
+   },
+   {
+    "channel": "tistory",
+    "state": "NEEDS_SESSION",
+    "label": "티스토리",
+    "kind": "browser",
+    "why": "TISTORY_SESSION 없음 — `python publish_all.py session export --channel tistory` 로 1회 로그인 후 저장 · python publish_all.py session export --channel tistory --out /workspace/repos/shorts-studio/state/sessions/tistory.json",
+    "session": {
+     "exists": false,
+     "expired": false,
+     "days_left": null,
+     "path": ""
+    }
+   },
+   {
+    "channel": "instagram_web",
+    "state": "SKIPPED",
+    "label": "Instagram 릴스(웹)",
+    "kind": "browser",
+    "why": "웹 업로드도 같은 계정 checkpoint 를 건드린다 — 자동화 금지.",
+    "session": {
+     "exists": false,
+     "expired": false,
+     "days_left": null,
+     "path": ""
+    },
+    "checkpoint": true
+   }
+  ],
+  "mode": "dry",
+  "results": [],
+  "report": "/workspace/repos/shorts-studio/state/autopilot/publish_20261201-011859.json"
+ },
  "totals": {
   "products": 1059,
   "items": 2,
@@ -682,9 +1331,10 @@
   "ready": 2,
   "hold": 0,
   "rejected": 0,
-  "auto_stages": 2,
-  "blocked_stages": 3
+  "auto_stages": 4,
+  "blocked_stages": 2
  },
  "ok": true,
- "next": "발행 가능 원고 있음 — 렌더 후 publish_all --mode draft (사람 승인 후 live)"
+ "next": "발행 가능 원고 있음 — 렌더 후 publish_all --mode draft (사람 승인 후 live)",
+ "push": "git 실패: fatal: unable to access 'https://github.com/byjay/gisablog.git/': The requested URL returned error: 403\n"
 }

@@ -144,7 +144,7 @@ class EngineProtocolTest(unittest.TestCase):
 
 
 class PipelineDryRunTest(unittest.TestCase):
-    def test_dry_run_marks_six_stages_and_holds_items(self):
+    def test_dry_run_marks_all_stages_and_holds_items(self):
         if not PRODUCTS.exists():
             self.skipTest("상품 DB 없음")
         tmp = Path(tempfile.mkdtemp())
@@ -157,7 +157,10 @@ class PipelineDryRunTest(unittest.TestCase):
             self.assertEqual(code, 0)
             status = json.loads((tmp / "status.json").read_text(encoding="utf-8"))
         names = [s["stage"] for s in status["stages"]]
-        self.assertEqual(names, ["products", "content", "links", "publish", "sync", "review"])
+        self.assertEqual(names, ["products", "content", "render", "links", "publish",
+                                 "sync", "review"])
+        render = next(s for s in status["stages"] if s["stage"] == "render")
+        self.assertEqual(render["mode"], "skipped")   # --render 없이는 렌더하지 않는다
         for stage in status["stages"]:
             self.assertIn(stage["mode"], ("auto", "semi", "blocked", "skipped"))
         self.assertEqual(status["totals"]["items"], 2)

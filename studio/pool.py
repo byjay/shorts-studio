@@ -103,6 +103,19 @@ def slots_json_path() -> Path:
 
 
 def load_api_keys(path: Path | None = None) -> dict[str, str]:
+    # CI/서버: 파일 대신 환경변수로 키를 넣는다(커밋 금지).
+    raw = os.environ.get("GEMINI_KEYS_JSON", "").strip()
+    if raw:
+        try:
+            data = json.loads(raw)
+            keys = {str(k): str(v) for k, v in data.items() if "@" in str(k) and str(v).strip()}
+            if keys:
+                return keys
+        except Exception:
+            pass
+    single = os.environ.get("GEMINI_API_KEY", "").strip()
+    if single:
+        return {"designssir2@gmail.com": single}
     path = path or keys_file_path()
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
@@ -417,6 +430,21 @@ class Pool:
                 results = list(ex.map(lambda a: self.call_one(a, prompt, **kwargs), assignments))
         else:
             results = [self.call_one(a, prompt, **kwargs) for a in assignments]
+        # 웹 좌석이 없는 환경(이 샌드박스·CI)에서 web 배정이 통째로 실패하면,
+        # 아직 안 쓴 API 슬롯으로 한 번 더 시도한다(웹 우선 → API 백업 원칙 유지).
+        if any(not r.get("ok") for r in results):
+            used = {a.slot.slot_id for a in assignments}
+            spare = [s for s in self.ready("api") if s.slot_id not in used]
+            for i, r in enumerate(results):
+                if r.get("ok") or not spare:
+                    continue
+                slot = spare[i % len(spare)]
+                retry_assignment = Assignment(slot=slot,
+                                              model=self.models[0], surface="api", index=i)
+                retry = self.call_one(retry_assignment, prompt, **kwargs)
+                retry["fallback_from"] = r.get("surface") or r.get("state") or "web"
+                results[i] = retry
+                assignments[i] = retry_assignment
         return dict(
             schema="pool_run@1", at=now_iso(),
             assignments=[a.as_dict() for a in assignments],

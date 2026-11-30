@@ -24,6 +24,10 @@ CHANNEL_ALIASES = {
     "instagram": "instagram", "ig": "instagram", "reels": "instagram",
     "naver_clip": "naver_clip", "clip": "naver_clip", "naverclip": "naver_clip",
     "naver_blog": "naver_blog", "blog": "naver_blog", "naverblog": "naver_blog",
+    "youtube_studio": "youtube_studio", "studio": "youtube_studio", "ytstudio": "youtube_studio",
+    "threads_web": "threads_web", "threadsweb": "threads_web", "threadsw": "threads_web",
+    "tistory": "tistory", "ts": "tistory",
+    "instagram_web": "instagram_web", "igweb": "instagram_web",
 }
 
 
@@ -59,6 +63,7 @@ class PublishJob:
     made_for_kids: bool = False
     naver_blog_id: str = ""
     naver_clip_category: str = ""
+    tistory_blog: str = ""
     source_manifest: str = ""
     extra: dict = field(default_factory=dict)
 
@@ -148,7 +153,11 @@ def from_manifest(path: str, entry_id: str = "") -> PublishJob:
             "youtube": str(_first(entry, "description", "caption")),
             "naver_clip": str(_first(entry, "caption_clip", "caption")),
             "naver_blog": str(_first(entry, "caption_blog", "caption")),
+            "threads_web": str(_first(entry, "caption_threads", "caption")),
+            "youtube_studio": str(_first(entry, "description", "caption")),
+            "tistory": str(_first(entry, "caption_blog", "caption")),
         },
+        tistory_blog=str(_first(entry, "tistory_blog", "tistory")),
         public_video_url=str(_first(entry, "public_video_url", "video_url")),
         image_url=str(_first(entry, "image_url", "thumbnail_url")),
         scheduled_at=str(_first(entry, "schedule", "scheduled_at")),
@@ -173,7 +182,7 @@ def load_job(args) -> PublishJob:
     if caption:
         job.caption = caption
     for attr in ("video", "title", "go_slug", "public_video_url", "scheduled_at",
-                 "naver_blog_id", "naver_clip_category", "image_url"):
+                 "naver_blog_id", "naver_clip_category", "tistory_blog", "image_url"):
         value = getattr(args, attr, "")
         if value:
             setattr(job, attr, value)

@@ -20,10 +20,14 @@ SLUG_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]{1,40}$")
 
 LIMITS = {
     "youtube": {"title": 100, "caption": 5000},
+    "youtube_studio": {"title": 100, "caption": 5000},
     "threads": {"caption": 500},
+    "threads_web": {"caption": 500},
     "instagram": {"caption": 2200},
+    "instagram_web": {"caption": 2200},
     "naver_clip": {"caption": 3000},
     "naver_blog": {"caption": 100000},
+    "tistory": {"title": 150, "caption": 100000},
 }
 
 

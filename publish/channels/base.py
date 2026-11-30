@@ -50,6 +50,8 @@ class ChannelResult:
     evidence: str = ""
     payload: dict = field(default_factory=dict)
     screenshot: str = ""
+    human_kind: str = ""        # 사람이 해야 하는 일의 종류(session/checkpoint/config/...)
+    human_action: str = ""      # 그 일을 어떻게 풀지 한 줄
 
     def to_dict(self) -> dict:
         return {
@@ -57,6 +59,7 @@ class ChannelResult:
             "outcome_label": self.outcome.label_ko, "detail": self.detail,
             "remote_id": self.remote_id, "url": self.url, "evidence": self.evidence,
             "payload": self.payload, "screenshot": self.screenshot,
+            "human_kind": self.human_kind, "human_action": self.human_action,
         }
 
 

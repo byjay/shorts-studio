@@ -16,12 +16,10 @@ from __future__ import annotations
 
 import json
 import os
-import time
-from contextlib import contextmanager
 from dataclasses import dataclass
 
-from ..http import PublishError
-from .base import Channel, ChannelResult, Outcome
+from .base import ChannelResult, Outcome
+from .browser import SessionBrowserChannel, require_video  # noqa: F401  (재수출)
 
 STATE_DIR = os.environ.get("PUBLISH_STATE_DIR", os.path.join(
     os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "state"))
@@ -73,8 +71,7 @@ def channel_config(name: str) -> NaviConfig:
         ),
         "naver_blog": NaviConfig(
             url="https://blog.naver.com/{blog_id}/postwrite",
-            upload=[],
-            file_input=[],
+            upload=[], file_input=[],
             title=[".se-title-text", ".se-edit-area .se-text-paragraph", "textarea.se-title-text"],
             text_area=[".se-component-content", ".se-text-paragraph", "[contenteditable=true]"],
             tags=["#tagInput", "input[placeholder*='태그']"],
@@ -96,100 +93,25 @@ def channel_config(name: str) -> NaviConfig:
     return cfg
 
 
-class BrowserChannel(Channel):
-    """Playwright 저장 세션으로만 동작하는 채널의 공통 부분."""
+class BrowserChannel(SessionBrowserChannel):
+    """네이버 저장 세션 공통(성공은 화면 문구로 판정)."""
+
+    session_channel = "naver_clip"     # blog/clip 모두 NAVER_SESSION 하나를 쓴다
 
     def __init__(self, page_factory=None, session_path: str | None = None,
-                 headless: bool = True, timeout_ms: int = 60_000, config: NaviConfig | None = None):
-        self.page_factory = page_factory
-        self.session_path = session_path or os.environ.get("NAVER_SESSION", "")
-        self.headless = headless
-        self.timeout_ms = timeout_ms
-        self.config = config or channel_config(self.name)
-
-    # -- 설정 확인 -----------------------------------------------------
-    def preflight(self, job) -> tuple[Outcome, str]:
-        if self.page_factory is not None:
-            return Outcome.OK, ""          # 테스트·주입 경로: 브라우저·세션 확인을 건너뛴다
-        try:
-            import playwright  # noqa: F401
-        except ImportError:
-            return Outcome.NEEDS_CONFIG, "playwright 미설치 — pip install playwright && playwright install chromium"
-        if not self.session_path:
-            return Outcome.NEEDS_SESSION, (
-                "NAVER_SESSION(저장 세션 JSON)이 없다. 로그인 상태를 export 한 파일 경로를 준다. "
-                "`python publish_all.py session check --session <파일>` 로 유효성부터 확인.")
-        if not os.path.exists(self.session_path):
-            return Outcome.NEEDS_SESSION, f"세션 파일이 없다: {self.session_path}"
-        return Outcome.OK, ""
-
-    # -- 브라우저 ------------------------------------------------------
-    @contextmanager
-    def page(self):
-        if self.page_factory is not None:
-            yield self.page_factory()
-            return
-        from playwright.sync_api import sync_playwright
-
-        with sync_playwright() as pw:
-            browser = pw.chromium.launch(headless=self.headless)
-            context = browser.new_context(storage_state=self.session_path,
-                                          locale="ko-KR", timezone_id="Asia/Seoul",
-                                          viewport={"width": 1440, "height": 900})
-            page = context.new_page()
-            page.set_default_timeout(self.timeout_ms)
-            try:
-                yield page
-            finally:
-                context.close()
-                browser.close()
-
-    # -- 화면 동작 -----------------------------------------------------
-    @staticmethod
-    def _first(page, selectors: list[str], action: str, value: str | None = None) -> str:
-        """셀렉터 후보를 순서대로 시도한다. 모두 실패하면 무엇을 못 했는지 남긴다."""
-        errors = []
-        for selector in selectors or []:
-            try:
-                if action == "click":
-                    page.click(selector, timeout=8_000)
-                elif action == "fill":
-                    page.fill(selector, value or "", timeout=8_000)
-                elif action == "file":
-                    page.set_input_files(selector, value or "", timeout=8_000)
-                elif action == "check":
-                    page.click(selector, timeout=5_000)
-                return selector
-            except Exception as exc:  # noqa: BLE001 — 셀렉터 하나 실패는 다음 후보로
-                errors.append(f"{selector}: {type(exc).__name__}")
-        raise PublishError(f"{action} 실패 — 시도한 셀렉터 {len(selectors)}개 ({'; '.join(errors[:3])})")
-
-    def _shot(self, page, tag: str) -> str:
-        os.makedirs(SHOT_DIR, exist_ok=True)
-        path = os.path.join(SHOT_DIR, f"{self.name}-{tag}-{time.strftime('%Y%m%d-%H%M%S')}.png")
-        try:
-            page.screenshot(path=path, full_page=False)
-            return path
-        except Exception:  # noqa: BLE001
-            return ""
-
-    def _logged_in(self, page) -> bool:
-        url = (page.url or "").lower()
-        return not ("nidlogin" in url or "login.naver.com" in url or "/login" in url)
+                 headless: bool = True, timeout_ms: int = 60_000,
+                 config: NaviConfig | None = None):
+        super().__init__(page_factory=page_factory, session_path=session_path,
+                         headless=headless, timeout_ms=timeout_ms,
+                         config=config or channel_config(self.name))
 
     def _success_seen(self, page) -> str:
-        try:
-            body = page.inner_text("body") or ""
-        except Exception:  # noqa: BLE001
-            body = ""
-        for marker in self.config.success_markers:
+        body = self._body(page)
+        for marker in (getattr(self.config, "success_markers", None) or []):
             if marker in body:
                 return marker
-            try:
-                page.wait_for_selector(f"text={marker}", timeout=2_000)
+            if self._wait_text(page, marker, timeout=2_000):
                 return marker
-            except Exception:  # noqa: BLE001
-                continue
         return ""
 
     def _result_from_page(self, page, mode: str, tag: str, detail: str) -> ChannelResult:
@@ -203,11 +125,3 @@ class BrowserChannel(Channel):
         return ChannelResult(self.name, self.label, Outcome.UNCONFIRMED,
                              detail=detail + " · 성공 신호를 못 봤다(화면 확인 필요)",
                              url=page.url, evidence="성공 신호 없음", screenshot=shot)
-
-
-def require_video(job) -> tuple[Outcome, str]:
-    if not job.video:
-        return Outcome.FAILED, "영상 파일이 없다"
-    if not os.path.exists(job.video):
-        return Outcome.FAILED, f"영상 파일 경로가 없다: {job.video}"
-    return Outcome.OK, ""

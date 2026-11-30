@@ -340,7 +340,12 @@ class TestOrchestrator(unittest.TestCase):
                     "GOOGLE_CLIENT_ID", "GOOGLE_REFRESH_TOKEN", "GOOGLE_ACCESS_TOKEN"):
             os.environ.pop(key, None)
         payload = run_channels(make_job(channels=["youtube", "threads", "instagram"]), mode="dry")
-        self.assertEqual(payload["summary"]["dry_run"] + payload["summary"]["needs_action"], 3)
+        summary = payload["summary"]
+        self.assertEqual(summary["dry_run"] + summary["needs_action"] + summary["skipped"], 3)
+        # 인스타 @gisaclub 은 checkpoint — 드라이런에서도 자동 게시 대상이 아니다.
+        insta = next(r for r in payload["results"] if r["channel"] == "instagram")
+        self.assertEqual(insta["outcome"], "SKIPPED")
+        self.assertEqual(insta["human_kind"], "checkpoint")
         self.assertTrue(os.path.exists(log.LOG))
         self.assertTrue(payload["path"].endswith(".json"))
 

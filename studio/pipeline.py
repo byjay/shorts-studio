@@ -79,6 +79,20 @@ async def _tts(text: str) -> bytes:
     return bytes(buf)
 
 
+def load_audio(path: str) -> tuple[np.ndarray, float]:
+    """미리 만든 내레이션 WAV(복제 목소리 등)를 읽는다. 스테레오는 모노로 섞는다."""
+    with wave.open(path) as w:
+        ch, rate, n = w.getnchannels(), w.getframerate(), w.getnframes()
+        raw = np.frombuffer(w.readframes(n), dtype=np.int16).astype(np.float32) / 32768.0
+    if ch > 1:
+        raw = raw.reshape(-1, ch).mean(axis=1)
+    if rate != SR:
+        # 선형 보간 리샘플(경량) — TTS 산출물은 22.05/24kHz 가 많다.
+        idx = np.linspace(0, len(raw) - 1, int(len(raw) * SR / rate))
+        raw = np.interp(idx, np.arange(len(raw)), raw).astype(np.float32)
+    return raw, len(raw) / SR
+
+
 def synth(text: str, wdir: str, idx: int) -> tuple[np.ndarray, float]:
     wav = os.path.join(wdir, f"v{idx:02d}.wav")
     meta = os.path.join(wdir, f"v{idx:02d}.json")
@@ -206,7 +220,11 @@ def render(short: dict, wdir: str, out_path: str, ledger: Ledger, run_id: str) -
     timeline, t, voices = [], 0.0, []
     for i, sc in enumerate(scenes):
         line = (sc.get("line") or "").strip()
-        if line:
+        audio = str(sc.get("audio") or "")
+        if line and audio and os.path.exists(audio):
+            # 복제 목소리 등 미리 합성한 내레이션을 그대로 쓴다(엔진·대본은 호출자 책임).
+            pcm, dur = load_audio(audio)
+        elif line:
             pcm, dur = synth(line, wdir, i)
         else:
             pcm, dur = np.zeros(int(0.9 * SR), dtype=np.float32), 0.9

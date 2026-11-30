@@ -56,20 +56,36 @@ def _print_results(payload: dict) -> None:
     print(f'\n요약: 게시 {summary["ok"]} · 드라이런 {summary["dry_run"]} · '
           f'설정/세션 필요 {summary["needs_action"]} · 확인 필요 {summary["unconfirmed"]} · '
           f'실패 {summary["failed"]} · 건너뜀 {summary["skipped"]}')
+    if summary.get("human_tasks"):
+        print(f'사람이 할 일 {summary["human_tasks"]}건 → state/human_tasks.json')
     print(f'원장: {payload["path"]}')
 
 
+def _stub_job():
+    return type("J", (), {"video": "", "caption": "", "caption_by_channel": {}, "go_slug": "",
+                          "channels": [], "tistory_blog": "", "extra": {}})()
+
+
 def _cmd_channels() -> int:
+    from publish import human_tasks  # noqa: F401  (사람 할 일 파일 위치 확인)
+    from publish import sessions
+    from publish.channels import KIND
+
     print(f"publish_all {__version__} — 채널 준비 상태")
     for name in NAMES:
         channel = build(name)
-        job_stub = type("J", (), {"video": "", "caption": "", "caption_by_channel": {},
-                                  "go_slug": "", "channels": []})()
-        outcome, why = channel.preflight(job_stub)
-        print(f"  {name:12s} {outcome.value:15s} {channel.label}")
+        outcome, why = channel.preflight(_stub_job())
+        kind = KIND.get(name, "api")
+        extra = ""
+        if kind == "browser":
+            state = sessions.inspect(name)
+            extra = (f" · 세션 {'만료' if state['expired'] else ('있음' if state['exists'] else '없음')}"
+                     + (f"({state['days_left']}일)" if state.get("days_left") is not None else ""))
+        print(f"  {name:14s} {kind:6s} {outcome.value:15s} {channel.label}{extra}")
         if why:
-            print(f"  {'':12s} └ {why}")
-    print("\n공식 API 없음: naver_clip · naver_blog — 저장 세션(NAVER_SESSION) + mode=draft 권장")
+            print(f"  {'':14s} └ {why}")
+    print("\n브라우저 채널: 1회 로그인 → `python publish_all.py session export --channel <이름>`")
+    print("checkpoint 채널(인스타 @gisaclub)은 자동 발행하지 않고 human_tasks 로 넘긴다.")
     return 0
 
 
@@ -110,32 +126,99 @@ def _cmd_auth(args) -> int:
     return 2
 
 
+LOGIN_URLS = {
+    "naver_blog": "https://blog.naver.com/",
+    "naver_clip": "https://clipcreators.naver.com/web",
+    "youtube_studio": "https://studio.youtube.com",
+    "threads": "https://www.threads.com/",
+    "tistory": "https://www.tistory.com/auth/login",
+    "instagram": "https://www.instagram.com/",
+}
+
+
 def _cmd_session(args) -> int:
-    session = args.session or os.environ.get("NAVER_SESSION", "")
-    if not session or not os.path.exists(session):
-        print(f"세션 파일이 없다: {session or '(미지정)'}", file=sys.stderr)
-        print("네이버 로그인 상태를 Playwright storage_state 로 export 해 경로를 준다.", file=sys.stderr)
+    from publish import sessions
+    from publish.channels.browser import LOGIN_HINTS
+
+    action = getattr(args, "action", "check")
+    channel = getattr(args, "channel", "") or "naver_clip"
+
+    if action == "list":
+        for state in sessions.all_sessions():
+            print(f"  {state['channel']:14s} {'있음' if state['exists'] else '없음':4s} "
+                  f"{state['note']}")
+        return 0
+
+    if action == "export":
+        out = getattr(args, "out", "") or sessions.session_path(channel) or (
+            os.path.join(sessions.SESSION_DIR, sessions.spec(channel)["file"]))
+        url = LOGIN_URLS.get(channel)
+        if not url:
+            print(f"로그인 주소를 모르는 채널: {channel}", file=sys.stderr)
+            return 2
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            print("playwright 미설치: pip install playwright && playwright install chromium",
+                  file=sys.stderr)
+            return 2
+        wait_s = int(getattr(args, "wait", 300) or 300)
+        os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
+        print(f"[{channel}] 브라우저를 엽니다. 창에서 로그인을 끝내 주세요(최대 {wait_s}초).")
+        print(f"  → {url}")
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(headless=False)
+            ctx = browser.new_context(locale="ko-KR", timezone_id="Asia/Seoul",
+                                      viewport={"width": 1440, "height": 900})
+            page = ctx.new_page()
+            page.goto(url, wait_until="domcontentloaded")
+            deadline = __import__("time").time() + wait_s
+            logged = False
+            while __import__("time").time() < deadline:
+                current = (page.url or "").lower()
+                if not any(hint in current for hint in LOGIN_HINTS):
+                    logged = True
+                    break
+                page.wait_for_timeout(2_000)
+            if not logged:
+                print("로그인이 확인되지 않았습니다 — 시간 안에 끝내지 못했습니다.", file=sys.stderr)
+                ctx.close()
+                browser.close()
+                return 1
+            page.wait_for_timeout(2_000)
+            ctx.storage_state(path=out)
+            ctx.close()
+            browser.close()
+        try:
+            os.chmod(out, 0o600)
+        except OSError:
+            pass
+        print(f"저장: {out} (0600) · 쿠키 값은 출력하지 않습니다.")
+        return 0
+
+    # check
+    target = getattr(args, "session", "") or sessions.session_path(channel)
+    state = sessions.inspect(channel, target or None)
+    print(json.dumps(state, ensure_ascii=False, indent=1))
+    if not state["exists"] or state["expired"]:
         return 2
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
-        print("playwright 미설치: pip install playwright && playwright install chromium", file=sys.stderr)
-        return 2
-    targets = {"blog": "https://blog.naver.com/", "clip": "https://clipcreators.naver.com/web"}
-    result = {}
+        print("playwright 미설치 — 파일 상태만 확인했습니다.", file=sys.stderr)
+        return 1
+    url = LOGIN_URLS.get(channel, sessions.spec(channel).get("url", "")) or LOGIN_URLS["naver_clip"]
     with sync_playwright() as pw:
         browser = pw.chromium.launch(headless=not args.headed)
-        ctx = browser.new_context(storage_state=session, locale="ko-KR",
-                                  timezone_id="Asia/Seoul")
+        ctx = browser.new_context(storage_state=target, locale="ko-KR", timezone_id="Asia/Seoul")
         page = ctx.new_page()
-        for name, url in targets.items():
-            page.goto(url, wait_until="domcontentloaded")
-            logged = not any(t in (page.url or "") for t in ("nidlogin", "login.naver.com"))
-            result[name] = {"url": page.url, "logged_in": logged}
+        page.goto(url, wait_until="domcontentloaded")
+        logged = not any(hint in (page.url or "").lower() for hint in LOGIN_HINTS)
+        result = {"channel": channel, "url": page.url, "logged_in": logged}
         ctx.close()
         browser.close()
     print(json.dumps(result, ensure_ascii=False, indent=1))
-    return 0 if all(v["logged_in"] for v in result.values()) else 1
+    return 0 if result["logged_in"] else 1
 
 
 def _cmd_log(args) -> int:
@@ -190,6 +273,7 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--text-only", action="store_true", help="Threads는 영상 없이 글만")
     run.add_argument("--naver-blog-id", default=os.environ.get("NAVER_BLOG_ID", ""))
     run.add_argument("--naver-clip-category", default="")
+    run.add_argument("--tistory-blog", default=os.environ.get("TISTORY_BLOG", ""))
     run.add_argument("--session", default=os.environ.get("NAVER_SESSION", ""))
     run.add_argument("--allow-no-disclosure", action="store_true")
     run.add_argument("--hoist-disclosure", action="store_true",
@@ -205,9 +289,13 @@ def main(argv: list[str] | None = None) -> int:
     auth.add_argument("--client-secret", default="")
     auth.add_argument("--code", default="")
 
-    session = sub.add_parser("session", help="네이버 저장 세션 확인")
-    session.add_argument("action", choices=["check"])
+    session = sub.add_parser("session", help="브라우저 저장 세션 확인·저장")
+    session.add_argument("action", choices=["check", "export", "list"])
+    session.add_argument("--channel", default="naver_clip",
+                         help="naver_clip|naver_blog|youtube_studio|threads|tistory|instagram")
     session.add_argument("--session", default="")
+    session.add_argument("--out", default="", help="export 저장 경로(기본 state/sessions/<채널>.json)")
+    session.add_argument("--wait", type=int, default=300, help="export 로그인 대기 초")
     session.add_argument("--headed", action="store_true")
 
     log = sub.add_parser("log", help="발행 원장")
@@ -225,6 +313,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_log(args)
 
     job = load_job(args)
+    if getattr(args, "tistory_blog", ""):
+        job.tistory_blog = args.tistory_blog
     if getattr(args, "link", ""):
         job.link_url = args.link
     if getattr(args, "public_video_url", ""):
@@ -253,7 +343,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     payload = run_channels(job, channels=job.channels, mode=args.mode,
-                           session_path=args.session,
+                           session_path=args.session or None,
+                           headless=not getattr(args, "headed", False),
                            skip_published=not args.no_skip)
     if args.json:
         print(json.dumps(payload, ensure_ascii=False, indent=1))

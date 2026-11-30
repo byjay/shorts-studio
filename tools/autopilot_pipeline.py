@@ -41,11 +41,15 @@ WORKSPACE = REPO.parents[1]
 sys.path.insert(0, str(REPO))
 
 from crawlers.models import slugify  # noqa: E402
-from publish.channels import NAMES as CHANNEL_NAMES, build as build_channel  # noqa: E402
+from publish import human_tasks, links_sync, sessions  # noqa: E402
+from publish.channels import KIND, NAMES as CHANNEL_NAMES, build as build_channel  # noqa: E402
+from publish.job import PublishJob  # noqa: E402
+from publish.orchestrator import run_channels  # noqa: E402
 from studio import pool as P  # noqa: E402
 from studio import script_rules as R  # noqa: E402
 from studio import sns_viral_rules as V  # noqa: E402
 from studio import switcher  # noqa: E402
+from studio import tiers  # noqa: E402
 from studio import ultra  # noqa: E402
 
 KST = timezone(timedelta(hours=9))
@@ -230,6 +234,32 @@ def step_content(args, products: list[dict], run: str) -> tuple[dict, list[dict]
                  rejected=len(rejected)), items
 
 
+# ------------------------------------------------------------------ ②-1 render
+def step_render(args, items: list[dict], run: str) -> dict:
+    """원고 → 세로 영상. `--render` 일 때만 돈다(기본은 기존 렌더물을 찾는다)."""
+    if not getattr(args, "render", False):
+        return stage("render", "skipped", True, "렌더 생략(--render 미지정) — 기존 산출물만 사용")
+    if not items:
+        return stage("render", "skipped", False, "원고 없음")
+    try:
+        sys.path.insert(0, str(REPO / "tools"))
+        import render_items as RI  # noqa: E402
+    except Exception as exc:  # noqa: BLE001
+        return stage("render", "blocked", False, f"렌더 모듈을 불러오지 못했다: {exc}")
+    out_root = STATE / "renders" / run
+    results = RI.render_items(items, out_root)
+    by_slug = {r["slug"]: r for r in results}
+    for item in items:
+        found = by_slug.get(item["link"]["slug"]) or {}
+        if found.get("video"):
+            item["video"] = found["video"]
+    ok_n = sum(1 for r in results if r["ok"])
+    failed = [r["slug"] for r in results if not r["ok"]]
+    detail = (f"렌더 {ok_n}/{len(results)} · QA 통과분만 발행 대상"
+              + (f" · 실패 {', '.join(failed[:3])}" if failed else ""))
+    return stage("render", "auto" if ok_n else "blocked", ok_n == len(results), detail,
+                 results=results, out=str(out_root))
+
 # ------------------------------------------------------------------ ③ links
 def step_links(args, items: list[dict], run: str) -> dict:
     rows, seen = [], set()
@@ -270,59 +300,214 @@ def step_links(args, items: list[dict], run: str) -> dict:
     lines.append("COMMIT;")
     links_sql.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
-    pushed = None
-    base, pin = os.environ.get("DASH_URL", ""), os.environ.get("DASH_PIN", "")
-    if base and pin and not args.dry:
-        from crawlers.d1 import push_api
-        pushed = push_api(rows, base, pin)
-    mode = "auto" if pushed and not pushed.get("failed") else "semi"
-    detail = (f"{len(rows)}건 슬러그 배정 → {SHORT_LINK_ORIGIN}/<slug> · SQL {links_sql.name}"
-              + (f" · D1 API 등록 {pushed['ok']}건" if pushed else " · D1 반영은 PIN 필요(DASH_URL·DASH_PIN)"))
-    return stage("links", mode, True, detail, rows=len(rows), sql=str(links_sql),
-                 json=str(links_json), pushed=pushed)
+    # D1 PIN 이 있으면 API, 없으면 스냅샷 병합(+커밋)으로 내려간다 — 무인 경로 두 가지.
+    applied = links_sync.apply(rows, dry=args.dry)
+    if applied.get("method") == "api" and not applied.get("failed"):
+        mode = "auto"
+    elif applied.get("method") == "snapshot" and not applied.get("error"):
+        mode = "auto" if (applied.get("applied") or args.dry) else "semi"
+    else:
+        mode = "semi"
+    detail = (f"{len(rows)}건 슬러그 배정 → {SHORT_LINK_ORIGIN}/<slug> · SQL {links_sql.name}")
+    if applied.get("method") == "api":
+        detail += f" · D1 API {applied.get('applied', 0)}건"
+    elif applied.get("error"):
+        detail += f" · 반영 실패: {applied['error']}"
+    else:
+        detail += (f" · 스냅샷 {'계획' if args.dry else '병합'} {applied.get('applied', 0)}건"
+                   f"({applied.get('added', 0)}추가/{applied.get('updated', 0)}갱신)"
+                   + (" · 배포 후 열림" if applied.get("requires_deploy") else ""))
+    return stage("links", mode, not applied.get("error"), detail, rows=len(rows),
+                 sql=str(links_sql), json=str(links_json), applied=applied)
 
 
 # ------------------------------------------------------------------ ④ publish
 def channel_readiness() -> list[dict]:
+    """채널별 준비 상태 — API 토큰·브라우저 세션·checkpoint 정책을 숨기지 않는다."""
     rows = []
+    stub = type("J", (), {"video": "", "caption": "", "caption_by_channel": {},
+                          "go_slug": "", "channels": [], "tistory_blog": "", "extra": {}})()
     for name in CHANNEL_NAMES:
         channel = build_channel(name)
-        stub = type("J", (), {"video": "", "caption": "", "caption_by_channel": {},
-                              "go_slug": "", "channels": []})()
         outcome, why = channel.preflight(stub)
-        rows.append(dict(channel=name, state=getattr(outcome, "value", str(outcome)),
-                         label=channel.label, why=why))
+        kind = KIND.get(name, "api")
+        row = dict(channel=name, state=getattr(outcome, "value", str(outcome)),
+                   label=channel.label, kind=kind, why=why)
+        if kind == "browser":
+            state = sessions.inspect(name)
+            row["session"] = dict(exists=state["exists"], expired=state["expired"],
+                                  days_left=state["days_left"], path=state["path"])
+        rows.append(row)
+    from publish import policy
+
+    for row in rows:
+        rule = policy.checkpoint(row["channel"])
+        if rule:
+            row["state"] = "SKIPPED"
+            row["why"] = rule.get("reason", "")
+            row["checkpoint"] = True
     return rows
 
 
+RENDER_DIRS = (REPO / "out", WORKSPACE / "work" / "shorts_hq" / "out",
+              WORKSPACE / "work" / "shorts_voice_v4" / "out")
+
+
+def find_render(slug: str, item: dict, dirs=()) -> str:
+    """이번 실행에서 렌더한 영상 → 지정 폴더 → 표준 산출물 폴더 순으로 찾는다."""
+    if item.get("video") and os.path.exists(item["video"]):
+        return item["video"]
+    names = [n for n in (slug, item.get("item_id", ""), item.get("product_id", "")) if n]
+    for base in list(dirs or []) + list(RENDER_DIRS):
+        base = Path(base)
+        if not base.exists():
+            continue
+        for name in names:
+            for candidate in (base / f"{name}.mp4", base / name / "final.mp4",
+                              base / name / "out.mp4", base / f"{name}-final.mp4"):
+                if candidate.exists():
+                    return str(candidate)
+        for name in names:
+            hits = sorted(base.glob(f"**/*{name}*.mp4"))
+            if hits:
+                return str(hits[0])
+    return ""
+
+
+def publish_job_for(item: dict, video: str, channels: list[str]) -> PublishJob:
+    """파이프라인 원고 → 발행 일감. 원고에 있는 값만 옮긴다(없는 문장을 만들지 않는다)."""
+    link = item["link"]["short_url"]
+    threads_text = item["threads"]["text"]
+    disclosure = next((ln for ln in threads_text.splitlines() if "파트너스" in ln), "")
+    youtube_desc = "\n".join(x for x in (disclosure, threads_text, link) if x)
+    blog_body = "\n\n".join(x for x in (
+        item["blog"]["title"], threads_text,
+        f"가격 {item['price_krw']:,}원 · 쿠팡 랭킹 {item.get('rank_pos', '')}위 · 2026-11-30 수집 기준",
+        f"링크: {link}", disclosure) if x)
+    return PublishJob(
+        id=item["item_id"], video=video, caption=threads_text,
+        title=item["blog"]["title"][:100],
+        tags=["살림템", "쿠팡추천", item["category"]],
+        go_slug=item["link"]["slug"], link_url=link,
+        channels=channels,
+        caption_by_channel={
+            "youtube": youtube_desc, "youtube_studio": youtube_desc,
+            "threads": threads_text, "threads_web": threads_text,
+            "instagram": item["reels"]["caption"], "instagram_web": item["reels"]["caption"],
+            "naver_clip": item["reels"]["caption"],
+            "naver_blog": blog_body, "tistory": blog_body,
+        },
+        synthetic=True, tistory_blog=os.environ.get("TISTORY_BLOG", ""),
+        naver_blog_id=os.environ.get("NAVER_BLOG_ID", ""),
+        extra={"pinned_comment": f"가격표·품번: {link} · {disclosure}"},
+    )
+
+
 def step_publish(args, items: list[dict], run: str) -> dict:
+    """실제 발행 단계 — 렌더가 있으면 채널 매크로를 돌리고, 없으면 계획만 남긴다.
+
+    모드
+      dry   (기본) 계획만 — 브라우저도 열지 않고 외부 전송 0
+      draft       브라우저 채널은 임시저장, API 채널은 보내지 않는다
+      live        실제 게시(사람이 이 플래그를 명시했을 때만)
+    """
     channels = channel_readiness()
-    ready = [c["channel"] for c in channels
-             if str(c["state"]).lower() in ("ready", "ok")]
+    ready = [c["channel"] for c in channels if str(c["state"]).lower() in ("ready", "ok")]
+    checkpoint = [c["channel"] for c in channels if c.get("checkpoint")]
     manifest = dict(run_id=run, generated_at=now_iso(),
                     items=[dict(id=i["item_id"], title=_shorten(i["blog"]["title"], 90),
                                 description=i["threads"]["text"],
                                 caption_instagram=i["reels"]["caption"],
                                 go_slug=i["link"]["slug"], go_target=i["link"]["short_url"],
-                                channels=["youtube:@firstcstar", "instagram:@gisaclub",
-                                          "threads:@gisaclub", "naver_blog:secms"]) for i in items])
+                                channels=[f"{name}:{i['link']['slug']}" for name in ready])
+                           for i in items])
     STATE.mkdir(parents=True, exist_ok=True)
     manifest_path = STATE / f"manifest_{run}.json"
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
 
-    videos = [i for i in items if (REPO / "out" / i["link"]["slug"]).exists()]
-    mode, ok, detail = "semi", True, ""
+    mode = getattr(args, "publish_mode", "dry") or "dry"
+    wanted = list(getattr(args, "publish_channels", None) or ready)
+    if mode != "dry" and not getattr(args, "allow_checkpoint", False):
+        wanted = [c for c in wanted if c not in checkpoint]
+
+    rendered, plans, results = {}, [], []
+    for item in items:
+        video = find_render(item["link"]["slug"], item, getattr(args, "render_dir", None) or [])
+        rendered[item["item_id"]] = video
+        if not video:
+            plans.append(dict(item=item["item_id"], state="no_render",
+                              detail="렌더 산출물이 없다 — 발행하지 않고 계획만"))
+            continue
+        job = publish_job_for(item, video, wanted)
+        payload = run_channels(job, channels=wanted, mode=mode,
+                               headless=not getattr(args, "headed", False))
+        results.append(dict(item=item["item_id"], video=video, mode=mode,
+                            summary=payload["summary"], path=payload.get("path", ""),
+                            channels=[dict(channel=r["channel"], outcome=r["outcome"],
+                                           detail=r["detail"], url=r.get("url", ""))
+                                      for r in payload["results"]]))
+        item["publish"] = payload["summary"]
+        item["status"] = "published" if payload["summary"]["ok"] else item.get("status", "")
+
+    # 채널 준비 상태에서 사람이 풀어야 하는 것(세션·설정·checkpoint)을 채널당 하나씩 남긴다.
+    from publish import policy
+    if items:
+        for row in channels:
+            rule = policy.checkpoint(row["channel"])
+            if rule:
+                human_tasks.add(row["channel"], "checkpoint",
+                                f"{rule.get('label', row['channel'])} — 자동 발행 금지(직접 게시)",
+                                title=f"{rule.get('label', row['channel'])} 직접 게시",
+                                action=rule.get("action", ""), priority=7,
+                                evidence="publish/policy.py")
+            elif str(row.get("state")).upper() in ("NEEDS_SESSION", "NEEDS_CONFIG"):
+                kind = "session" if str(row.get("state")).upper() == "NEEDS_SESSION" else "config"
+                human_tasks.add(row["channel"], kind, str(row.get("why") or "준비 안 됨")[:300],
+                                title=f"{row.get('label', row['channel'])} 준비 필요",
+                                action="`python publish_all.py channels` 참고", priority=4)
+
+    # 지금 사람이 풀어야 파이프라인이 더 나아가는 것도 큐에 남긴다(숨기지 않는다).
+    # 문구를 고정해 두어야 조건이 풀렸을 때 같은 키로 닫을 수 있다.
+    no_channel = "발행 가능 채널 0개 — API 토큰도 저장 세션도 없다."
+    no_render = "렌더 산출물 없음 — 발행할 영상이 없다."
     if not ready:
-        mode = "blocked"
-        detail = ("발행 가능 채널 0개(OAuth 토큰·네이버 세션 없음) — 큐와 매니페스트만 생성 "
-                  f"({manifest_path.name})")
-    elif not videos:
-        detail = (f"채널 준비 {len(ready)}개({', '.join(ready)}) · 렌더 산출물 없음 → "
-                  f"발행 대신 매니페스트만({manifest_path.name})")
+        human_tasks.add("publish", "config", no_channel,
+                        action=("`python publish_all.py channels` 로 상태 확인 후 "
+                                "`session export --channel <채널>` 또는 OAuth 1회 승인"))
     else:
-        detail = f"렌더 {len(videos)}건 · 채널 {len(ready)}개 준비"
-    return stage("publish", mode, ok, detail, channels=channels, manifest=str(manifest_path),
-                 rendered=len(videos))
+        human_tasks.resolve(human_tasks.task_id("publish", "config", "", no_channel),
+                            "발행 가능 채널 생김")
+    if items and not any(rendered.values()):
+        human_tasks.add("publish", "manual", no_render,
+                        action="studio 렌더(`python -m studio.pipeline`) 후 --render-dir 로 경로 지정")
+    elif any(rendered.values()):
+        human_tasks.resolve(human_tasks.task_id("publish", "manual", "", no_render),
+                            "렌더 산출물 확인")
+
+    out_path = STATE / f"publish_{run}.json"
+    out_path.write_text(json.dumps(dict(run_id=run, mode=mode, at=now_iso(),
+                                        readiness=channels, plans=plans, results=results),
+                                   ensure_ascii=False, indent=1), encoding="utf-8")
+    ok_count = sum(r["summary"]["ok"] for r in results)
+    unconfirmed = sum(r["summary"]["unconfirmed"] for r in results)
+    tasks = [t for t in human_tasks.load_open() if t.get("status") == "open"]
+    if mode == "dry":
+        detail = (f"계획만(외부 전송 0) · 렌더 {sum(1 for v in rendered.values() if v)}/"
+                  f"{len(items)} · 채널 준비 {len(ready)}개"
+                  + (f" · checkpoint {', '.join(checkpoint)}" if checkpoint else ""))
+        stage_mode = "semi" if ready else "blocked"
+    elif not results:
+        detail = (f"렌더 산출물 0/{len(items)} — 보낼 것이 없다(계획 {out_path.name})"
+                  + (f" · 채널 준비 {len(ready)}개" if ready else " · 준비된 채널 없음"))
+        stage_mode = "blocked"
+    else:
+        detail = (f"{mode} 모드 · 게시 {ok_count} · 확인필요 {unconfirmed} · "
+                  f"사람할일 {len(tasks)}건 · 렌더 {sum(1 for v in rendered.values() if v)}/{len(items)}")
+        stage_mode = "auto" if ok_count else "semi"
+    return stage("publish", stage_mode, True, detail, channels=channels, manifest=str(manifest_path),
+                 rendered=sum(1 for v in rendered.values() if v), publish_mode=mode,
+                 results=results, report=str(out_path),
+                 human_tasks=dict(open=len(tasks), items=tasks[:10]))
 
 
 # ------------------------------------------------------------------ ⑤ sync
@@ -355,7 +540,8 @@ def step_sync(args, status: dict, run: str) -> dict:
 
 def _git_push_gisablog(run: str) -> str:
     paths = ["blog/dash/data/pipeline_status.json", "blog/dash/data/workstreams.json",
-             "blog/dash/data/sns_rules.json", "blog/dash/data/published_posts.json"]
+             "blog/dash/data/sns_rules.json", "blog/dash/data/published_posts.json",
+             "blog/dash/data/human_tasks.json", "blog/dash/data/snapshot.json"]
     try:
         subprocess.run(["git", "add", *paths], cwd=GISABLOG, check=True,
                        capture_output=True, text=True, timeout=120)
@@ -587,12 +773,18 @@ def _assemble_status(rid, started, stages, items, products_count, args) -> dict:
         elapsed_s=round(time.time() - started, 1), origin=SHORT_LINK_ORIGIN,
         dry=bool(args.dry), stages=stages, pool=pool_status,
         engine=switcher.status_summary(timeout=3) if switcher.configured() else dict(configured=False),
+        engine_tiers=tiers.status(),
         items=[dict(item_id=i["item_id"], product_id=i["product_id"], name=i["name"],
                     price_krw=i["price_krw"], category=i["category"], status=i["status"],
                     short_url=i["link"]["short_url"], slug=i["link"]["slug"],
                     blog_title=i["blog"]["title"], seconds=i["script"]["seconds"],
-                    rules_ok=i["rules"]["ok"], review=(i.get("review") or {}).get("status"))
+                    rules_ok=i["rules"]["ok"], review=(i.get("review") or {}).get("status"),
+                    video=i.get("video", ""), publish=(i.get("publish") or {}).get("ok"))
                for i in items],
+        human_tasks=human_tasks.summary(limit=30),
+        publish=next((dict(channels=s.get("channels"), mode=s.get("publish_mode"),
+                           results=s.get("results"), report=s.get("report"))
+                      for s in stages if s.get("stage") == "publish"), {}),
         totals=dict(products=products_count, items=len(items),
                     links=sum(1 for i in items if i["link"].get("short_url")),
                     ready=sum(1 for i in items if i["status"] == "ready_to_publish"),
@@ -623,7 +815,7 @@ def finalize(args) -> dict:
     status = _assemble_status(rid, started, stages + [review_stage], items, products_count, args)
     _write_status_files(status)
     sync_stage = step_sync(args, status, rid)
-    status["stages"].insert(4, sync_stage)
+    status["stages"].insert(len(status["stages"]) - 1, sync_stage)
     status["ok"] = all(s["ok"] for s in status["stages"])
     status["next"] = _next_hint(status)
     _write_status_files(status)
@@ -654,6 +846,12 @@ def run(args) -> dict:
     content_stage, items = (stage("content", "skipped", False, "상품 단계 실패"), [])
     if products:
         content_stage, items = step_content(args, products, rid)
+    if items:
+        STATE.mkdir(parents=True, exist_ok=True)
+        (STATE / f"items_{rid}.json").write_text(
+            json.dumps(dict(run_id=rid, generated_at=now_iso(), items=items),
+                       ensure_ascii=False, indent=1), encoding="utf-8")
+    render_stage = step_render(args, items, rid)
     links_stage = (step_links(args, items, rid) if items
                    else stage("links", "skipped", False, "원고 없음"))
     publish_stage = (step_publish(args, items, rid) if items
@@ -661,14 +859,15 @@ def run(args) -> dict:
     review_stage = (step_review(args, items, rid) if items
                     else stage("review", "skipped", False, "원고 없음"))
     status = _assemble_status(rid, started,
-                              [products_stage, content_stage, links_stage, publish_stage,
-                               review_stage], items, products_stage.get("count", 0), args)
+                              [products_stage, content_stage, render_stage, links_stage,
+                               publish_stage, review_stage], items,
+                              products_stage.get("count", 0), args)
     status["totals"]["links"] = links_stage.get("rows", 0)
     status["totals"]["rejected"] = content_stage.get("rejected", 0)
     # J-Hub 동기화가 읽을 수 있도록 '동기화 이전' 상태를 먼저 쓴다(단계 순서 ①~④,⑥).
     _write_status_files(status)
     sync_stage = step_sync(args, status, rid)
-    status["stages"].insert(4, sync_stage)
+    status["stages"].insert(len(status["stages"]) - 1, sync_stage)   # ⑥ 검수 앞에 ⑤ 동기화
     status["totals"]["auto_stages"] += 1 if sync_stage["mode"] == "auto" else 0
     status["totals"]["blocked_stages"] += 1 if sync_stage["mode"] in ("blocked", "semi") else 0
     status["ok"] = all(s["ok"] for s in status["stages"])
@@ -697,6 +896,17 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--ultra", action="store_true",
                     help="정족수가 차도 Claude Ultra 최종 검증을 한 번 더 돌린다")
     ap.add_argument("--no-ultra", action="store_true")
+    ap.add_argument("--render", action="store_true",
+                    help="②-1 원고를 세로 영상으로 렌더한다(ffmpeg·edge-tts, 수 분 소요)")
+    ap.add_argument("--publish-mode", choices=["dry", "draft", "live"], default="dry",
+                    help="④ 발행 단계: dry(계획) | draft(임시저장) | live(실제 게시)")
+    ap.add_argument("--publish-channels", action="append", default=None,
+                    help="발행 채널 제한(예: --publish-channels threads_web)")
+    ap.add_argument("--render-dir", action="append", default=None,
+                    help="렌더 산출물 폴더(여러 번 지정 가능)")
+    ap.add_argument("--headed", action="store_true", help="브라우저 채널을 화면에 띄운다")
+    ap.add_argument("--allow-checkpoint", action="store_true",
+                    help="checkpoint 채널도 자동 발행(기본 금지 — 계정 잠금 위험)")
     ap.add_argument("--pause-for-web", action="store_true",
                     help="웹 좌석(에이전트 브라우저) 검수를 기다리며 멈춘다")
     ap.add_argument("--finalize", default="", help="멈춘 실행 id 를 이어서 끝낸다")

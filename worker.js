@@ -23,6 +23,7 @@
 
 const VERSION = "1.0.0";
 const WORKFLOW_FILE = "render-shorts.yml";
+const FACTORY_WORKFLOW = "factory.yml";
 const IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell";
 const STATUSES = [
   "draft", "scripted", "review", "approved", "queued",
@@ -1014,6 +1015,90 @@ async function assetRoute(request, env, url) {
 
 /* ── 라우터 ────────────────────────────────────────────────────────────── */
 
+/* ── 쇼츠 공장 API — 크롤링·대본·복제목소리·렌더 결과를 큐에 적재 ───────── */
+
+async function createFactoryEpisodes(env, body) {
+  const rows = Array.isArray(body && body.episodes) ? body.episodes.slice(0, 10) : [];
+  if (!rows.length) return { status: 422, body: { error: "episodes_required" } };
+  if (!env.DB) return { status: 503, body: { error: "db_missing" } };
+  const created = [];
+  for (const e of rows) {
+    const id = text(e.id, 80);
+    if (!id) continue;
+    const scenes = Array.isArray(e.scenes) ? e.scenes.slice(0, 12) : [];
+    const lines = scenes.map((sc) => text(sc.line, 300)).filter(Boolean);
+    const narration = lines.join(" ") || text(e.caption, 2000) || text(e.title, 200);
+    const title = text(e.title, 90) || text(e.name, 90) || id;
+    const status = e.qa_passed ? "rendered" : "scripted";
+    const r2Key = e.storage && e.storage.store === "r2" ? text(e.storage.key, 240) : "";
+    const notes = JSON.stringify({
+      product_id: text(e.product_id, 40), price_krw: Number(e.price_krw) || null,
+      short_url: text(e.short_url, 200), script_source: text(e.script_source, 60),
+      voice_engine: text(e.voice_engine, 60), photo_source: text(e.photo_source, 30),
+      bgm: text(e.bgm, 80), storage: e.storage || null, publish: e.publish || null,
+      video: text(e.video, 300) || "",
+    }).slice(0, 4000);
+    await exec(env,
+      "INSERT INTO shorts(id, title, angle, duration_s, hook, narration, cta, status," +
+      " fingerprint, r2_key, notes, updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,datetime('now'))" +
+      " ON CONFLICT(id) DO UPDATE SET title=excluded.title, narration=excluded.narration," +
+      " status=excluded.status, r2_key=excluded.r2_key, notes=excluded.notes, updated_at=datetime('now')",
+      [id, title, "factory-v4", Number(e.seconds_beats) || 25.0,
+       lines[0] || text(e.caption, 100), narration, lines[lines.length - 1] || "",
+       status, id.slice(-30), r2Key || null, notes]);
+    if (env.DB.batch && scenes.length) {
+      const stmts = scenes.map((sc, i) =>
+        env.DB.prepare("INSERT OR REPLACE INTO scenes(short_id, idx, kind, asset, motion, line, onscreen)" +
+          " VALUES(?,?,?,?,?,?,?)")
+          .bind(id, i, text(sc.kind, 20) || "still", text(sc.asset, 300) || null,
+                null, text(sc.line, 400) || null, text(sc.onscreen, 60) || null));
+      await env.DB.batch(stmts);
+    }
+    created.push({ id: id, status: status, r2_key: r2Key || null });
+  }
+  await step(env, { agent: "factory", action: "queue_episodes",
+                    detail: { created: created.length } });
+  return { status: 201, body: { ok: true, created: created } };
+}
+
+async function factoryQueue(env, url) {
+  if (!env.DB) return { error: "db_missing", items: [], counts: {} };
+  const limit = int(url.searchParams.get("limit"), 20, 1, 100);
+  const items = await all(env,
+    "SELECT id, title, status, angle, r2_key, notes, created_at, updated_at FROM shorts" +
+    " WHERE preset_id IS NULL OR status IN ('scripted','approved','queued','rendering','rendered')" +
+    " ORDER BY updated_at DESC LIMIT ?", [limit]);
+  const counts = await all(env, "SELECT status, COUNT(*) AS n FROM shorts GROUP BY status");
+  const by = {};
+  for (const row of counts) by[row.status] = row.n;
+  return { ok: true, counts: by, items: items };
+}
+
+async function dispatchFactory(env, body) {
+  if (!env.GITHUB_PAT || !env.GITHUB_REPO) {
+    return { status: 503, body: { error: "github_pat_missing",
+      hint: "wrangler secret put GITHUB_PAT (repo:actions write)" } };
+  }
+  const limit = int(body && body.limit, 1, 1, 3);
+  const url = `https://api.github.com/repos/${env.GITHUB_REPO}/actions/workflows/` +
+    `${FACTORY_WORKFLOW}/dispatches`;
+  try {
+    const resp = await fetch(url, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${env.GITHUB_PAT}`, Accept: "application/vnd.github+json",
+                 "User-Agent": "shorts-studio-worker", "Content-Type": "application/json" },
+      body: JSON.stringify({ ref: env.GITHUB_REF || "main", inputs: { limit: String(limit) } }),
+    });
+    if (resp.status !== 204 && resp.status !== 201) {
+      return { status: 502, body: { error: "dispatch_failed", http: resp.status,
+                                    detail: text(await resp.text(), 300) } };
+    }
+    return { status: 202, body: { ok: true, dispatched: true, workflow: FACTORY_WORKFLOW, limit } };
+  } catch (err) {
+    return { status: 502, body: { error: "dispatch_failed", detail: String(err && err.message ? err.message : err).slice(0, 300) } };
+  }
+}
+
 async function handleApi(request, env, url) {
   const method = request.method;
   const path = url.pathname;
@@ -1028,6 +1113,19 @@ async function handleApi(request, env, url) {
   }
   if (method === "GET" && path === "/api/dashboard") return json(await buildDashboard(env));
   if (method === "GET" && path === "/api/presets") return json({ presets: PRESETS });
+  if (method === "GET" && path === "/api/factory/queue") return json(await factoryQueue(env, url));
+  if (method === "POST" && path === "/api/factory/episodes") {
+    let body = {};
+    try { body = (await request.json()) || {}; } catch (e) { return fail("bad_json", "", 400); }
+    const result = await createFactoryEpisodes(env, body);
+    return json(result.body, result.status);
+  }
+  if (method === "POST" && path === "/api/factory/run") {
+    let body = {};
+    try { body = (await request.json()) || {}; } catch (e) { body = {}; }
+    const result = await dispatchFactory(env, body);
+    return json(result.body, result.status);
+  }
 
   if (method === "GET" && path === "/api/episodes") {
     const result = await listEpisodes(env, url);
@@ -1137,6 +1235,12 @@ export default {
         await exec(env, "UPDATE runs SET status='failed', error='stale', finished_at=? WHERE id=?",
           [nowIso(), row.id]);
         await incident(env, "run_stale", `run ${row.id} 2시간 초과`, "warn", row.id);
+      }
+      if (String(env.AUTO_FACTORY || "false") === "true") {
+        const fresh = await all(env, "SELECT COUNT(*) AS n FROM shorts WHERE status='scripted'");
+        if (int(fresh[0] && fresh[0].n, 0) === 0) {
+          await dispatchFactory(env, { limit: int(env.FACTORY_BATCH, 1, 1, 3) }).catch(() => null);
+        }
       }
       if (String(env.AUTO_DISPATCH || "false") !== "true") return;
       const limit = int(env.BATCH_LIMIT, 2, 1, 5);
