@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0a0b0f" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="description" content="사진 몇 장이면 15초 쇼츠가 완성됩니다. AI 대본, 카라오케 자막, 시네마틱 전환까지." />
+<title>Shorts Studio — 사진으로 쇼츠</title>
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" href="icon-192.png" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- ───────────── top bar ───────────── -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">S</span>
+      <div class="brand-text">
+        <strong>Shorts Studio</strong>
+        <small id="brandSub">사진 → 쇼츠, 30초</small>
+      </div>
+    </div>
+    <button class="chip" id="planChip" type="button">Free</button>
+  </header>
+
+  <main class="main">
+    <!-- ───────────── create ───────────── -->
+    <section class="view is-active" id="view-create" aria-labelledby="h-create">
+      <div class="flow">
+        <div class="flow-col">
+          <div class="step">
+            <div class="step-head">
+              <span class="step-n">1</span>
+              <div><h1 id="h-create">사진을 고르세요</h1>
+              <p class="muted">1~10장. 순서는 AI가 다시 잡아 줍니다.</p></div>
+            </div>
+
+            <input id="fileInput" type="file" accept="image/*" multiple hidden />
+            <button class="drop" id="dropZone" type="button">
+              <span class="drop-plus" aria-hidden="true">+</span>
+              <span class="drop-title">사진 추가</span>
+              <span class="drop-sub">앨범에서 여러 장 선택</span>
+            </button>
+
+            <div class="thumbs" id="thumbs" aria-live="polite"></div>
+            <p class="hint" id="photoHint">아직 사진이 없습니다.</p>
+          </div>
+
+          <div class="step">
+            <div class="step-head">
+              <span class="step-n">2</span>
+              <div><h2>스타일</h2><p class="muted">자막 색과 리듬이 함께 바뀝니다.</p></div>
+            </div>
+            <div class="chips" id="styleChips" role="radiogroup" aria-label="스타일">
+              <button class="style-chip is-on" data-style="yellow" role="radio" aria-checked="true">
+                <span class="dot" style="--c:#ffd640"></span>노랑</button>
+              <button class="style-chip" data-style="white" role="radio" aria-checked="false">
+                <span class="dot" style="--c:#ffffff"></span>화이트</button>
+              <button class="style-chip" data-style="blue" role="radio" aria-checked="false">
+                <span class="dot" style="--c:#78dcff"></span>블루</button>
+              <button class="style-chip" data-style="punch" role="radio" aria-checked="false">
+                <span class="dot" style="--c:#ff5252"></span>펀치</button>
+            </div>
+
+            <div class="rows">
+              <label class="row">
+                <span><strong>AI 나레이션</strong><small>한국어 음성 · 무료</small></span>
+                <input type="checkbox" id="voiceToggle" class="switch" checked />
+              </label>
+              <label class="row">
+                <span><strong>워터마크</strong><small>Plus에서 제거</small></span>
+                <input type="checkbox" id="wmToggle" class="switch" checked />
+              </label>
+            </div>
+          </div>
+
+          <div class="step">
+            <div class="step-head">
+              <span class="step-n">3</span>
+              <div><h2>만들기</h2><p class="muted">대본 → 자막 → 렌더까지 한 번에.</p></div>
+            </div>
+            <button class="cta" id="makeBtn" type="button" disabled>
+              <span>쇼츠 만들기</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h12M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button class="ghost" id="analyzeBtn" type="button" disabled>대본만 먼저 보기</button>
+
+            <div class="script-card" id="scriptCard" hidden>
+              <div class="script-head">
+                <span class="badge">AI 대본</span>
+                <span class="muted small" id="scriptSource"></span>
+              </div>
+              <label class="field">
+                <span>훅 제목</span>
+                <input id="hookInput" type="text" maxlength="40" />
+              </label>
+              <div class="variants" id="hookVariants"></div>
+              <ol class="lines" id="scriptLines"></ol>
+            </div>
+          </div>
+        </div>
+
+        <!-- preview column (desktop right / mobile bottom sheet) -->
+        <aside class="preview-col" id="previewCol">
+          <div class="phone">
+            <div class="phone-screen" id="phoneScreen">
+              <div class="empty-preview" id="emptyPreview">
+                <span class="play-big" aria-hidden="true">▶</span>
+                <p>9:16 프리뷰</p>
+              </div>
+              <video id="video" class="video" playsinline controls hidden></video>
+              <div class="progress" id="progress" hidden>
+                <div class="ring" id="ring"><span id="pct">0%</span></div>
+                <p id="phase">준비 중…</p>
+                <div class="bar"><i id="barFill"></i></div>
+              </div>
+            </div>
+            <div class="phone-meta" id="phoneMeta" hidden>
+              <h3 id="resultTitle"></h3>
+              <div class="actions">
+                <button class="mini" id="copyBtn" type="button">제목 복사</button>
+                <button class="mini" id="copyDescBtn" type="button">설명 복사</button>
+                <button class="mini" id="shareBtn" type="button">공유</button>
+                <a class="mini" id="downloadBtn" href="#" download>저장</a>
+              </div>
+              <details class="copybox"><summary>설명·고정 댓글</summary>
+                <pre id="resultDesc"></pre></details>
+            </div>
+          </div>
+          <ul class="checklist">
+            <li><b>1080×1920</b><span>30fps · H.264</span></li>
+            <li><b>카라오케 자막</b><span>단어 단위 강조</span></li>
+            <li><b>시네마틱 전환</b><span>xfade · SFX</span></li>
+            <li><b>−14 LUFS</b><span>쇼츠 표준 음량</span></li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ───────────── library ───────────── -->
+    <section class="view" id="view-library" aria-labelledby="h-library">
+      <div class="view-head">
+        <h1 id="h-library">보관함</h1>
+        <p class="muted">만든 쇼츠는 여기에 남습니다.</p>
+      </div>
+      <div class="grid" id="libraryGrid"></div>
+      <p class="hint" id="libraryHint">아직 만든 쇼츠가 없습니다.</p>
+    </section>
+
+    <!-- ───────────── styles ───────────── -->
+    <section class="view" id="view-styles" aria-labelledby="h-styles">
+      <div class="view-head">
+        <h1 id="h-styles">스타일</h1>
+        <p class="muted">한 번 고르면 대본·자막·리듬이 같이 맞춰집니다.</p>
+      </div>
+      <div class="style-list">
+        <article class="style-item"><span class="dot" style="--c:#ffd640"></span>
+          <div><h3>노랑</h3><p>가장 무난한 쇼츠 톤. 어두운 사진과 잘 맞습니다.</p></div>
+          <span class="tag">기본</span></article>
+        <article class="style-item"><span class="dot" style="--c:#ffffff"></span>
+          <div><h3>화이트</h3><p>정보·뉴스 톤. 자막만 깔끔하게.</p></div></article>
+        <article class="style-item"><span class="dot" style="--c:#78dcff"></span>
+          <div><h3>블루</h3><p>앱 화면·제품 소개에 맞는 톤.</p></div><span class="tag">앱</span></article>
+        <article class="style-item"><span class="dot" style="--c:#ff5252"></span>
+          <div><h3>펀치</h3><p>빠른 템포. 첫 3초를 노리는 훅.</p></div><span class="tag">훅</span></article>
+      </div>
+    </section>
+
+    <!-- ───────────── settings / plans ───────────── -->
+    <section class="view" id="view-settings" aria-labelledby="h-settings">
+      <div class="view-head">
+        <h1 id="h-settings">요금제</h1>
+        <p class="muted">이번 달 생성 <b id="creditCount">100</b>회 남음 · 모델 비용 $0</p>
+      </div>
+      <div class="plans">
+        <article class="plan is-on"><header><h3>Free</h3><b>0원</b></header>
+          <ul><li>하루 3편</li><li>워터마크</li><li>1080×1920</li></ul></article>
+        <article class="plan"><header><h3>Plus</h3><b>월 2,900원</b></header>
+          <ul><li>하루 20편</li><li>워터마크 제거</li><li>배치 5편</li></ul>
+          <button class="ghost" type="button" disabled>곧 열림</button></article>
+        <article class="plan"><header><h3>Pro</h3><b>월 9,900원</b></header>
+          <ul><li>무제한</li><li>워터마크 제거</li><li>배치 30편·예약 업로드</li></ul>
+          <button class="ghost" type="button" disabled>곧 열림</button></article>
+      </div>
+      <div class="rows">
+        <button class="row as-button" id="installBtn" type="button" hidden>
+          <span><strong>홈 화면에 추가</strong><small>앱처럼 열기</small></span><span>→</span>
+        </button>
+        <div class="row"><span><strong>영상 엔진</strong><small>PIL + FFmpeg · 로컬/액션</small></span></div>
+        <div class="row"><span><strong>대본</strong><small>Gemini 무료 티어</small></span></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ───────────── bottom nav (mobile) / rail (desktop) ───────────── -->
+  <nav class="tabbar" aria-label="주요 메뉴">
+    <button class="tab is-on" data-view="create" type="button">
+      <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>만들기</span></button>
+    <button class="tab" data-view="library" type="button">
+      <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9 4v16" stroke="currentColor" stroke-width="1.8"/></svg>
+      <span>보관함</span></button>
+    <button class="tab" data-view="styles" type="button">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg>
+      <span>스타일</span></button>
+    <button class="tab" data-view="settings" type="button">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3v2.4M12 18.6V21M3 12h2.4M18.6 12H21M5.6 5.6l1.7 1.7M16.7 16.7l1.7 1.7M18.4 5.6l-1.7 1.7M7.3 16.7l-1.7 1.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <span>요금제</span></button>
+  </nav>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+<script src="app.js" defer></script>
+</body>
+</html>

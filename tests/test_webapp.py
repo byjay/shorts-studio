@@ -636,8 +636,8 @@ class WebUiTest(unittest.TestCase):
 
         p = P()
         p.feed(self.html)
-        for required in ("conn", "queueList", "presetList", "imagePrompt", "authModal",
-                         "tokenInput", "btnApprove", "btnReject", "btnRender", "btnImage"):
+        for required in ("conn", "queueList", "presetList", "imagePrompt", "btnPhoto",
+                         "btnApprove", "btnReject", "btnRender", "btnImage"):
             self.assertIn(required, p.ids, f"#{required} 없음")
         self.assertIn("html", p.tags)
         self.assertNotIn("iframe", p.tags)

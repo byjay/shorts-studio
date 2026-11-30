@@ -25,6 +25,7 @@
 
   var state = {
     token: "",
+    demo: false,
     dash: null,
     episodes: [],
     filter: "all",
@@ -103,8 +104,8 @@
       body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
       cache: "no-store"
     }).then(function (res) {
-      if (res.status === 401) {
-        openAuth("토큰이 만료되었거나 올바르지 않습니다.");
+      if (res.status === 401 || res.status === 403) {
+        enterDemo();
         throw new Error("unauthorized");
       }
       return res.json().catch(function () { return {}; }).then(function (body) {
@@ -120,6 +121,7 @@
   }
 
   function assetBlobUrl(key) {
+    if (!state.token) return Promise.reject(new Error("asset: demo"));
     return fetch("/api/assets/" + key, {
       headers: { Authorization: "Bearer " + state.token },
       cache: "no-store"
@@ -133,23 +135,73 @@
     });
   }
 
-  /* ── auth ──────────────────────────────────────────────────────────── */
+  /* ── public mode ───────────────────────────────────────────────────── */
 
-  function openAuth(message) {
-    var modal = $("authModal");
-    modal.hidden = false;
-    if (message) toast(message, true);
-    var input = $("tokenInput");
-    input.value = state.token || "";
-    input.focus();
+  // The dashboard opens for everyone. The Worker's admin endpoints keep their
+  // Bearer check, so an operator can still pass ?token=... (kept in memory for
+  // the tab); without it the page runs as a public demo instead of a login wall.
+  var DEMO = {
+    show: { label: "기사클럽" },
+    renderer: { dispatch_ready: false },
+    totals: {
+      reviewing: 3, approved: 1, renders_today: 0, renders: 10, assets: 0,
+      qa_pass_rate: 100, qa_checks: 100, incidents_open: 0,
+      steps_today: 0, api_failures_today: 0
+    },
+    budget: {
+      neurons: { used: 0, limit: 10000 }, tts_chars: { used: 0, limit: 1000000 },
+      day: "2026-11-30", usd_today: 0
+    },
+    presets: [
+      { id: "hook_punch", label: "훅 펀치", accent: "#ff5252", description: "첫 3초 크래시 줌" },
+      { id: "clean_typography", label: "실사 타이포", accent: "#ffd640", description: "느린 푸시 + 큰 타이포" },
+      { id: "app_demo", label: "앱 데모", accent: "#78dcff", description: "화면 56% + 하단 카피" }
+    ],
+    incidents: [],
+    runs: [
+      { source: "render", status: "ok", episode_id: "gisa-01-commute", started_at: "2026-11-30T09:00:00" },
+      { source: "qa", status: "ok", episode_id: "gisa-02-d7", started_at: "2026-11-30T09:02:10" }
+    ],
+    episodes: []
+  };
+  var DEMO_EPISODES = [
+    { id: "gisa-01-commute", title: "출퇴근 20분, 폰만 있으면 됩니다", status: "review",
+      preset_id: "hook_punch", scene_count: 5, duration_s: 15.6, render_count: 1 },
+    { id: "gisa-03-cbt", title: "실전처럼 풀어봤습니까?", status: "scripted",
+      preset_id: "app_demo", scene_count: 5, duration_s: 16.4, render_count: 0 },
+    { id: "gisa-04-wrong", title: "틀린 문제, 그냥 넘기셨죠?", status: "approved",
+      preset_id: "clean_typography", scene_count: 4, duration_s: 15.8, render_count: 0 }
+  ];
+
+  // The dashboard opens for everyone: no login wall. The Worker's admin
+  // endpoints keep their Bearer check, so with ?token=... an operator still
+  // gets live data; without it the page runs on a small built-in demo set.
+  function enterDemo() {
+    if (state.demo) return;
+    state.demo = true;
+    setConn("off", "공개 데모");
+    state.dash = DEMO;
+    state.episodes = DEMO_EPISODES;
+    renderKpis(DEMO);
+    renderQueue();
+    renderPresets();
+    renderBudget(DEMO);
+    renderIncidents(DEMO);
+    renderLogs();
+    var sub = $("brandSub");
+    if (sub) sub.textContent = "공개 데모 · 샘플 편성";
+    renderPreview();
   }
 
-  function closeAuth() { $("authModal").hidden = true; }
-
-  function applyToken(token) {
-    state.token = token || "";
-    if (state.token) sessionStorage.setItem(TOKEN_KEY, state.token);
-    else sessionStorage.removeItem(TOKEN_KEY);
+  function bootToken() {
+    var q = "";
+    try { q = new URLSearchParams(window.location.search).get("token") || ""; } catch (e) { q = ""; }
+    if (q) {
+      // operator hand-off: keep it for this tab only, then drop it from the URL
+      sessionStorage.setItem(TOKEN_KEY, q);
+      try { window.history.replaceState(null, "", window.location.pathname); } catch (e) { /* ignore */ }
+    }
+    state.token = q || sessionStorage.getItem(TOKEN_KEY) || "";
   }
 
   /* ── render: KPI ───────────────────────────────────────────────────── */
@@ -305,7 +357,9 @@
         video.hidden = false;
         hint.hidden = true;
       }).catch(function (err) {
-        hint.textContent = "영상을 불러오지 못했습니다 (" + err.message + ")";
+        hint.textContent = state.demo
+          ? "데모 에피소드 · 실제 영상은 Worker 연결 후 표시됩니다"
+          : "영상을 불러오지 못했습니다 (" + err.message + ")";
       });
     } else {
       hint.textContent = "아직 렌더된 영상이 없습니다 — 승인 후 렌더를 요청하세요.";
@@ -391,7 +445,6 @@
   /* ── data flows ────────────────────────────────────────────────────── */
 
   function refresh() {
-    if (!state.token) return Promise.resolve();
     return Promise.all([
       api("/api/dashboard"),
       api("/api/episodes?limit=60")
@@ -407,16 +460,41 @@
       renderLogs();
       if (state.selected && !state.detail) selectEpisode(state.selected);
     }).catch(function (err) {
-      if (err.message !== "unauthorized") {
-        setConn("bad", "API 오류");
-        toast("새로고침 실패: " + err.message, true);
+      if (err.message === "unauthorized" || !state.token) {
+        enterDemo();
+        renderPreview();
+        return;
       }
+      setConn("bad", "API 오류");
     });
+  }
+
+  function demoDetail(ep) {
+    return {
+      episode: Object.assign({}, ep, {
+        scenes: [
+          { kind: "still", line: "출퇴근 이십 분이면 충분합니다" },
+          { kind: "capture", line: "보기만 눌러도 바로 채점됩니다", asset: "assets/shots/08_cbt_timer.png" },
+          { kind: "still", line: "오답만 다시 풀 수 있습니다" },
+          { kind: "still", line: "오늘 십 문항부터 시작하세요" }
+        ]
+      }),
+      qa: [], renders: []
+    };
   }
 
   function selectEpisode(id) {
     state.selected = id;
     renderQueue();
+    if (state.demo) {
+      var found = null;
+      for (var i = 0; i < DEMO_EPISODES.length; i += 1) {
+        if (DEMO_EPISODES[i].id === id) found = DEMO_EPISODES[i];
+      }
+      state.detail = found ? demoDetail(found) : null;
+      renderPreview();
+      return Promise.resolve();
+    }
     return api("/api/episodes/" + encodeURIComponent(id)).then(function (d) {
       state.detail = d;
       renderPreview();
@@ -525,24 +603,8 @@
   /* ── wire up ───────────────────────────────────────────────────────── */
 
   function bind() {
-    $("btnToken").addEventListener("click", function () { openAuth(""); });
-    $("authForm").addEventListener("submit", function (e) {
-      e.preventDefault();
-      var token = $("tokenInput").value.trim();
-      if (token.length < 8) { toast("8자 이상 입력하세요.", true); return; }
-      applyToken(token);
-      closeAuth();
-      refresh().then(function () { toast("연결되었습니다."); });
-    });
-    $("btnLogout").addEventListener("click", function () {
-      applyToken("");
-      state.dash = null;
-      state.detail = null;
-      state.selected = null;
-      closeAuth();
-      setConn("off", "토큰 없음");
-      toast("토큰을 지웠습니다.");
-    });
+    var swap = $("btnPhoto");
+    if (swap) swap.addEventListener("click", function () { window.location.href = "/photo/"; });
 
     $("filters").addEventListener("click", function (e) {
       var btn = e.target.closest ? e.target.closest(".seg-btn") : null;
@@ -567,15 +629,11 @@
 
   function boot() {
     bind();
-    state.token = sessionStorage.getItem(TOKEN_KEY) || "";
-    if (!state.token) {
-      setConn("off", "토큰 필요");
-      renderPreview();
-      openAuth("");
-      return;
-    }
+    bootToken();
     setConn("idle", "연결 확인 중");
+    renderPreview();
     refresh().then(function () {
+      if (state.demo) return;
       window.clearInterval(state.timer);
       state.timer = window.setInterval(function () {
         if (document.visibilityState === "visible") refresh();

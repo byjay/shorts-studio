@@ -22,7 +22,7 @@
   </div>
   <div class="conn">
     <span id="conn" class="pill pill-off">연결 확인 중</span>
-    <button id="btnToken" class="btn btn-ghost" type="button">토큰</button>
+    <a id="btnPhoto" class="btn btn-ghost" href="/photo/">사진→쇼츠</a>
   </div>
 </header>
 
@@ -180,21 +180,6 @@
     </aside>
   </div>
 </main>
-
-<div id="authModal" class="modal" hidden>
-  <form id="authForm" class="modal-card" autocomplete="off">
-    <h2>관리자 토큰</h2>
-    <p class="note">Worker 의 <code>ADMIN_TOKEN</code> 입니다. <b>sessionStorage</b> 에만 두고, 탭을 닫으면 사라집니다.</p>
-    <label class="field">
-      <span>토큰</span>
-      <input id="tokenInput" type="password" autocomplete="current-password" required minlength="8">
-    </label>
-    <div class="row row-end">
-      <button id="btnLogout" class="btn btn-ghost" type="button">지우기</button>
-      <button class="btn btn-primary" type="submit">연결</button>
-    </div>
-  </form>
-</div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
