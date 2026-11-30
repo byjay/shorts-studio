@@ -1,0 +1,139 @@
+name: render-shorts
+
+# 렌더면: GitHub Actions (공개 저장소 = 무료 러너). 통제면(승인·로그·자산)은
+# Cloudflare Worker 가 맡는다. 이 워크플로는
+#   1) 승인된 에피소드를 고르고(또는 dispatch 입력을 받고)
+#   2) studio/ 파이프라인으로 MP4·SRT를 만들고
+#   3) QA 10항목을 통과한 것만 R2에 올리고
+#   4) 결과를 Worker(/api/jobs/report)로 되돌려 보낸다.
+# 실패하면 잡이 빨간색으로 남고, Worker 쪽에는 incident(severity=stop)가 생긴다.
+
+on:
+  workflow_dispatch:
+    inputs:
+      episode_id:
+        description: "에피소드 id (쉼표로 여러 개, 비우면 승인된 것부터)"
+        required: false
+        default: ""
+      batch:
+        description: "episode_id 가 비었을 때 렌더할 편수"
+        required: false
+        default: "2"
+  schedule:
+    # 하루 2편: 07:00 KST (22:00 UTC 전날). Worker 의 AUTO_DISPATCH=true 와
+    # 함께 쓰면 Worker 가 디스패치하고, 이 cron 은 Worker 없이도 도는 안전망이다.
+    - cron: "0 22 * * *"
+
+concurrency:
+  group: render-shorts
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # 통제면 접속 (없으면 pilot/plan.json 으로 폴백)
+      STUDIO_API: ${{ vars.STUDIO_API }}
+      ADMIN_TOKEN: ${{ secrets.STUDIO_ADMIN_TOKEN }}
+      # R2 (없으면 업로드만 건너뛰고 아티팩트로 남긴다)
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      R2_BUCKET: ${{ vars.R2_BUCKET || 'shorts-studio' }}
+      SHORTS_DB: state/ci.db
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          ffmpeg -hide_banner -version | head -n 1
+
+      - name: Python deps
+        run: pip install -r requirements.txt
+
+      - name: Self-test (offline, no keys)
+        run: python3 studio/selftest.py
+
+      - name: Select episodes
+        id: select
+        run: |
+          set -eo pipefail
+          IDS="${{ inputs.episode_id }}"
+          LIMIT="${{ inputs.batch }}"
+          LIMIT="${LIMIT:-2}"
+          ARGS=""
+          if [ -n "${IDS}" ]; then
+            ARGS="--manual ${IDS}"
+            if [ -n "${STUDIO_API}" ] && [ -n "${ADMIN_TOKEN}" ]; then
+              ARGS="${ARGS} --api ${STUDIO_API} --token ${ADMIN_TOKEN}"
+            fi
+          elif [ -n "${STUDIO_API}" ] && [ -n "${ADMIN_TOKEN}" ]; then
+            ARGS="--api ${STUDIO_API} --token ${ADMIN_TOKEN} --limit ${LIMIT}"
+          else
+            echo "::notice::STUDIO_API/ADMIN_TOKEN 없음 — pilot/plan.json 순서로 렌더합니다."
+            ARGS="--from-plan --limit ${LIMIT}"
+          fi
+          echo "args=${ARGS}" >> "$GITHUB_OUTPUT"
+          if python3 -m studio.jobs select ${ARGS} > select.json; then
+            cat select.json
+            COUNT=$(python3 -c "import json;print(len(json.load(open('select.json'))['episodes']))")
+          else
+            cat select.json || true
+            echo "::warning::렌더할 승인된 에피소드가 없습니다 — 이번 실행은 건너뜁니다."
+            COUNT=0
+          fi
+          echo "count=${COUNT}" >> "$GITHUB_OUTPUT"
+
+      - name: Render + QA + report
+        if: steps.select.outputs.count != '0'
+        run: |
+          set -eo pipefail
+          python3 -m studio.jobs run ${{ steps.select.outputs.args }} --upload-r2
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shorts-${{ github.run_id }}
+          path: |
+            out/**/*.mp4
+            out/**/*.srt
+            state/ci.db
+            state/runs/**
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Summary
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import glob, json, os
+          rows = [json.load(open(p, encoding="utf-8")) for p in sorted(glob.glob("state/runs/*/*.json"))]
+          print("### Shorts Studio 렌더 결과\n")
+          if not rows:
+              print("_결과 파일이 없습니다 (선택 단계에서 멈췄을 수 있습니다)._")
+          else:
+              print("| 에피소드 | QA | 길이 | 크기 | R2 |")
+              print("|---|---|---|---|---|")
+              for r in rows:
+                  ok = "✅" if r.get("passed") else "❌"
+                  size = r.get("size_bytes") or 0
+                  print(f"| `{r.get('short_id')}` | {ok} | {r.get('duration_s') or '–'}s "
+                        f"| {size/1024/1024:.1f} MB | `{r.get('r2_key') or '-'}` |")
+              failed = [r for r in rows if not r.get("passed")]
+              if failed:
+                  print(f"\n**실패 {len(failed)}편** — Worker 대시보드의 알림을 확인하세요.")
+          PY
