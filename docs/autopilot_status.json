@@ -1,8 +1,8 @@
 {
  "schema": "autopilot_status@1",
- "run_id": "20261201-012323",
- "generated_at": "2026-12-01T01:23:23+09:00",
- "elapsed_s": 0.5,
+ "run_id": "20261201-012333",
+ "generated_at": "2026-12-01T01:23:41+09:00",
+ "elapsed_s": 8.4,
  "origin": "https://go.codeb.app",
  "dry": false,
  "stages": [
@@ -36,10 +36,10 @@
    "mode": "auto",
    "label": "자동",
    "ok": true,
-   "detail": "2건 슬러그 배정 → https://go.codeb.app/<slug> · SQL links_20261201-012323.sql · 스냅샷 병합 2건(2추가/0갱신) · 배포 후 열림",
+   "detail": "2건 슬러그 배정 → https://go.codeb.app/<slug> · SQL links_20261201-012333.sql · 스냅샷 병합 2건(2추가/0갱신) · 배포 후 열림",
    "rows": 2,
-   "sql": "/workspace/repos/shorts-studio/state/autopilot/links_20261201-012323.sql",
-   "json": "/workspace/repos/shorts-studio/state/autopilot/links_20261201-012323.json",
+   "sql": "/workspace/repos/shorts-studio/state/autopilot/links_20261201-012333.sql",
+   "json": "/workspace/repos/shorts-studio/state/autopilot/links_20261201-012333.json",
    "applied": {
     "method": "snapshot",
     "path": "/workspace/repos/gisablog/blog/dash/data/snapshot.json",
@@ -163,13 +163,13 @@
      "checkpoint": true
     }
    ],
-   "manifest": "/workspace/repos/shorts-studio/state/autopilot/manifest_20261201-012323.json",
+   "manifest": "/workspace/repos/shorts-studio/state/autopilot/manifest_20261201-012333.json",
    "rendered": 0,
    "publish_mode": "dry",
    "results": [],
-   "report": "/workspace/repos/shorts-studio/state/autopilot/publish_20261201-012323.json",
+   "report": "/workspace/repos/shorts-studio/state/autopilot/publish_20261201-012333.json",
    "human_tasks": {
-    "open": 15,
+    "open": 14,
     "items": [
      {
       "id": "ht_628ef3c1972f",
@@ -184,21 +184,6 @@
       "priority": 7,
       "status": "open",
       "created_at": "2026-12-01T01:23:23+09:00",
-      "resolved_at": ""
-     },
-     {
-      "id": "ht_4f7f46ab5aa1",
-      "channel": "instagram",
-      "kind": "checkpoint",
-      "kind_label": "사람 확인(checkpoint)",
-      "job": "",
-      "title": "Instagram 릴스 — 사람 확인(checkpoint)",
-      "detail": "@gisaclub 계정이 로그인 checkpoint(2차 확인)에 걸린 이력 — 자동 로그인·게시를 시도하지 않는다(계정 잠금은 되돌릴 수 없다). 자동 발행 건너뜀",
-      "action": "인스타그램 앱에서 @gisaclub 로그인 → checkpoint 해제 후, 같은 영상·캡션을 직접 게시하거나 세션을 새로 저장한다.",
-      "evidence": "policy: publish/policy.py",
-      "priority": 5,
-      "status": "open",
-      "created_at": "2026-12-01T01:23:14+09:00",
       "resolved_at": ""
      },
      {
@@ -320,6 +305,21 @@
       "status": "open",
       "created_at": "2026-12-01T00:46:48+09:00",
       "resolved_at": ""
+     },
+     {
+      "id": "ht_c102dc1cab76",
+      "channel": "threads",
+      "kind": "config",
+      "kind_label": "API·앱 설정",
+      "job": "",
+      "title": "Threads 준비 필요",
+      "detail": "Threads API 설정 없음(THREADS_USER_ID / THREADS_ACCESS_TOKEN). Meta 개발자 콘솔에서 Threads 유스케이스 앱 생성 → threads_basic·threads_content_publish 승인 → long-lived 토큰(60일) 발급.",
+      "action": "`python publish_all.py channels` 참고",
+      "evidence": "",
+      "priority": 4,
+      "status": "open",
+      "created_at": "2026-12-01T00:46:48+09:00",
+      "resolved_at": ""
      }
     ]
    }
@@ -367,20 +367,20 @@
      },
      {
       "id": "review",
-      "mode": "skipped",
+      "mode": "auto",
       "ok": true
      }
     ],
     "sns_rules": "10/18 강제",
     "published_added": 0,
-    "human_tasks": 15,
+    "human_tasks": 14,
     "rotation": "변경 없음",
     "totals": {
      "items": 2,
      "links": 2,
-     "ready": 0,
-     "hold": 2,
-     "auto": 2,
+     "ready": 2,
+     "hold": 0,
+     "auto": 3,
      "semi": 1,
      "blocked": 1
     }
@@ -388,16 +388,383 @@
   },
   {
    "stage": "review",
-   "mode": "skipped",
-   "label": "건너뜀",
+   "mode": "auto",
+   "label": "자동",
    "ok": true,
-   "detail": "교차검수 생략(--dry/--no-review) — 검수 없는 항목은 hold 로 표시",
-   "items_held": 2
+   "detail": "경로 web · 응답 2건 · 주장 5개 판정",
+   "review": {
+    "engine": {
+     "configured": false
+    },
+    "path": "web",
+    "pool": {
+     "ok": 2,
+     "failed": 4,
+     "distinct_slots": 6,
+     "distinct_models": 4,
+     "surfaces": [
+      "api",
+      "api(fallback)",
+      "web"
+     ]
+    },
+    "votes": [
+     {
+      "slot_id": "kori-dss3",
+      "model": "gemini-3-flash-preview",
+      "data": {
+       "verdicts": [
+        {
+         "id": "G1",
+         "verdict": "TRUE",
+         "why": "두 원고 모두 가격(11,700원/11,520원), 순위(3위/13위), 수집일(2026-11-30) 수치가 상품 DB 근거와 정확히 일치합니다."
+        },
+        {
+         "id": "G2",
+         "verdict": "TRUE",
+         "why": "총 길이는 28.0초로 기준을 충족하며, 0.0~1.5초 구간 대본에 제품명, 카테고리, 가격이 등장하지 않습니다."
+        },
+        {
+         "id": "G3",
+         "verdict": "TRUE",
+         "why": "15.0초 이후 시작되는 리뷰 구간에 '아쉬운 점은 1가지입니다'라는 문장이 있어 키워드와 숫자를 모두 포함하고 있습니다."
+        },
+        {
+         "id": "G4",
+         "verdict": "TRUE",
+         "why": "구매 명령어가 없으며, 가격표, 품번, 프로필 링크를 통해 클릭 명분을 적절히 제시하였습니다."
+        },
+        {
+         "id": "G5",
+         "verdict": "TRUE",
+         "why": "원고의 CTA 및 릴스 캡션 부분에 쿠팡 파트너스 대가성 문구가 누락 없이 포함되어 있습니다."
+        }
+       ],
+       "fixes": []
+      }
+     },
+     {
+      "slot_id": "kori-dss4",
+      "model": "gemini-flash-lite-latest",
+      "data": {
+       "verdicts": [
+        {
+         "id": "G1",
+         "verdict": "TRUE",
+         "why": "모든 가격, 순위, 수집일 수치가 상품 DB 근거와 정확히 일치하며 없는 숫자를 만들지 않았습니다."
+        },
+        {
+         "id": "G2",
+         "verdict": "TRUE",
+         "why": "총 길이는 28.0초이며 0.0~1.5초 구간에 제품명·카테고리명·가격이 포함되지 않았습니다."
+        },
+        {
+         "id": "G3",
+         "verdict": "TRUE",
+         "why": "15.0초 이후인 review 구간에 '아쉬운 점은 1가지입니다'라는 문장으로 '아쉬운'과 숫자 '1'이 함께 있습니다."
+        },
+        {
+         "id": "G4",
+         "verdict": "TRUE",
+         "why": "구매 명령어가 없고 가격표와 품번이 프로필 링크에 있다는 클릭 명분이 포함되어 있습니다."
+        },
+        {
+         "id": "G5",
+         "verdict": "TRUE",
+         "why": "원고 내에 '쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다' 문구가 그대로 포함되어 있습니다."
+        }
+       ],
+       "fixes": []
+      }
+     }
+    ],
+    "slot_report": [
+     {
+      "index": 0,
+      "slot_id": "kori-dss",
+      "masked_email": "",
+      "model": "gemini-flash-lite-latest",
+      "surface": "web"
+     },
+     {
+      "index": 1,
+      "slot_id": "kori-cstar",
+      "masked_email": "cs***@gmail.com",
+      "model": "gemini-flash-latest",
+      "surface": "api(fallback)"
+     },
+     {
+      "index": 2,
+      "slot_id": "kori-dss2",
+      "masked_email": "de***@gmail.com",
+      "model": "gemini-pro-latest",
+      "surface": "api"
+     },
+     {
+      "index": 3,
+      "slot_id": "kori-dss3",
+      "masked_email": "de***@gmail.com",
+      "model": "gemini-3-flash-preview",
+      "surface": "api"
+     },
+     {
+      "index": 4,
+      "slot_id": "kori-dss4",
+      "masked_email": "de***@gmail.com",
+      "model": "gemini-flash-lite-latest",
+      "surface": "api"
+     },
+     {
+      "index": 5,
+      "slot_id": "kori-dss5",
+      "masked_email": "de***@gmail.com",
+      "model": "gemini-flash-latest",
+      "surface": "api"
+     }
+    ],
+    "aggregate": {
+     "G1": {
+      "votes": {
+       "TRUE": 2
+      },
+      "n": 2,
+      "majority": "TRUE",
+      "tie": false,
+      "unanimous": true,
+      "dissent": []
+     },
+     "G2": {
+      "votes": {
+       "TRUE": 2
+      },
+      "n": 2,
+      "majority": "TRUE",
+      "tie": false,
+      "unanimous": true,
+      "dissent": []
+     },
+     "G3": {
+      "votes": {
+       "TRUE": 2
+      },
+      "n": 2,
+      "majority": "TRUE",
+      "tie": false,
+      "unanimous": true,
+      "dissent": []
+     },
+     "G4": {
+      "votes": {
+       "TRUE": 2
+      },
+      "n": 2,
+      "majority": "TRUE",
+      "tie": false,
+      "unanimous": true,
+      "dissent": []
+     },
+     "G5": {
+      "votes": {
+       "TRUE": 2
+      },
+      "n": 2,
+      "majority": "TRUE",
+      "tie": false,
+      "unanimous": true,
+      "dissent": []
+     }
+    },
+    "pool_status": {
+     "schema": "gemini_pool@1",
+     "generated_at": "2026-12-01T01:23:41+09:00",
+     "size": 8,
+     "ready": 6,
+     "ready_web": 2,
+     "ready_api": 5,
+     "logged_out": [
+      "kori-dss6",
+      "kori-dss7"
+     ],
+     "stale_web": [],
+     "by_state": {
+      "ready_web": 2,
+      "api_only": 4,
+      "logged_out": 2
+     },
+     "models": [
+      "gemini-flash-lite-latest",
+      "gemini-flash-latest",
+      "gemini-pro-latest",
+      "gemini-3-flash-preview"
+     ],
+     "rotation": "round-robin (slot × model), parallel fan-out",
+     "slots": [
+      {
+       "slot_id": "kori-dss",
+       "alias": "designssir",
+       "masked_email": "",
+       "plan": "pro",
+       "tier": "standard",
+       "surfaces": [
+        "web"
+       ],
+       "state": "ready_web",
+       "web": {
+        "state": "ready",
+        "surface": "gemini",
+        "url": "https://gemini.google.com/u/8/app",
+        "checked_at": "2026-12-01T00:10:51+09:00",
+        "note": "gemini 웹 Pro · 웹 검수 1회 수행"
+       },
+       "api": false
+      },
+      {
+       "slot_id": "kori-dss2",
+       "alias": "designssir2",
+       "masked_email": "de***@gmail.com",
+       "plan": "free",
+       "tier": "standard",
+       "surfaces": [
+        "api"
+       ],
+       "state": "api_only",
+       "web": {
+        "state": "unknown",
+        "surface": "",
+        "url": "https://aistudio.google.com/u/1/apps",
+        "checked_at": "2026-12-01T00:23:39+09:00",
+        "note": "Gemini API 키 정상(무료: flash-lite-latest 가용) · 브라우저 세션 없음"
+       },
+       "api": true
+      },
+      {
+       "slot_id": "kori-dss3",
+       "alias": "designssir3",
+       "masked_email": "de***@gmail.com",
+       "plan": "free",
+       "tier": "standard",
+       "surfaces": [
+        "api"
+       ],
+       "state": "api_only",
+       "web": {
+        "state": "unknown",
+        "surface": "",
+        "url": "",
+        "checked_at": "2026-12-01T00:23:39+09:00",
+        "note": "Gemini API 키 정상(무료: flash-lite-latest 가용) · 브라우저 세션 없음"
+       },
+       "api": true
+      },
+      {
+       "slot_id": "kori-dss4",
+       "alias": "designssir4",
+       "masked_email": "de***@gmail.com",
+       "plan": "free",
+       "tier": "standard",
+       "surfaces": [
+        "api"
+       ],
+       "state": "api_only",
+       "web": {
+        "state": "unknown",
+        "surface": "",
+        "url": "",
+        "checked_at": "2026-12-01T00:23:39+09:00",
+        "note": "Gemini API 키 정상(무료: flash-lite-latest 가용) · 브라우저 세션 없음"
+       },
+       "api": true
+      },
+      {
+       "slot_id": "kori-dss5",
+       "alias": "designssir5",
+       "masked_email": "de***@gmail.com",
+       "plan": "free",
+       "tier": "standard",
+       "surfaces": [
+        "api"
+       ],
+       "state": "api_only",
+       "web": {
+        "state": "unknown",
+        "surface": "",
+        "url": "",
+        "checked_at": "2026-12-01T00:23:39+09:00",
+        "note": "Gemini API 키 정상(무료: flash-lite-latest 가용) · 브라우저 세션 없음"
+       },
+       "api": true
+      },
+      {
+       "slot_id": "kori-dss6",
+       "alias": "designssir6",
+       "masked_email": "",
+       "plan": "free",
+       "tier": "standard",
+       "surfaces": [],
+       "state": "logged_out",
+       "web": {
+        "state": "logged_out",
+        "surface": "gemini",
+        "url": "https://gemini.google.com/u/6/app",
+        "checked_at": "2026-12-01T00:10:51+09:00",
+        "note": "로그인 화면(재인증 필요) · API 키 없음"
+       },
+       "api": false
+      },
+      {
+       "slot_id": "kori-dss7",
+       "alias": "designssir7",
+       "masked_email": "",
+       "plan": "free",
+       "tier": "standard",
+       "surfaces": [],
+       "state": "logged_out",
+       "web": {
+        "state": "logged_out",
+        "surface": "gemini",
+        "url": "https://gemini.google.com/u/5/app",
+        "checked_at": "2026-12-01T00:10:51+09:00",
+        "note": "로그인 화면(재인증 필요) · API 키 없음"
+       },
+       "api": false
+      },
+      {
+       "slot_id": "kori-cstar",
+       "alias": "cstarfirst",
+       "masked_email": "cs***@gmail.com",
+       "plan": "pro",
+       "tier": "standard",
+       "surfaces": [
+        "web",
+        "api"
+       ],
+       "state": "ready_web",
+       "web": {
+        "state": "ready",
+        "surface": "gemini",
+        "url": "https://gemini.google.com/u/7/app",
+        "checked_at": "2026-12-01T00:10:51+09:00",
+        "note": "gemini 웹 Pro · 웹 검수 1회 수행"
+       },
+       "api": true
+      }
+     ]
+    },
+    "quorum": 2,
+    "ultra": {
+     "schema": "ultra_tier@1",
+     "configured": true,
+     "model": "claude-sonnet-4-5",
+     "source": "work/.secrets/anthropic-ultra.env",
+     "role": "최종 고급 검증(제미나이 풀 교차검수 뒤 게이트) — 없으면 생략"
+    },
+    "quorum_met": true
+   }
   }
  ],
  "pool": {
   "schema": "gemini_pool@1",
-  "generated_at": "2026-12-01T01:23:23+09:00",
+  "generated_at": "2026-12-01T01:23:41+09:00",
   "size": 8,
   "ready": 6,
   "ready_web": 2,
@@ -624,42 +991,42 @@
  },
  "items": [
   {
-   "item_id": "20261201-012323-01",
-   "product_id": "P0050",
-   "name": "애경바세린 모이스처 선크림 SPF50+ PA++++, 2개,...",
-   "price_krw": 11900,
+   "item_id": "20261201-012333-01",
+   "product_id": "P0048",
+   "name": "AHC 마스터즈 아쿠아 리치 선크림 SPF50+ PA++++,...",
+   "price_krw": 11700,
    "category": "뷰티",
-   "status": "hold_review_required",
-   "short_url": "https://go.codeb.app/cp-p0050-spf50-pa-7d5c8c",
-   "slug": "cp-p0050-spf50-pa-7d5c8c",
+   "status": "ready_to_publish",
+   "short_url": "https://go.codeb.app/cp-p0048-ahc-spf50-pa-097697",
+   "slug": "cp-p0048-ahc-spf50-pa-097697",
    "blog_title": "뷰티 3가지 추천 실사용 기준",
    "seconds": 28.0,
    "rules_ok": true,
-   "review": "not_reviewed",
+   "review": "passed",
    "video": "",
    "publish": null
   },
   {
-   "item_id": "20261201-012323-02",
-   "product_id": "P0047",
-   "name": "코멧 시그니처 아기물티슈 엠보싱 캡형 저자극...",
-   "price_krw": 11690,
-   "category": "출산·유아",
-   "status": "hold_review_required",
-   "short_url": "https://go.codeb.app/cp-p0047-5b02f8",
-   "slug": "cp-p0047-5b02f8",
-   "blog_title": "출산·유아 3가지 추천 실사용 기준",
+   "item_id": "20261201-012333-02",
+   "product_id": "P0046",
+   "name": "이니스프리 히알루론 수분 선크림 SPF50+ PA++++,...",
+   "price_krw": 11520,
+   "category": "뷰티",
+   "status": "ready_to_publish",
+   "short_url": "https://go.codeb.app/cp-p0046-spf50-pa-2d3d21",
+   "slug": "cp-p0046-spf50-pa-2d3d21",
+   "blog_title": "뷰티 3가지 추천 실사용 기준",
    "seconds": 28.0,
    "rules_ok": true,
-   "review": "not_reviewed",
+   "review": "passed",
    "video": "",
    "publish": null
   }
  ],
  "human_tasks": {
-  "open": 15,
+  "open": 14,
   "by_kind": {
-   "checkpoint": 3,
+   "checkpoint": 2,
    "config": 5,
    "manual": 2,
    "session": 5
@@ -683,16 +1050,6 @@
     "title": "Instagram @gisaclub (웹) 직접 게시",
     "detail": "Instagram @gisaclub (웹) — 자동 발행 금지(직접 게시)",
     "action": "앱에서 직접 게시. 세션이 살아나면 정책에서 이 채널을 뺀다(사람 결정).",
-    "created_at": "2026-12-01T01:23:14+09:00"
-   },
-   {
-    "id": "ht_4f7f46ab5aa1",
-    "channel": "instagram",
-    "kind": "checkpoint",
-    "kind_label": "사람 확인(checkpoint)",
-    "title": "Instagram 릴스 — 사람 확인(checkpoint)",
-    "detail": "@gisaclub 계정이 로그인 checkpoint(2차 확인)에 걸린 이력 — 자동 로그인·게시를 시도하지 않는다(계정 잠금은 되돌릴 수 없다). 자동 발행 건너뜀",
-    "action": "인스타그램 앱에서 @gisaclub 로그인 → checkpoint 해제 후, 같은 영상·캡션을 직접 게시하거나 세션을 새로 저장한다.",
     "created_at": "2026-12-01T01:23:14+09:00"
    },
    {
@@ -816,7 +1173,7 @@
     "created_at": "2026-12-01T00:46:48+09:00"
    }
   ],
-  "generated_at": "2026-12-01T01:23:23+09:00",
+  "generated_at": "2026-12-01T01:23:41+09:00",
   "source": "state/human_tasks.json"
  },
  "publish": {
@@ -925,18 +1282,19 @@
   ],
   "mode": "dry",
   "results": [],
-  "report": "/workspace/repos/shorts-studio/state/autopilot/publish_20261201-012323.json"
+  "report": "/workspace/repos/shorts-studio/state/autopilot/publish_20261201-012333.json"
  },
  "totals": {
   "products": 1059,
   "items": 2,
   "links": 2,
-  "ready": 0,
-  "hold": 2,
+  "ready": 2,
+  "hold": 0,
   "rejected": 0,
-  "auto_stages": 3,
+  "auto_stages": 4,
   "blocked_stages": 2
  },
  "ok": true,
- "next": "보류 있음 — 검수 반대/정족수 미달 항목을 사람이 확인"
+ "next": "발행 가능 원고 있음 — 렌더 후 publish_all --mode draft (사람 승인 후 live)",
+ "push": "gisablog 커밋·푸시 완료"
 }
