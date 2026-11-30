@@ -16,6 +16,10 @@ wrangler.toml.bak
 .dev.vars
 .wrangler/
 
+# 올리브영 큐레이터 내보내기(사람이 내려받은 개인 링크) — 저장소에 두지 않는다
+crawlers/inbox/*
+!crawlers/inbox/README.md
+
 # ── 실행 산출물 ───────────────────────────────────────────────────────
 out/
 state/

@@ -226,6 +226,23 @@ curl -s -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/
 | 렌더 | GitHub Actions 공개 저장소 표준 러너 | 0 |
 | 저장 | D1 5GB / R2 10GB·송신료 무료 | 0 |
 
+## 7-1. 멀티 어필리에이트 수집 · 원샷 배포
+
+```bash
+python -m crawlers status                                  # 네트워크별 준비 상태(호출 없음)
+python -m crawlers run --keyword 선크림 --keyword 캡슐세제    # 4개 네트워크 동시 수집
+python -m crawlers d1 --out crawlers/out/d1_links.sql       # J-Hub /go/ 적재용 SQL
+
+python publish_all.py channels                              # 채널 준비 상태
+python publish_all.py run --manifest ../../work/shorts_v3/batch_week1.json --id v3-clean-drop
+```
+
+- 수집: [`crawlers/README.md`](crawlers/README.md) — 받은 값만 저장, 못 받은 네트워크는 상태만 기록
+- 배포: [`docs/PUBLISH_ALL.md`](docs/PUBLISH_ALL.md) — 성공은 플랫폼 id 또는 화면 신호로만 판정
+- 가입·키 발급: `work/affiliate_ops/MULTI_AFFILIATE_SETUP.md`
+
+---
+
 ## 8. 파일 구조
 
 ```
@@ -241,6 +258,8 @@ studio/mixer.py            멀티트랙(보이스·덕킹 음악·SFX) · 컷 �
 studio/hooks.py            검증된 클레임 → 훅 15패턴 (금지어 감사 포함)
 studio/revenue.py          훅→가치→근거→CTA 퍼널 게이트 (렌더 옆 funnel.json)
 studio/test_upgrades.py    업그레이드 회귀 23개 검사
+crawlers/                  멀티 어필리에이트 동시 수집(쿠팡·올리브영·알리·트립) → products_multi.json · D1 links SQL
+publish/ + publish_all.py  브라우저 없는 원샷 크로스포스팅(YouTube·Threads·IG·네이버 클립/블로그)
 assets/                    photos(실사) · captures(앱 화면) · shots(저장된 캡처) · fonts · sample
 docs/                      RESEARCH_SOURCES · YOUTUBE_CTR_PATTERNS · preview_looks · yt_probe · data/probe_*.jsonl
 tools/                     dev_server(로컬 미리보기) · worker_runtime(QuickJS+SQLite) ·
@@ -254,7 +273,9 @@ ANDROID_TOP10_BENCHMARK.md  상위 10 앱 비교 · 수준평가 · 수익화 �
 
 - **Gemini TTS 실호출**: 이 저장소는 키 없는 edge-tts 경로로 렌더합니다. Gemini 키를 넣은 A/B 는 배포 후 `GEMINI_KEY_*` 로 진행하세요.
 - **Workers AI 실호출**: `flux-1-schnell` 은 스텁으로 계약(요청/응답·뉴런 회계·R2 저장)을 검증했습니다. 실제 이미지 품질·지원 해상도는 배포 후 한 번 확인이 필요합니다.
-- **YouTube 자동 게시**: `publishes` 테이블과 상태만 준비되어 있고 OAuth 업로드 단계는 Phase 2 입니다.
+- **YouTube 자동 게시**: `publish_all.py`로 구현됐지만 **실제 채널 업로드는 하지 않았다**(OAuth 토큰 없음). dry-run·단위 테스트만 검증.
+- **네이버 클립/블로그 업로더**: Playwright 경로를 구현했으나 **실제 DOM에서 검증하지 않았다**(로그인 세션 없음). 기본값은 임시저장이고, 성공 판정은 화면 문구로만 한다.
+- **멀티 크롤러 실데이터**: 쿠팡 Open API 키·알리 앱 키·트립 파트너 자격증명이 없어 현재 상태는 `NO_KEY`다. 올리브영은 공식 상품 API가 없어 대시보드 내보내기만 읽는다.
 - **라이브 화면 캡처**: `route:` 참조는 저장된 캡처로 대체됩니다(금지 라우트 `claims.json.banned_capture_routes` 준수).
 
 ---

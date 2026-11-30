@@ -1,0 +1,30 @@
+{
+  "_note": [
+    "네이버 채널은 공식 업로드 API가 없어 브라우저(저장 세션)로만 동작한다.",
+    "셀렉터는 네이버 개편으로 바뀐다. 여기 값을 고치면 코드 수정 없이 따라간다.",
+    "셀렉터는 Playwright 셀렉터 문법이다(예: 'text=임시저장', 'button:has-text(\"등록\")').",
+    "실행 전 `python publish_all.py session check` 로 로그인 상태를 먼저 본다."
+  ],
+  "naver_clip": {
+    "url": "https://clipcreators.naver.com/web",
+    "upload": ["text=업로드", "button:has-text('업로드')"],
+    "file_input": ["input[type=file]"],
+    "text_area": ["textarea", "[contenteditable=true]", "div.se-text-paragraph"],
+    "ad_toggle": ["text=광고・협찬 설정", "text=광고·협찬 설정"],
+    "ai_toggle": ["text=AI 활용"],
+    "draft_button": ["text=임시저장"],
+    "publish_button": ["text=등록"],
+    "confirm_button": ["button:has-text('등록')", "text=확인"],
+    "success_markers": ["등록되었습니다", "저장되었습니다", "임시저장"]
+  },
+  "naver_blog": {
+    "url": "https://blog.naver.com/{blog_id}/postwrite",
+    "title": [".se-title-text", ".se-edit-area .se-text-paragraph", "textarea.se-title-text"],
+    "text_area": [".se-component-content", ".se-text-paragraph", "[contenteditable=true]"],
+    "tags": ["#tagInput", "input[placeholder*='태그']"],
+    "draft_button": ["text=임시저장", "button:has-text('임시저장')"],
+    "publish_button": ["text=발행", "button:has-text('발행')"],
+    "confirm_button": ["button:has-text('발행')", "text=확인"],
+    "success_markers": ["발행되었습니다", "저장되었습니다"]
+  }
+}

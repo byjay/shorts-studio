@@ -1,0 +1,114 @@
+{
+  "schema": "affiliate.networks/1",
+  "checked_at": "2026-11-30",
+  "notes": [
+    "요율은 플랫폼이 예고 없이 바꾼다. checked_at 이후에는 사람이 다시 확인해야 한다.",
+    "이 파일에는 키를 쓰지 않는다. 키는 환경변수로만 받는다.",
+    "수집하지 못한 네트워크는 상태(NO_KEY·NO_PUBLIC_API·BLOCKED)만 기록하고 값을 만들지 않는다."
+  ],
+  "networks": {
+    "coupang": {
+      "label": "쿠팡파트너스",
+      "kind": "official_api",
+      "docs": "https://developers.coupang.com",
+      "api": {
+        "host": "https://api-gateway.coupang.com",
+        "bestcategories_path": "/v2/providers/affiliate_open_api/apis/openapi/v1/products/bestcategories/{category_id}",
+        "search_path": "/v2/providers/affiliate_open_api/apis/openapi/v1/products/search",
+        "deeplink_path": "/v2/providers/affiliate_open_api/apis/openapi/v1/deeplink",
+        "default_limit": 10
+      },
+      "keys": ["COUPANG_ACCESS_KEY", "COUPANG_SECRET_KEY"],
+      "commission": {
+        "default": 0.03,
+        "by_category": {
+          "가전": 0.02,
+          "디지털": 0.02,
+          "식품": 0.01,
+          "생활": 0.03,
+          "뷰티": 0.03,
+          "패션": 0.03,
+          "여행": 0.02
+        },
+        "source": "쿠팡파트너스 수수료 안내(카테고리별 차등, 대표 3%) — 2026-11-30 확인"
+      },
+      "limits": {
+        "min_interval_s": 1.1,
+        "note": "Open API 초기 계정은 시간당 호출이 매우 적다. 카테고리 1개·키워드 1개씩만 부른다."
+      },
+      "blocked_pages": "쿠팡 상품·검색 페이지 직접 수집 금지(이용약관). 코드는 api-gateway만 호출한다."
+    },
+    "oliveyoung": {
+      "label": "올리브영 쇼핑 큐레이터",
+      "kind": "manual_export",
+      "docs": "https://m.oliveyoung.co.kr/m/mtn/affiliate/apply",
+      "keys": [],
+      "commission": {
+        "direct": 0.07,
+        "indirect": 0.03,
+        "source": "CJ올리브영 쇼핑 큐레이터 안내(직접 7%·간접 3%, 클릭 후 24시간) — 2026-11-30 확인"
+      },
+      "manual_export": {
+        "schema": "oliveyoung.curator.export/1",
+        "fields": ["product_id", "name", "price_krw", "category", "affiliate_url", "checked_at"],
+        "note": "앱/웹 큐레이터 대시보드에서 사람이 링크를 발급·내려받은 파일만 읽는다."
+      },
+      "blocked_pages": "oliveyoung.co.kr 상품·랭킹 페이지 자동 수집 금지(약관). robots가 허용해도 호출하지 않는다."
+    },
+    "aliexpress": {
+      "label": "알리익스프레스 어필리에이트",
+      "kind": "official_api",
+      "docs": "https://portals.aliexpress.com",
+      "api": {
+        "endpoint": "https://api-sg.aliexpress.com/sync",
+        "method": "aliexpress.affiliate.product.query",
+        "link_method": "aliexpress.affiliate.link.generate",
+        "version": "2.0",
+        "sign_method": "md5",
+        "currency": "KRW",
+        "language": "KO",
+        "ship_to": "KR",
+        "page_size": 20
+      },
+      "keys": ["ALIEXPRESS_APP_KEY", "ALIEXPRESS_APP_SECRET", "ALIEXPRESS_TRACKING_ID"],
+      "commission": {
+        "default": 0.05,
+        "by_category": {
+          "beauty": 0.07,
+          "phone": 0.06,
+          "computer": 0.05,
+          "home": 0.08,
+          "apparel": 0.09,
+          "sports": 0.06
+        },
+        "source": "알리익스프레스 어필리에이트 카테고리 요율(5~9%) — 2026-11-30 확인. 응답에 commission_rate가 오면 그 값을 우선한다."
+      },
+      "limits": {"min_interval_s": 1.0}
+    },
+    "tripcom": {
+      "label": "트립닷컴 제휴(파트너 API)",
+      "kind": "partner_api",
+      "docs": "https://kr.trip.com/partners/index",
+      "api": {
+        "endpoint": "https://openservice.ctrip.com/openservice/serviceproxy.ashx",
+        "doc": "https://apidoc.trip.com/apidoc",
+        "note": "aid·sid·token·icode는 제휴 계약 후 트립닷컴이 발급한다. token은 파트너용 데모 코드로 생성하며 이 저장소는 생성하지 않는다."
+      },
+      "keys": ["TRIP_AID", "TRIP_SID", "TRIP_TOKEN", "TRIP_ICODE"],
+      "commission": {
+        "default": 0.03,
+        "by_category": {
+          "hotel": 0.03,
+          "flight": 0.009,
+          "tour": 0.024,
+          "ticket": 0.009,
+          "train": 0.012,
+          "car": 0.03
+        },
+        "source": "트립닷컴 제휴 수수료 표(호텔 스타터 3%~엘리트 5%, 항공 0.9~1.5%) — 2026-11-30 확인"
+      },
+      "limits": {"min_interval_s": 1.5},
+      "blocked_pages": "trip.com 호텔 상세·API 경로는 robots.txt가 Disallow. 가격 페이지 수집 금지, 파트너 API만 쓴다."
+    }
+  }
+}
