@@ -183,9 +183,10 @@ def enroll(
     else:
         warnings.append(
             f"문장 수 불일치(대본 {len(ss.lines)}개 / 검출 {len(segs)}개). "
-            "긴 구간부터 순서대로 톤에 매핑했습니다 — 반드시 결과를 들어 보고 다시 녹음하세요."
+            "읽은 순서대로 앞에서부터 톤에 매핑했습니다 — 문장 사이를 1초씩 쉬고 다시 녹음하면 정확히 맞습니다."
         )
-        ordered = sorted(segs, key=lambda s: s[1] - s[0], reverse=True)
+        # 길이순이 아니라 '읽은 순서'가 대본 순서에 가깝다(사람은 1→2→3으로 읽는다).
+        ordered = list(segs)
         for (a, b), line in zip(ordered, ss.lines):
             piece = x[a:b]
             q = preprocess.analyze(piece, sr)
