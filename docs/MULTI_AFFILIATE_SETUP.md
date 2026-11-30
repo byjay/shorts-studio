@@ -32,6 +32,7 @@
 ### 지금 상태
 - 가입 완료: ID `AF5341256`. 등록 채널 7개(gisablog.pages.dev, blog.naver.com/secms, mrbjkim.tistory.com, bo09.tistory.com, youtube.com/@firstcstar, youtube.com/@gisaclub, instagram.com/gisaclub).
 - **최종 승인 전**(누적 판매 15만 원 기준). 승인 전에는 링크 발급을 사람이 파트너스 화면에서만 한다는 원칙을 유지한다.
+- **2026-11-30 쇼핑 단축 도메인 분리**: 발행 링크 기본 베이스를 `gisablog`가 아니라 **`https://go.blogreet.com/`** 로 바꿨다(`publish/job.py` 의 `SHOP_LINK_ORIGIN`). 위 등록 채널 목록에는 아직 `go.blogreet.com` 이 없으므로, 파트너스 **채널 관리**에 이 도메인을 추가해야 한다(미등록 채널의 실적 집계·심사 기준은 파트너스 약관에 따른다). 추가 전까지는 필요하면 `SHOP_LINK_ORIGIN=https://gisablog.pages.dev/go` 로 되돌려 발행할 수 있다.
 
 ### Open API 키 발급
 1. https://partners.coupang.com 로그인 → **오픈 API 신청**(계정 메뉴).
