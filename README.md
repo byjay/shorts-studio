@@ -303,4 +303,28 @@ python3 -c "from studio import presets, hooks; print(presets.formats_by_auto(85)
 
 ---
 
+## 11. 대본·연출 룰 v4 (2026-11-30 딥리서치)
+
+쿠팡 파트너스 쇼핑 쇼츠를 **실제로 수집**(영상 327편·쇼츠 987편·채널 52개)하고 NotebookLM·Gemini Deep Research로 교차분석한 결과를 코드로 고정했습니다. 전체 근거·표·출처 등급은 [`docs/DEEP_RESEARCH_100.md`](docs/DEEP_RESEARCH_100.md), 원자료는 `docs/deep100/`.
+
+`studio/script_rules.py` 가 강제하는 것(테스트 13개, 전체 152개 통과):
+
+| 규칙 | 이유(실측) |
+|---|---|
+| 25초 미만 금지, 목표 28초, 상한 32초 | 하루 1편 이상 채널 중위 582회 vs 2일+ 간격 1,201회. 15초는 시연·리뷰·클릭 명분을 못 담음 |
+| 첫 1.5초 제품명·실물 금지 | '제품 소개형' 훅 채널 중위 40~2,000회 |
+| 15~24초에 단점 1개+숫자 | 상위 채널(그맛·뭉댕살림·허니쵸이) 공통 |
+| CTA에 '구매하세요' 금지, 클릭 명분 필수 | 레퍼런스 영상: "상품이 아니라 클릭이 목표" |
+| 착지점은 프로필 링크·YouTube Shopping 태그 | 쇼츠 설명란·고정댓글 링크는 클릭 불가 |
+| 대가성 문구 고정 | 공정위 심사지침 2024-12-01 시행 |
+
+```bash
+python3 -m unittest tests.test_script_rules -v      # 룰 13개
+python3 -c "from studio import script_rules as r; print(r.render_beat_sheet('미니 제빙기','차에서 10분 만에 얼음','8분 30초','팬 소음','정품 품번·최저가'))"
+```
+
+디렉터(장면 연출) 쪽 규칙은 [`docs/director_rules_v4.json`](docs/director_rules_v4.json) 이며 `work/shorts_hq/director/rules.json` 과 같은 내용입니다(v4, REA-005~012 추가).
+
+---
+
 라이선스: 저장소 코드는 사내 사용 목적. 서체는 Pretendard(SIL Open Font License 1.1), 오디오 베드는 자체 합성(외부 샘플 0개)입니다.
