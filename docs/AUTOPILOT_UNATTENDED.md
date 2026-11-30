@@ -56,3 +56,27 @@ R2/창고 저장 ──⑤──> 채널 발행(매크로) ──⑥──> J-Hu
 - Cloudflare API 토큰 부재 → `wrangler deploy`, D1 생성, R2 버킷 생성, 커스텀 도메인 부착 불가. 코드·`wrangler.toml` 바인딩은 완성.
 - 실제 게시는 각 채널 저장 세션이 필요(사람 1회 로그인). 이 좌석은 세션 저장이 되지 않는다.
 - 복제 목소리 엔진(CrispASR/CosyVoice)은 모델·바이너리가 없어 edge-tts 폴백으로 검증했다. 모델이 있는 러너에서는 자동으로 복제 엔진을 쓴다.
+
+## 실측 검증 (2026-12-01 01:2x~01:3x KST)
+
+| 항목 | 결과 |
+|---|---|
+| 파이프라인 7단계 | `products→content→render→links→publish→sync→review`, J-Hub에 7단계·3층 엔진·발행 채널 9개·사람 할 일 표시 확인 |
+| 링크 무인 반영 | D1 PIN 없음 → `snapshot.json` 병합 2건(추가) → gisablog 커밋·푸시(라이브 `/go/cp-…` 배포 후) |
+| Claude 대본 | `tier=primary`, 룰 v4 교정 후 통과(28초) |
+| 더빙 | `EdgeEngine` (복제 엔진 미설치 → 폴백, 필드에 표기) |
+| BGM | `studio.audio_bed` 자동 믹싱(음성 덕킹, -14 LUFS) |
+| 렌더·QA | 1080x1920·30fps·-14 LUFS 통과(15.6s 검증, 공장 1편 275.9s) |
+| 저장 | R2 미설정 → `state/factory/warehouse/<slug>/` |
+| 발행 | dry: 드라이 3 · 사람필요 4 · checkpoint skip 2 · 실패 0 |
+| 사진 | DB에 이미지 URL 없음 → 카드 폴백. 다운로드 경로는 공개 이미지로 실측 성공(600x600 → 카드 합성 445KB) |
+| CF rotation API | 라이브 200 · 프리플라이트 204(CORS) · `state=blocked/pro_pool_unregistered` · `last_used` epoch 초 확인 |
+
+### 남은 실제 차단
+
+1. **상품 실물 사진**: `work/product_db_1000` 은 `image_path` 가 설명 문자열이고 URL 이 없다. 쿠팡 파트너스 키로
+   `crawlers run` 을 돌려 `image_url` 을 채우거나 `--photo-dir` 로 사진을 넣으면 자동으로 사진 배경이 된다.
+2. **복제 목소리**: CrispASR/CosyVoice 모델·바이너리가 이 좌석에 없다(`voice_clone.py doctor` → EdgeEngine). 러너에 모델을 넣으면 자동 전환.
+3. **R2·Cloudflare 배포**: 토큰 없음. `wrangler.toml`·Worker 코드·factory API·workflow 는 완성, 배포만 남음.
+   특히 `.github/workflows/factory.yml` 은 GitHub App 에 workflows 권한이 없어 푸시에서 제외됐다 → 사람이 추가하거나 권한 부여 필요.
+4. **실제 게시**: 채널 세션(1회 로그인) 필요. 현재 `publish_all.py channels` 는 전부 `NEEDS_SESSION`/`NEEDS_CONFIG`.
