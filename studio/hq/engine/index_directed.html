@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Directed stage</title>
+<style>
+  html,body{margin:0;padding:0;background:#000;overflow:hidden}
+  #c{display:block;width:1080px;height:1920px}
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script src="scene_directed.js"></script>
+<script>
+window.__stageReady = (async () => {
+  await window.__ready;
+  const show = await (await fetch('show.json?' + Date.now())).json();
+  window.initShow(show);
+  window.renderFrame(0);
+  return true;
+})();
+window.__render = (t) => { window.renderFrame(t); return true; };
+</script>
+</body>
+</html>
