@@ -1,0 +1,49 @@
+# ── 비밀값: 어떤 형태로도 커밋하지 않는다 ─────────────────────────────
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*_key.json
+*_keys.json
+keys.json
+secrets*.json
+# 작업 환경에서 쓰는 토큰·키 파일 이름 그대로
+.github_pat
+*.pat
+gemini_keys.json
+wrangler.toml.bak
+.dev.vars
+.wrangler/
+
+# ── 실행 산출물 ───────────────────────────────────────────────────────
+out/
+state/
+!assets/sample/
+*.mp4
+*.mp3
+*.wav
+*.srt
+!assets/sample/qa_fixture.mp4
+*.db
+*.db-journal
+*.db-wal
+# 조사 원본 프레임·썸네일은 저작권 때문에 저장소에 넣지 않는다(docs/data/*.jsonl 수치만)
+docs/data/frames/
+docs/data/thumbs/
+docs/data/subs/
+
+# ── 파이썬 ────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# ── 에디터/OS ─────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

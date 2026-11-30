@@ -1,0 +1,78 @@
+# 🎬 Shorts Studio — Cloudflare Workers 설정
+#
+# ⚠ R2 는 당분간 보류 (카드 등록·과금 위험, 2026-11-30 감리).
+#   아래 [[r2_buckets]] 는 남겨두되 버킷을 만들지 않으면 Worker 는 업로드·서빙만
+#   건너뛰고 나머지 API 는 그대로 동작한다. 렌더 자체는 로컬 ffmpeg 로 끝까지
+#   돌릴 수 있다(Cloudflare 계정·R2 자격증명 불필요):
+#     pip install -r requirements.txt
+#     python3 studio/render_demo.py          # 6초 프루프 → out/demo_motion.mp4
+#     python3 -m studio.jobs run --from-plan --limit 1   # --upload-r2 없이 = R2 미호출
+#   R2 를 열 때만: npx wrangler r2 bucket create shorts-studio
+#                  + GitHub 시크릿 R2_ACCOUNT_ID / R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY
+#
+# 배포 4단계 (README.md 와 동일)
+#   1) npx wrangler d1 create shorts-studio          → 아래 database_id 에 붙여넣기
+#      (R2 버킷 생성은 보류 — 위 참고)
+#   2) npx wrangler d1 execute shorts-studio --file=db/schema.sql --remote
+#      npx wrangler d1 execute shorts-studio --file=pilot/plan.sql --remote
+#   3) npx wrangler secret put ADMIN_TOKEN           # 16자 이상
+#      npx wrangler secret put GITHUB_PAT            # repo:actions write (선택)
+#   4) npx wrangler deploy
+#
+# 공개 범위: workers_dev=false 로 workers.dev 노출을 끄고 커스텀 도메인/라우트에만
+# 붙인다. 토큰만으로 /api/* 가 막히지만, 외부에 공개할 필요가 없다면 Cloudflare
+# Access 정책을 라우트에 한 겹 더 두는 것을 권한다.
+
+name = "shorts-studio"
+main = "worker.js"
+compatibility_date = "2026-09-01"
+workers_dev = false
+
+# 정적 UI. 바인딩 이름은 WEB — R2 버킷이 ASSETS 다(둘을 같은 이름으로 두면 충돌).
+[assets]
+directory = "./web"
+binding = "WEB"
+
+[observability]
+enabled = true
+
+# 실행 로그·편성·비용·자산 원장 (db/schema.sql)
+[[d1_databases]]
+binding = "DB"
+database_name = "shorts-studio"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+# 마스터 MP4 / 캡처 / 생성 이미지. 송신료 무료.
+# 보류 중: 버킷을 만들지 않아도 Worker 는 뜬다(업로드·서빙만 비활성).
+[[r2_buckets]]
+binding = "ASSETS"
+bucket_name = "shorts-studio"
+
+# Workers AI — flux-1-schnell (무료 10,000 뉴런/일)
+[ai]
+binding = "AI"
+
+# 10분마다: 멈춘 런(running/queued 2시간 초과)을 incident 로 올리고,
+# AUTO_DISPATCH=true 이면 승인된 에피소드를 배치 크기만큼 Actions 로 넘긴다.
+[triggers]
+crons = ["*/10 * * * *"]
+
+[vars]
+BRAND_LABEL = "기사클럽"
+FREE_NEURONS_PER_DAY = "10000"
+FREE_TTS_CHARS_PER_DAY = "100000"
+GITHUB_REPO = "byjay/shorts-studio"
+GITHUB_REF = "main"
+# 승인 게이트를 자동화할 때만 true (첫 10편은 false 권장)
+AUTO_DISPATCH = "false"
+BATCH_LIMIT = "2"
+
+# 비밀값은 여기에 쓰지 않는다 (wrangler secret 으로만):
+#   ADMIN_TOKEN   대시보드 Bearer 토큰 (16자 이상)
+#   GITHUB_PAT    Actions workflow_dispatch 권한 PAT (repo:actions)
+#   참고: GITHUB_PAT 가 없어도 Worker 는 동작하며, 디스패치 대신 D1 대기열에 적재한다.
+
+# 커스텀 도메인 예시
+# [[routes]]
+# pattern = "shorts.codeb.app/*"
+# zone_name = "codeb.app"

@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "note": "연출 프리셋 = 힉스필드에서 말하는 'Genjutsu 프리셋'의 우리 구현. 모델이 아니라 표다. worker.js의 PRESETS는 tools/embed_presets.py가 이 파일에서 생성한다(테스트가 일치를 검사).",
+  "roles": ["hook", "problem", "proof", "cta"],
+  "presets": [
+    {
+      "id": "real-type",
+      "label": "실사 + 타이포",
+      "badge": "기본",
+      "description": "실사 스틸에 카메라 무브와 키네틱 타이포. 앱 화면 없이 분위기로 후킹하는 톤.",
+      "kicker": "기사클럽",
+      "accent": "#ffd640",
+      "head_size": 92,
+      "scenes": [
+        {"kind": "still", "asset": "photo:exam_room.png", "motion": "crash_zoom", "role": "hook",
+         "line": "{topic}, 준비됐습니까?", "onscreen": "{topic}", "sfx": "impact"},
+        {"kind": "still", "asset": "photo:desk_study_night.png", "motion": "push_in", "role": "problem",
+         "line": "확인할 게 많아서 시작도 못 했다면.", "onscreen": "확인할 게 많을 때", "sfx": "room_tone"},
+        {"kind": "still", "asset": "photo:hand_book.png", "motion": "parallax_u", "role": "proof",
+         "line": "필요한 화면만 골라 봤습니다.", "onscreen": "필요한 화면만", "sfx": "rise_short"},
+        {"kind": "still", "asset": "photo:phone_closeup_bokeh.png", "motion": "pull_out", "role": "cta",
+         "line": "지금 바로 확인해 보세요.", "onscreen": "지금 확인", "sfx": "outro_pad"}
+      ]
+    },
+    {
+      "id": "app-ui-type",
+      "label": "앱 화면 + 타이포",
+      "badge": "추천",
+      "description": "제품 화면이 주인공. 캡처는 56% 폭으로 상단에 앉고 카피는 하단 밴드로 내린다.",
+      "kicker": "기사클럽",
+      "accent": "#6ee7b7",
+      "head_size": 70,
+      "scenes": [
+        {"kind": "still", "asset": "photo:01_subway_morning.png", "motion": "push_in", "role": "hook",
+         "line": "{topic}, 폰으로 됩니다.", "onscreen": "{topic}", "sfx": "whoosh_soft"},
+        {"kind": "capture", "asset": "cap:elec_industrial/006_track_top.png", "motion": "push_in", "role": "proof",
+         "line": "회차와 과목이 한 화면에 정리돼 있습니다.", "onscreen": "회차·과목 구조", "sfx": "tap"},
+        {"kind": "capture", "asset": "route:#/", "motion": "push_in", "role": "proof",
+         "line": "로그인 없이 바로 풀 수 있습니다.", "onscreen": "로그인 없이", "sfx": "tap"},
+        {"kind": "capture", "asset": "cap:elec_industrial/017_q1_00_stem.png", "motion": "push_in", "role": "proof",
+         "line": "문항을 누르면 바로 채점과 해설이 나옵니다.", "onscreen": "즉시 채점·해설", "sfx": "tick"},
+        {"kind": "still", "asset": "photo:01_evening_window.png", "motion": "pull_out", "role": "cta",
+         "line": "오늘 10문항부터 시작해 보세요.", "onscreen": "오늘 10문항", "sfx": "outro_pad"}
+      ]
+    },
+    {
+      "id": "compare-checklist",
+      "label": "비교 / 체크리스트",
+      "badge": "",
+      "description": "책·문제집과 앱을 나란히 두는 비교 톤. 체크리스트 카피가 화면을 받쳐 준다.",
+      "kicker": "비교",
+      "accent": "#93c5fd",
+      "head_size": 84,
+      "scenes": [
+        {"kind": "still", "asset": "photo:desk_papers.png", "motion": "crash_zoom", "role": "hook",
+         "line": "{topic}, 아직도 종이로 하세요?", "onscreen": "{topic}", "sfx": "impact"},
+        {"kind": "still", "asset": "photo:notebook_checklist.png", "motion": "push_in", "role": "problem",
+         "line": "문제집 한 권, 들고 다니기 무겁지 않으세요?", "onscreen": "들고 다니기 무겁다면", "sfx": "paper"},
+        {"kind": "route", "asset": "route:#/wrong", "motion": "push_in", "role": "proof",
+         "line": "틀린 문제만 모아 다시 풉니다.", "onscreen": "오답만 다시", "sfx": "tap"},
+        {"kind": "still", "asset": "photo:park_morning.png", "motion": "pull_out", "role": "cta",
+         "line": "폰 하나로 정리해 두세요.", "onscreen": "폰 하나로", "sfx": "outro_pad"}
+      ]
+    },
+    {
+      "id": "route-demo",
+      "label": "라이브 시연",
+      "badge": "",
+      "description": "실제 화면 이동만으로 설명. 해설·통계·오답 화면을 순서대로 보여 준다.",
+      "kicker": "시연",
+      "accent": "#fca5a5",
+      "head_size": 70,
+      "scenes": [
+        {"kind": "route", "asset": "route:#/", "motion": "push_in", "role": "hook",
+         "line": "{topic} — 첫 화면입니다.", "onscreen": "첫 화면", "sfx": "tap"},
+        {"kind": "route", "asset": "route:#/quiz/elec_industrial/2020-1?mode=instant", "motion": "push_in", "role": "proof",
+         "line": "보기를 누르면 즉시 채점됩니다.", "onscreen": "즉시 채점", "sfx": "tap"},
+        {"kind": "route", "asset": "route:#/result", "motion": "push_in", "role": "proof",
+         "line": "해설에서 개념 힌트까지 이어집니다.", "onscreen": "해설·개념 힌트", "sfx": "tap"},
+        {"kind": "route", "asset": "route:#/stats", "motion": "push_in", "role": "cta",
+         "line": "정답률과 연속 학습일로 확인하세요.", "onscreen": "정답률·연속일", "sfx": "outro_pad"}
+      ]
+    },
+    {
+      "id": "subject-sweep",
+      "label": "10종목 훑기",
+      "badge": "",
+      "description": "종목별 화면을 빠르게 훑어 폭을 보여 주는 프리셋. 카메라는 약하게만 쓴다.",
+      "kicker": "10종목",
+      "accent": "#c4b5fd",
+      "head_size": 64,
+      "scenes": [
+        {"kind": "capture", "asset": "cap:elec_construction/003_home_tracks.png", "motion": "push_in", "role": "hook",
+         "line": "{topic} — 종목별로 나뉘어 있습니다.", "onscreen": "{topic}", "sfx": "whoosh_soft"},
+        {"kind": "capture", "asset": "cap:elec_construction/009_track_silgi.png", "motion": "push_in", "role": "problem",
+         "line": "실기 트랙도 같은 화면에서 이어집니다.", "onscreen": "실기 트랙", "sfx": "tap"},
+        {"kind": "capture", "asset": "cap:elec_industrial/011_set_intro_1.png", "motion": "push_in", "role": "proof",
+         "line": "회차를 골라 문제부터 봅니다.", "onscreen": "회차 선택", "sfx": "tap"},
+        {"kind": "capture", "asset": "cap:elec_industrial/018_q1_00_explain.png", "motion": "pull_out", "role": "cta",
+         "line": "해설까지 한 번에 확인하세요.", "onscreen": "해설까지", "sfx": "outro_pad"}
+      ]
+    }
+  ]
+}

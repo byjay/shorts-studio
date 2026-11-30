@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex, nofollow">
+<title>Shorts Studio · 기사클럽</title>
+<link rel="stylesheet" href="/styles.css">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<a class="skip" href="#queue">본문으로</a>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="mark" aria-hidden="true"></span>
+    <span class="brand-text">
+      <strong>Shorts Studio</strong>
+      <span id="brandSub" class="sub">기사클럽 · 세로 쇼츠 제작</span>
+    </span>
+  </div>
+  <div class="conn">
+    <span id="conn" class="pill pill-off">연결 확인 중</span>
+    <button id="btnToken" class="btn btn-ghost" type="button">토큰</button>
+  </div>
+</header>
+
+<main>
+  <section class="kpis" aria-label="오늘의 상태">
+    <article class="kpi">
+      <h2>검수 대기</h2>
+      <p id="kpiReview" class="value">–</p>
+      <p id="kpiReviewSub" class="note">승인 전 에피소드</p>
+    </article>
+    <article class="kpi">
+      <h2>오늘 렌더</h2>
+      <p id="kpiRenders" class="value">–</p>
+      <p id="kpiRendersSub" class="note">누적 0편</p>
+    </article>
+    <article class="kpi">
+      <h2>무료 뉴런</h2>
+      <p id="kpiNeurons" class="value">–</p>
+      <div class="bar" role="presentation"><i id="barNeurons"></i></div>
+      <p id="kpiNeuronsSub" class="note">UTC 00:00 리셋</p>
+    </article>
+    <article class="kpi">
+      <h2>QA 통과율</h2>
+      <p id="kpiQa" class="value">–</p>
+      <p id="kpiQaSub" class="note">납품 검사 10항목</p>
+    </article>
+    <article class="kpi">
+      <h2>열린 알림</h2>
+      <p id="kpiIncidents" class="value">–</p>
+      <p id="kpiIncidentsSub" class="note">실패·쿼터·근거</p>
+    </article>
+  </section>
+
+  <div class="grid">
+    <section class="panel panel-queue" id="queue" aria-labelledby="queueTitle">
+      <header class="panel-head">
+        <h2 id="queueTitle">에피소드 큐</h2>
+        <div class="seg" id="filters" role="tablist">
+          <button type="button" class="seg-btn is-on" data-filter="all">전체</button>
+          <button type="button" class="seg-btn" data-filter="review">검수</button>
+          <button type="button" class="seg-btn" data-filter="approved">승인</button>
+          <button type="button" class="seg-btn" data-filter="rendered">렌더됨</button>
+          <button type="button" class="seg-btn" data-filter="failed">실패</button>
+        </div>
+      </header>
+      <ul class="queue" id="queueList" aria-live="polite"></ul>
+      <p class="empty" id="queueEmpty" hidden>표시할 에피소드가 없습니다.</p>
+    </section>
+
+    <section class="panel panel-preview" aria-labelledby="previewTitle">
+      <header class="panel-head">
+        <h2 id="previewTitle">선택한 에피소드</h2>
+        <span id="previewStatus" class="pill pill-off">없음</span>
+      </header>
+      <div class="preview-body">
+        <div class="stage" id="stage">
+          <video id="player" controls playsinline preload="none" hidden></video>
+          <img id="poster" alt="" hidden>
+          <p class="stage-hint" id="stageHint">큐에서 에피소드를 고르면 미리보기가 열립니다.</p>
+        </div>
+        <div class="detail">
+          <h3 id="detailTitle">–</h3>
+          <p id="detailMeta" class="note">–</p>
+          <ol id="sceneList" class="scenes"></ol>
+          <div class="actions">
+            <button id="btnApprove" class="btn btn-good" type="button" disabled>승인</button>
+            <button id="btnReject" class="btn btn-bad" type="button" disabled>반려</button>
+            <button id="btnRender" class="btn btn-primary" type="button" disabled>렌더 요청</button>
+          </div>
+          <p id="actionNote" class="note"></p>
+        </div>
+      </div>
+    </section>
+
+    <aside class="rail">
+      <section class="panel" aria-labelledby="presetTitle">
+        <header class="panel-head"><h2 id="presetTitle">프리셋 · 새 에피소드</h2></header>
+        <div id="presetList" class="presets"></div>
+        <label class="field">
+          <span>주제</span>
+          <input id="topicInput" type="text" maxlength="120" placeholder="예: 전기기사 실기 CBT" autocomplete="off">
+        </label>
+        <div class="row">
+          <label class="field field-inline">
+            <span>편수</span>
+            <select id="countSelect">
+              <option value="1">1편</option>
+              <option value="2">2편</option>
+              <option value="3">3편</option>
+              <option value="5">5편</option>
+            </select>
+          </label>
+          <button id="btnCreate" class="btn btn-primary" type="button">초안 만들기</button>
+        </div>
+        <p class="note">초안은 <b>승인 전</b> 상태로 들어갑니다. 승인 없이는 렌더되지 않습니다.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="imageTitle">
+        <header class="panel-head">
+          <h2 id="imageTitle">Flux 이미지 생성</h2>
+          <span class="pill pill-neutral">Workers AI</span>
+        </header>
+        <label class="field">
+          <span>프롬프트</span>
+          <textarea id="imagePrompt" rows="3" maxlength="600" placeholder="조용한 밤의 책상, 세로 9:16 쇼츠 배경"></textarea>
+        </label>
+        <div class="row">
+          <label class="field field-inline">
+            <span>비율</span>
+            <select id="imageSize">
+              <option value="768x1344">9:16 · 768×1344</option>
+              <option value="1024x1024">1:1 · 1024×1024</option>
+              <option value="1344x768">16:9 · 1344×768</option>
+            </select>
+          </label>
+          <label class="field field-inline">
+            <span>스텝</span>
+            <select id="imageSteps">
+              <option value="2">2 (빠름)</option>
+              <option value="4" selected>4</option>
+              <option value="6">6 (고품질)</option>
+            </select>
+          </label>
+          <button id="btnImage" class="btn btn-primary" type="button">생성</button>
+        </div>
+        <div class="image-out">
+          <img id="imageResult" alt="생성된 이미지" hidden>
+          <p id="imageNote" class="note">생성하면 R2에 저장되고 뉴런 사용량이 기록됩니다.</p>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="budgetTitle">
+        <header class="panel-head"><h2 id="budgetTitle">무료 한도</h2></header>
+        <div class="meter">
+          <div class="meter-row"><span>Workers AI 뉴런</span><b id="meterNeurons">–</b></div>
+          <div class="bar"><i id="barMeterNeurons"></i></div>
+        </div>
+        <div class="meter">
+          <div class="meter-row"><span>Gemini TTS 문자</span><b id="meterTts">–</b></div>
+          <div class="bar"><i id="barMeterTts"></i></div>
+        </div>
+        <p class="note" id="budgetNote">–</p>
+      </section>
+
+      <section class="panel" aria-labelledby="incidentTitle">
+        <header class="panel-head"><h2 id="incidentTitle">알림</h2></header>
+        <ul id="incidentList" class="incidents"></ul>
+        <p class="empty" id="incidentEmpty">열린 알림이 없습니다.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="logTitle">
+        <header class="panel-head"><h2 id="logTitle">최근 로그</h2></header>
+        <ul id="logList" class="logs"></ul>
+      </section>
+    </aside>
+  </div>
+</main>
+
+<div id="authModal" class="modal" hidden>
+  <form id="authForm" class="modal-card" autocomplete="off">
+    <h2>관리자 토큰</h2>
+    <p class="note">Worker 의 <code>ADMIN_TOKEN</code> 입니다. <b>sessionStorage</b> 에만 두고, 탭을 닫으면 사라집니다.</p>
+    <label class="field">
+      <span>토큰</span>
+      <input id="tokenInput" type="password" autocomplete="current-password" required minlength="8">
+    </label>
+    <div class="row row-end">
+      <button id="btnLogout" class="btn btn-ghost" type="button">지우기</button>
+      <button class="btn btn-primary" type="submit">연결</button>
+    </div>
+  </form>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,133 @@
+{
+  "version": "2026-11-30.1",
+  "show_id": "gisa",
+  "verified_at": "2026-11-30T09:40:00+09:00",
+  "note": "라이브 앱(gisa.codeb.app)과 저장소(repos/gisa)에서 직접 확인한 사실만 넣는다. 문장은 그대로 쓰거나, 같은 뜻으로만 바꾼다. 수치는 캡처·매니페스트 재확인 전에는 바꾸지 않는다.",
+  "claims": [
+    {
+      "id": "C1",
+      "text": "10종목 17,121문항",
+      "source_kind": "api",
+      "source_ref": "GET https://gisa.codeb.app/api/manifest (generatedAt 2026-11-29T23:15:11Z) == repos/gisa/assets/data/*/exams.json 합계 17,121 / 205회차",
+      "verified_at": "2026-11-30",
+      "status": "ok"
+    },
+    {
+      "id": "C2",
+      "text": "무료 7종목은 전 회차 무료",
+      "source_kind": "live-ui",
+      "source_ref": "gisa.codeb.app#/pricing '무료 7종목은 그대로 무료', 종목 카드 배지 '전체 무료' (전기공사·소방전기·소방기계·건축·건설안전·전기산업·위험물산업)",
+      "verified_at": "2026-11-30",
+      "status": "ok"
+    },
+    {
+      "id": "C3",
+      "text": "로그인 없이 게스트로 바로 풀이",
+      "source_kind": "live-ui",
+      "source_ref": "게스트 상태로 홈→종목→회차→문제→해설→오답노트→통계 전 화면 동작 확인 (work/gisa_player_survey/REPORT.md §2)",
+      "verified_at": "2026-11-30",
+      "status": "ok"
+    },
+    {
+      "id": "C4",
+      "text": "보기를 누르면 바로 채점되고 해설이 이어짐",
+      "source_kind": "live-ui",
+      "source_ref": "즉시 답 확인 모드(기본). '보기를 누르면 바로 채점돼요' → '✅ 정답입니다 / 📘 해설' (REPORT.md §2 화면 4~5)",
+      "verified_at": "2026-11-30",
+      "status": "ok"
+    },
+    {
+      "id": "C5",
+      "text": "CBT 모의고사는 150분 타이머, 제출하면 일괄 채점",
+      "source_kind": "live-ui",
+      "source_ref": "회차 소개 'CBT 실전 모의고사 · 제한 시간 150분 · 제출 후 일괄 채점', 퀴즈 화면 '⏰ 149:59' (REPORT.md §2 화면 3, 6)",
+      "verified_at": "2026-11-30",
+      "status": "ok"
+    },
+    {
+      "id": "C6",
+      "text": "결과 화면에 과목별 과락 40점, 평균 60점 합격선 표시",
+      "source_kind": "live-ui",
+      "source_ref": "결과 화면 '평균 60점이 합격선이에요', '과목별 성적(과락 40점)' (REPORT.md §2 화면 7)",
+      "verified_at": "2026-11-30",
+      "status": "ok"
+    },
+    {
+      "id": "C7",
+      "text": "틀린 문제는 자동으로 오답노트에 쌓임",
+      "source_kind": "live-ui",
+      "source_ref": "결과 화면 '오답은 자동으로 오답노트에 저장돼요' / #/wrong 화면 (REPORT.md §2 화면 7~8)",
+      "verified_at": "2026-11-30",
+      "status": "ok"
+    },
+    {
+      "id": "C8",
+      "text": "오답만 골라 다시 풀기",
+      "source_kind": "live-ui",
+      "source_ref": "오답노트 '오답 다시 풀기 (N)' 버튼 (REPORT.md §2 화면 8)",
+      "verified_at": "2026-11-30",
+      "status": "ok"
+    },
+    {
+      "id": "C9",
+      "text": "학습통계에서 정답률·연속 학습일·과목별 정답률 확인 (기기 저장)",
+      "source_kind": "live-ui",
+      "source_ref": "#/stats 'N% 정답률 · N일 연속 학습 · 과목별 정답률', '기록은 이 기기 브라우저에 저장됩니다' (REPORT.md §2 화면 9)",
+      "verified_at": "2026-11-30",
+      "status": "ok"
+    },
+    {
+      "id": "C10",
+      "text": "종목별 회차·과목 구성 (전체 205회차)",
+      "source_kind": "api",
+      "source_ref": "manifest totalSets=205, 종목 헤더 예: 전기산업기사 '자기학·전력·기기·회로·설비 5과목 · 1,757문항 · 21회차'",
+      "verified_at": "2026-11-30",
+      "status": "ok"
+    },
+    {
+      "id": "C11",
+      "text": "빈출 토픽 탭으로 자주 나오는 주제부터",
+      "source_kind": "live-ui",
+      "source_ref": "종목 화면 탭 '회차 · 빈출 토픽 · 실기 핵심 · 시험 정보' (REPORT.md §2 화면 2). ※ '시험 정보' 탭은 data.latestTrends 오류로 현재 오류 화면 — 캡처 금지",
+      "verified_at": "2026-11-30",
+      "status": "ok",
+      "note": "빈출 토픽 탭만 사용. 시험 정보 탭은 오류 상태라 화면에 담지 않는다."
+    },
+    {
+      "id": "C12",
+      "text": "해설 아래 '개념 힌트'로 개념까지 이어짐",
+      "source_kind": "live-ui",
+      "source_ref": "문제 풀이 보조 버튼 '💡 개념 힌트' (REPORT.md §2 화면 4)",
+      "verified_at": "2026-11-30",
+      "status": "ok"
+    },
+    {
+      "id": "C13",
+      "text": "하루 10문항까지 무료로 (유료 종목 포함, 게스트 기준)",
+      "source_kind": "live-ui",
+      "source_ref": "MY '10 오늘 남은 문항', 회차 소개 '무료로 9문항 + 매일 10문항', manifest blockSize=10 / previewRatio=0.1",
+      "verified_at": "2026-11-30",
+      "status": "ok"
+    },
+    {
+      "id": "C14",
+      "text": "자체 보강 해설 468문항",
+      "source_kind": "api",
+      "source_ref": "manifest authoredQuestions=468 / exams.json 'authored' 컬럼 합계 468",
+      "verified_at": "2026-11-30",
+      "status": "restricted",
+      "note": "'모든 문항에 자체 해설'로 읽히게 쓰지 않는다. 전체의 21.8%(3,731문항)는 공식 해설 미등록 안내 문구다."
+    }
+  ],
+  "banned_phrases": [
+    "AI 튜터", "튜터", "볼트쌤", "왕초보", "합격예측", "합격 예측", "합격예측기", "과락 경보",
+    "실기 완벽", "3,700", "3700", "무가입", "오프라인", "개인정보를 수집하지 않",
+    "합격 보장", "합격을 보장", "유일", "최저가", "1위", "최고", "수강생", "평점", "리뷰",
+    "9,900", "3,900", "39,000", "월 3", "무제한", "평생", "전액 환불", "국비", "환급"
+  ],
+  "banned_capture_routes": [
+    "#/info", "#/quiz/#/info", "/app-info/",
+    "시험 정보"
+  ],
+  "banned_capture_reasons": "#/info 는 현재 오류 화면(ㄴdata.latestTrends.slice), /app-info/ 는 금지 문구(AI 튜터·개인정보 미수집)를 담고 있다."
+}

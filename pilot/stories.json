@@ -1,0 +1,161 @@
+{
+  "note": "기사클럽 1차 파일럿 10편. 모든 문장은 claims.json의 사실 안에서만 만들었다. 장면 자산은 (1) work/ad_shorts_v2/photos 의 실사 사진, (2) work/gisa_subject_captures 의 실제 앱 캡처, (3) 렌더 시점에 라이브 캡처하는 해시 라우트. 유료·가격·미구현 기능 문구 없음.",
+  "shorts": [
+    {
+      "id": "gisa-01-commute",
+      "title": "출퇴근 20분, 폰만 있으면 됩니다",
+      "angle": "persona-commute",
+      "hook": "출퇴근 20분, 폰만 있으면 됩니다",
+      "narration": "지하철에서 폰을 꺼내세요. 기사클럽은 로그인 없이 바로 문제가 열립니다. 보기를 누르면 그 자리에서 채점되고, 해설이 이어집니다. 오늘 10문항이면 충분합니다.",
+      "cta": "지금 gisa.codeb.app에서 10문항",
+      "claim_ids": ["C3", "C4", "C13"],
+      "scenes": [
+        {"kind": "still", "asset": "photo:01_subway_morning.png", "motion": "push_in", "line": "지하철에서 폰을 꺼내세요.", "onscreen": "출퇴근 20분", "sfx": "whoosh_soft"},
+        {"kind": "route", "asset": "route:#/", "motion": "screen_scroll", "line": "기사클럽은 로그인 없이 바로 문제가 열립니다.", "onscreen": "로그인 없이 바로", "sfx": "tap"},
+        {"kind": "cap", "asset": "cap:elec_industrial/017_q1_00_stem.png", "motion": "crash_zoom", "line": "보기를 누르면 그 자리에서 채점되고,", "onscreen": "누르면 바로 채점", "sfx": "click"},
+        {"kind": "cap", "asset": "cap:elec_industrial/018_q1_00_explain.png", "motion": "pull_out", "line": "해설이 이어집니다.", "onscreen": "해설까지 바로", "sfx": "ding"},
+        {"kind": "still", "asset": "photo:01_hand_phone.png", "motion": "parallax_u", "line": "오늘 10문항이면 충분합니다.", "onscreen": "오늘 10문항", "sfx": "rise_short"}
+      ]
+    },
+    {
+      "id": "gisa-02-d7",
+      "title": "시험 D-7, 뭐부터 풀지",
+      "angle": "deadline-d7",
+      "hook": "시험까지 일주일. 뭐부터 풀어야 할까요?",
+      "narration": "회차별로 기출이 정리돼 있습니다. 어디서 자주 나오는지 먼저 보고 싶다면 빈출 토픽 탭을 여세요. 10종목 17,121문항 중에 지금 필요한 회차만 골라 풀면 됩니다.",
+      "cta": "D-7엔 빈출 토픽부터",
+      "claim_ids": ["C10", "C11", "C1"],
+      "scenes": [
+        {"kind": "still", "asset": "photo:calendar_wall.png", "motion": "push_in", "line": "시험까지 일주일.", "onscreen": "D-7", "sfx": "clock_tick"},
+        {"kind": "cap", "asset": "cap:elec_construction/007_track_sets.png", "motion": "screen_scroll", "line": "회차별로 기출이 정리돼 있습니다.", "onscreen": "회차별 기출", "sfx": "tap"},
+        {"kind": "cap", "asset": "cap:elec_construction/009_track_silgi.png", "motion": "whip_pan", "line": "빈출 토픽 탭을 열면 자주 나오는 주제부터 보입니다.", "onscreen": "빈출 토픽부터", "sfx": "whip"},
+        {"kind": "route", "asset": "route:#/", "motion": "parallax_u", "line": "10종목 17,121문항 중에 지금 필요한 회차만 골라 풀면 됩니다.", "onscreen": "10종목 · 17,121문항", "sfx": "counter"},
+        {"kind": "still", "asset": "photo:desk_study_night.png", "motion": "pull_out", "line": "", "onscreen": "지금 필요한 회차만", "sfx": "outro_pad"}
+      ]
+    },
+    {
+      "id": "gisa-03-cbt",
+      "title": "실전처럼 150분, 제출하고 채점",
+      "angle": "cbt-simulation",
+      "hook": "실전처럼 풀어봤습니까?",
+      "narration": "CBT 모의고사는 150분 타이머로 시작합니다. 답은 제출할 때까지 숨겨집니다. 제출하면 한 번에 채점되고, 과목별 과락 40점과 평균 60점 합격선이 표시됩니다.",
+      "cta": "CBT로 한 번 돌려보세요",
+      "claim_ids": ["C5", "C6"],
+      "scenes": [
+        {"kind": "still", "asset": "photo:exam_room.png", "motion": "push_in", "line": "실전처럼 풀어봤습니까?", "onscreen": "실전처럼", "sfx": "room_tone"},
+        {"kind": "route", "asset": "route:#/quiz/elec_industrial/2020-1?mode=cbt", "motion": "screen_scroll", "line": "CBT 모의고사는 150분 타이머로 시작합니다.", "onscreen": "150분 타이머", "sfx": "clock_tick"},
+        {"kind": "cap", "asset": "cap:elec_industrial/017_q1_00_stem.png", "motion": "handheld", "line": "답은 제출할 때까지 숨겨집니다.", "onscreen": "제출까지 정답 숨김", "sfx": "lock"},
+        {"kind": "route", "asset": "route:#/result", "motion": "crash_zoom", "line": "제출하면 한 번에 채점되고,", "onscreen": "한 번에 채점", "sfx": "impact"},
+        {"kind": "route", "asset": "route:#/result", "motion": "pull_out", "line": "과목별 과락 40점과 평균 60점 합격선이 표시됩니다.", "onscreen": "과락 40 · 평균 60", "sfx": "ding"}
+      ]
+    },
+    {
+      "id": "gisa-04-wrong",
+      "title": "틀린 문제만 다시",
+      "angle": "wrong-note",
+      "hook": "틀린 문제, 그냥 넘기셨죠?",
+      "narration": "틀리면 오답노트에 자동으로 쌓입니다. 다음에 오답만 골라 다시 풀 수 있습니다. 같은 문제를 두 번 틀리지 않는 게 합격에 가깝습니다.",
+      "cta": "오답노트는 자동 저장",
+      "claim_ids": ["C7", "C8"],
+      "scenes": [
+        {"kind": "still", "asset": "photo:desk_papers.png", "motion": "push_in", "line": "틀린 문제, 그냥 넘기셨죠?", "onscreen": "틀린 문제", "sfx": "paper"},
+        {"kind": "route", "asset": "route:#/wrong", "motion": "screen_scroll", "line": "틀리면 오답노트에 자동으로 쌓입니다.", "onscreen": "자동 저장", "sfx": "tap"},
+        {"kind": "route", "asset": "route:#/wrong", "motion": "crash_zoom", "line": "다음에 오답만 골라 다시 풀 수 있습니다.", "onscreen": "오답만 다시 풀기", "sfx": "click"},
+        {"kind": "still", "asset": "photo:desk_study_night.png", "motion": "pull_out", "line": "같은 문제를 두 번 틀리지 않는 게 합격에 가깝습니다.", "onscreen": "두 번 틀리지 않기", "sfx": "rise_short"}
+      ]
+    },
+    {
+      "id": "gisa-05-explain",
+      "title": "보기 누르면 바로 해설",
+      "angle": "instant-explain",
+      "hook": "채점까지 기다릴 필요 없습니다",
+      "narration": "보기를 누르면 바로 맞는지 알려줍니다. 해설을 읽고, 막히면 개념 힌트로 넘어갑니다. 풀고, 읽고, 이해하는 세 단계가 한 화면에서 끝납니다.",
+      "cta": "한 화면에서 정리",
+      "claim_ids": ["C4", "C12"],
+      "scenes": [
+        {"kind": "still", "asset": "photo:desk_morning.png", "motion": "push_in", "line": "채점까지 기다릴 필요 없습니다.", "onscreen": "바로 채점", "sfx": "whoosh_soft"},
+        {"kind": "cap", "asset": "cap:elec_industrial/017_q1_00_stem.png", "motion": "crash_zoom", "line": "보기를 누르면 바로 맞는지 알려줍니다.", "onscreen": "보기 → 정답", "sfx": "click"},
+        {"kind": "cap", "asset": "cap:elec_industrial/018_q1_00_explain.png", "motion": "parallax_u", "line": "해설을 읽고,", "onscreen": "해설", "sfx": "page"},
+        {"kind": "route", "asset": "route:#/quiz/elec_industrial/2020-1?mode=instant", "motion": "screen_scroll", "line": "막히면 개념 힌트로 넘어갑니다.", "onscreen": "개념 힌트", "sfx": "tap"},
+        {"kind": "still", "asset": "photo:coffee_notes.png", "motion": "pull_out", "line": "풀고, 읽고, 이해하는 세 단계가 한 화면에서 끝납니다.", "onscreen": "풀고 · 읽고 · 이해", "sfx": "outro_pad"}
+      ]
+    },
+    {
+      "id": "gisa-06-free7",
+      "title": "7종목은 전 회차 무료",
+      "angle": "free-access",
+      "hook": "유료 결제부터 하라고요?",
+      "narration": "무료 7종목은 전 회차가 무료입니다. 전기공사, 소방전기, 소방기계, 건축, 건설안전, 전기산업, 위험물산업. 로그인 없이 오늘 10문항부터 시작하세요.",
+      "cta": "무료 7종목 전 회차",
+      "claim_ids": ["C2", "C13", "C3"],
+      "scenes": [
+        {"kind": "still", "asset": "photo:phone_closeup_bokeh.png", "motion": "push_in", "line": "유료 결제부터 하라고요?", "onscreen": "결제부터?", "sfx": "whoosh_soft"},
+        {"kind": "route", "asset": "route:#/", "motion": "screen_scroll", "line": "무료 7종목은 전 회차가 무료입니다.", "onscreen": "7종목 전 회차 무료", "sfx": "ding"},
+        {"kind": "cap", "asset": "cap:elec_construction/003_home_tracks.png", "motion": "parallax_u", "line": "전기공사, 소방전기, 소방기계, 건축, 건설안전, 전기산업, 위험물산업.", "onscreen": "7종목", "sfx": "counter"},
+        {"kind": "still", "asset": "photo:hand_phone_warm.png", "motion": "pull_out", "line": "로그인 없이 오늘 10문항부터 시작하세요.", "onscreen": "로그인 없이 10문항", "sfx": "rise_short"}
+      ]
+    },
+    {
+      "id": "gisa-07-stats",
+      "title": "내 정답률, 숫자로",
+      "angle": "progress-stats",
+      "hook": "공부한 만큼 늘고 있습니까?",
+      "narration": "학습통계에서 정답률, 연속 학습일, 과목별 정답률을 봅니다. 어느 과목이 발목을 잡는지 숫자로 확인하세요. 기록은 이 기기에 저장됩니다.",
+      "cta": "통계로 약점 확인",
+      "claim_ids": ["C9", "C10"],
+      "scenes": [
+        {"kind": "still", "asset": "photo:notebook_checklist.png", "motion": "push_in", "line": "공부한 만큼 늘고 있습니까?", "onscreen": "늘고 있나요", "sfx": "paper"},
+        {"kind": "route", "asset": "route:#/stats", "motion": "screen_scroll", "line": "학습통계에서 정답률, 연속 학습일, 과목별 정답률을 봅니다.", "onscreen": "정답률 · 연속일 · 과목별", "sfx": "tap"},
+        {"kind": "route", "asset": "route:#/stats", "motion": "crash_zoom", "line": "어느 과목이 발목을 잡는지 숫자로 확인하세요.", "onscreen": "약점 과목 찾기", "sfx": "click"},
+        {"kind": "still", "asset": "photo:01_desk_night.png", "motion": "pull_out", "line": "기록은 이 기기에 저장됩니다.", "onscreen": "기기에 저장", "sfx": "outro_pad"}
+      ]
+    },
+    {
+      "id": "gisa-08-books",
+      "title": "문제집 대신 폰 한 대",
+      "angle": "bag-weight",
+      "hook": "문제집 한 권, 들고 다니기 무겁지 않으세요?",
+      "narration": "10종목 17,121문항이 폰 안에 있습니다. 회차별, 과목별로 골라 풀고, 틀린 것만 다시 봅니다. 책상에 앉지 않아도 공부는 이어집니다.",
+      "cta": "가방은 가볍게",
+      "claim_ids": ["C1", "C10", "C8"],
+      "scenes": [
+        {"kind": "still", "asset": "photo:hand_book.png", "motion": "push_in", "line": "문제집 한 권, 들고 다니기 무겁지 않으세요?", "onscreen": "무거운 가방", "sfx": "paper"},
+        {"kind": "still", "asset": "photo:bus_stop_morning.png", "motion": "whip_pan", "line": "10종목 17,121문항이 폰 안에 있습니다.", "onscreen": "10종목 17,121문항", "sfx": "whip"},
+        {"kind": "cap", "asset": "cap:elec_construction/007_track_sets.png", "motion": "screen_scroll", "line": "회차별, 과목별로 골라 풀고,", "onscreen": "회차 · 과목", "sfx": "tap"},
+        {"kind": "route", "asset": "route:#/wrong", "motion": "crash_zoom", "line": "틀린 것만 다시 봅니다.", "onscreen": "틀린 것만", "sfx": "click"},
+        {"kind": "still", "asset": "photo:park_morning.png", "motion": "pull_out", "line": "책상에 앉지 않아도 공부는 이어집니다.", "onscreen": "어디서든", "sfx": "outro_pad"}
+      ]
+    },
+    {
+      "id": "gisa-09-subject",
+      "title": "5과목을 회차로 끊어서",
+      "angle": "structure",
+      "hook": "5과목, 어디서부터 손대야 할까요?",
+      "narration": "종목마다 과목이 나뉘고, 회차마다 그 과목이 그대로 들어 있습니다. 205회차가 회차 카드로 정리돼 있어서, 오늘 풀 회차만 고르면 됩니다.",
+      "cta": "회차 단위로 끊어서",
+      "claim_ids": ["C10", "C5"],
+      "scenes": [
+        {"kind": "still", "asset": "photo:library_aisle.png", "motion": "dolly_right", "line": "5과목, 어디서부터 손대야 할까요?", "onscreen": "5과목", "sfx": "room_tone"},
+        {"kind": "cap", "asset": "cap:elec_industrial/006_track_top.png", "motion": "push_in", "line": "종목마다 과목이 나뉘고, 회차마다 그 과목이 그대로 들어 있습니다.", "onscreen": "과목 · 회차", "sfx": "tap"},
+        {"kind": "cap", "asset": "cap:elec_industrial/007_track_sets.png", "motion": "screen_scroll", "line": "205회차가 회차 카드로 정리돼 있어서,", "onscreen": "205회차", "sfx": "counter"},
+        {"kind": "cap", "asset": "cap:elec_industrial/011_set_intro_1.png", "motion": "crash_zoom", "line": "오늘 풀 회차만 고르면 됩니다.", "onscreen": "오늘 회차만", "sfx": "click"}
+      ]
+    },
+    {
+      "id": "gisa-10-ten-min",
+      "title": "하루 10문항, 3주면 210문항",
+      "angle": "micro-habit",
+      "hook": "10분, 유튜브 대신 10문항",
+      "narration": "하루 10문항이면 3주에 210문항입니다. 로그인 없이 바로 시작하고, 틀린 문제는 오답노트로 모입니다. 쌓이는 건 기록이고, 남는 건 실력입니다.",
+      "cta": "오늘 10문항부터",
+      "claim_ids": ["C13", "C3", "C7"],
+      "scenes": [
+        {"kind": "still", "asset": "photo:phone_closeup_bokeh.png", "motion": "push_in", "line": "10분, 유튜브 대신 10문항.", "onscreen": "10분 = 10문항", "sfx": "whoosh_soft"},
+        {"kind": "still", "asset": "photo:01_hand_phone_v2.png", "motion": "handheld", "line": "하루 10문항이면 3주에 210문항입니다.", "onscreen": "3주 210문항", "sfx": "counter"},
+        {"kind": "route", "asset": "route:#/", "motion": "screen_scroll", "line": "로그인 없이 바로 시작하고,", "onscreen": "로그인 없이", "sfx": "tap"},
+        {"kind": "route", "asset": "route:#/wrong", "motion": "crash_zoom", "line": "틀린 문제는 오답노트로 모입니다.", "onscreen": "오답은 자동 저장", "sfx": "click"},
+        {"kind": "still", "asset": "photo:01_evening_window.png", "motion": "pull_out", "line": "쌓이는 건 기록이고, 남는 건 실력입니다.", "onscreen": "오늘 10문항", "sfx": "outro_pad"}
+      ]
+    }
+  ]
+}
