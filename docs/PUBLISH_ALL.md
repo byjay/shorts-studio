@@ -69,6 +69,6 @@ with sync_playwright() as p:
 ## 테스트
 
 ```bash
-python -m unittest tests.test_publish_all -v    # 23건, 실제 게시 없음
+python -m unittest tests.test_publish_all -v    # 24건, 실제 게시 없음
 ```
 dry-run 무전송, 서명·본문 구성, 컨테이너 폴링, 화면 신호 판정, 실패 격리, 중복 건너뛰기를 검증한다.

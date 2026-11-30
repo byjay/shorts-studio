@@ -52,6 +52,6 @@ python -m crawlers history
 ## 테스트
 
 ```bash
-python -m unittest tests.test_crawlers -v     # 20건, 네트워크 없음
+python -m unittest tests.test_crawlers -v     # 20건, 네트워크 없음 · 발행은 24건
 ```
 서명 계산, 무키 시 무호출, 동시 실행 시간, 실패 격리, 비KRW 미환산, 슬러그 규칙, SQL 인용을 검증한다.
