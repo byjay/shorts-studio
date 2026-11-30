@@ -430,7 +430,14 @@ textarea { resize: vertical; min-height: 62px; }
 }
 @media (max-width: 860px) {
   main { padding: 16px 14px 48px; }
-  .topbar { padding: 14px 16px; }
+  .topbar { padding: 12px 14px; gap: 8px; flex-wrap: nowrap; }
+  .brand { min-width: 0; }
+  .brand-text { min-width: 0; }
+  .brand-text .sub { display: none; }        /* 자리만 차지하고 잘리던 부제 */
+  .brand-text strong { white-space: nowrap; }
+  .conn { gap: 6px; flex: 0 0 auto; }
+  .conn .btn { white-space: nowrap; padding: 8px 11px; font-size: 12px; }
+  .pill { white-space: nowrap; font-size: 11px; padding: 6px 9px; }
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grid { grid-template-columns: minmax(0, 1fr); }
   .preview-body { grid-template-columns: 130px minmax(0, 1fr); }
