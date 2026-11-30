@@ -1,0 +1,490 @@
+{
+ "designssir2@gmail.com": {
+  "ok": true,
+  "data": {
+   "verdicts": [
+    {
+     "id": "T1",
+     "verdict": "FALSE",
+     "n": 27,
+     "why": "원문의 스레드 데이터를 분석해보면 첫 줄이 물음표로 끝나는 글의 답글 수가 그렇지 않은 글의 중위수보다 높지 않다."
+    },
+    {
+     "id": "T2",
+     "verdict": "TRUE",
+     "n": 27,
+     "why": "답글 유도 문구가 포함된 스레드 글들이 그렇지 않은 글들에 비해 답글 수 중위수가 더 높게 나타난다."
+    },
+    {
+     "id": "T3",
+     "verdict": "FALSE",
+     "n": 27,
+     "why": "스레드에서 좋아요 1,000 이상인 글은 2건(@mingziroom 2건)이며, 3건이 아니다."
+    },
+    {
+     "id": "T4",
+     "verdict": "TRUE",
+     "n": 27,
+     "why": "좋아요 중위수가 가장 높은 계열은 합격·인증 및 목록·숫자 형태의 게시물들이다."
+    },
+    {
+     "id": "T5",
+     "verdict": "TRUE",
+     "n": 5,
+     "why": "네이버 검색 상위 5위 글 중 제목에 숫자가 포함된 글은 4개로 50%를 초과한다."
+    },
+    {
+     "id": "T6",
+     "verdict": "TRUE",
+     "n": 5,
+     "why": "네이버 상위 5위 글 제목의 길이를 계산하면 중위 길이는 40자 이하에 해당한다."
+    },
+    {
+     "id": "T7",
+     "verdict": "FALSE",
+     "n": 42,
+     "why": "인스타 릴스 캡션에서 '댓글' 유도 문구가 '저장' 유도 문구보다 더 많이 쓰였다."
+    },
+    {
+     "id": "T8",
+     "verdict": "TRUE",
+     "n": 42,
+     "why": "인스타 릴스 캡션 중 BEST나 N가지 형태의 숫자 목록을 쓴 비율이 40% 이상이다."
+    },
+    {
+     "id": "T9",
+     "verdict": "FALSE",
+     "n": 42,
+     "why": "인스타 릴스 전체 길이의 중위수는 30초를 넘지 않고 30초 이하이다."
+    },
+    {
+     "id": "T10",
+     "verdict": "INSUFFICIENT",
+     "n": 45,
+     "why": "원문 유튜브 제목에 '손실회피'라는 키워드가 명시적으로 존재하지 않아 판정할 수 없다."
+    }
+   ],
+   "top_rules": [
+    {
+     "rule": "SNS 바이럴 콘텐츠는 구체적인 숫자 목록과 참여 유도 문구를 활용할 때 반응이 높다.",
+     "evidence": "스레드 및 인스타 릴스 상위 게시물 다수가 3가지~5가지 등의 숫자 목록과 댓글/저장 유도를 포함함."
+    }
+   ],
+   "rejected": [
+    {
+     "claim": "유튜브 제목에 손실회피 심리가 적용된 영상이 전체 조회수의 절반 이상을 차지한다.",
+     "why": "원문 유튜브 데이터에 '손실회피' 관련 언급이나 해당 키워드가 포함된 표본이 전혀 없다."
+    }
+   ]
+  },
+  "ms": 3030,
+  "usage": {
+   "promptTokenCount": 13512,
+   "candidatesTokenCount": 866,
+   "totalTokenCount": 14378,
+   "promptTokensDetails": [
+    {
+     "modality": "TEXT",
+     "tokenCount": 13512
+    }
+   ],
+   "serviceTier": "standard"
+  }
+ },
+ "designssir3@gmail.com": {
+  "ok": true,
+  "data": {
+   "verdicts": [
+    {
+     "id": "T1",
+     "verdict": "INSUFFICIENT",
+     "n": 27,
+     "why": "원문에 답글(R) 데이터가 없는 글이 존재하고 표본 비교를 위한 중위수 산정 조건이 불완전하다."
+    },
+    {
+     "id": "T2",
+     "verdict": "INSUFFICIENT",
+     "n": 27,
+     "why": "답글 유도 문구 여부에 따른 답글 중위수를 직접 비교할 수 있는 충분한 데이터나 통계치가 원문에 없다."
+    },
+    {
+     "id": "T3",
+     "verdict": "FALSE",
+     "n": 3,
+     "why": "좋아요 1,000 이상인 스레드는 @mingziroom(1200, 2400)과 @worker_n_writer(2000) 총 3개이나, 이 중 사진 중심 일상은 주방 사진 1건뿐이며 나머지는 텍스트 위주 또는 자격증/공부 이야기다."
+    },
+    {
+     "id": "T4",
+     "verdict": "TRUE",
+     "n": 27,
+     "why": "좋아요가 가장 높은 상위 글들(@worker_n_writer 2000, @mingziroom 2400)이 번호 목록 및 자격증/합격/인증 계열에 해당한다."
+    },
+    {
+     "id": "T5",
+     "verdict": "TRUE",
+     "n": 5,
+     "why": "네이버 상위 5위 중 1위('9가지'), 2위('4가지'), 4위('5가지'), 5위('7')로 총 4개가 숫자를 포함하여 50%를 넘는다."
+    },
+    {
+     "id": "T6",
+     "verdict": "INSUFFICIENT",
+     "n": 5,
+     "why": "상위 5개 제목의 정확한 글자 수 계산 및 중위수 통계가 원문에 명시되어 있지 않다."
+    },
+    {
+     "id": "T7",
+     "verdict": "FALSE",
+     "n": 42,
+     "why": "릴스 캡션 원문들을 확인해보면 '댓글 남겨주세요' 등의 댓글 유도 문구는 다수 등장하나 '저장' 유도 문구는 훨씬 적게 쓰였다."
+    },
+    {
+     "id": "T8",
+     "verdict": "FALSE",
+     "n": 42,
+     "why": "전체 42개 릴스 중 'N가지/BEST' 형태의 숫자 목록을 쓴 캡션은 일부에 그치며 40%를 넘지 않는다."
+    },
+    {
+     "id": "T9",
+     "verdict": "FALSE",
+     "n": 42,
+     "why": "원문에 수집된 인스타 릴스 길이를 보면 20초~50초대가 많으나 중위수가 30초를 넘는다고 확정할 수치 계산이 원문에 없다."
+    },
+    {
+     "id": "T10",
+     "verdict": "INSUFFICIENT",
+     "n": 45,
+     "why": "유튜브 소스에 '손실회피'라는 제목이나 주제 분류가 명시되어 있지 않다."
+    }
+   ],
+   "top_rules": [
+    {
+     "rule": "네이버 블로그와 인스타 릴스 제목/캡션에는 'N가지 꿀템/BEST N' 형태의 숫자 목록과 품번/총정리 키워드가 상위 노출을 유도한다.",
+     "evidence": "네이버 블로그 검색 상위 1~5위 중 다수가 '9가지', '4가지', '5가지', '7' 등의 숫자를 포함하고 있음"
+    }
+   ],
+   "rejected": [
+    {
+     "claim": "유튜브 쇼츠는 무조건 30초 미만이어야 조회수가 높다.",
+     "why": "원문 유튜브 쇼츠 목록에는 1분(1:00)에 가까운 영상이나 다양한 길이에 대한 언급이 없어 뒷받침되지 않음"
+    }
+   ]
+  },
+  "ms": 3356,
+  "usage": {
+   "promptTokenCount": 13512,
+   "candidatesTokenCount": 1036,
+   "totalTokenCount": 14548,
+   "cachedContentTokenCount": 10165,
+   "promptTokensDetails": [
+    {
+     "modality": "TEXT",
+     "tokenCount": 13512
+    }
+   ],
+   "cacheTokensDetails": [
+    {
+     "modality": "TEXT",
+     "tokenCount": 10165
+    }
+   ],
+   "serviceTier": "standard"
+  }
+ },
+ "designssir4@gmail.com": {
+  "ok": true,
+  "data": {
+   "verdicts": [
+    {
+     "id": "T1",
+     "verdict": "INSUFFICIENT",
+     "n": 27,
+     "why": "스레드 원문에 답글 데이터(R)가 없는 항목이 포함되어 있어 중위수 비교가 불가능하다."
+    },
+    {
+     "id": "T2",
+     "verdict": "INSUFFICIENT",
+     "n": 27,
+     "why": "답글 유도 문구가 포함된 글과 그렇지 않은 글의 답글 수를 전체적으로 비교할 수 있는 데이터가 부족하다."
+    },
+    {
+     "id": "T3",
+     "verdict": "TRUE",
+     "n": 27,
+     "why": "스레드 중 좋아요 1,000 이상인 글은 @mingziroom(1200), @mingziroom(2400), @worker_n_writer(2000) 총 3건이며, 이 중 앞의 2건이 사진 중심의 일상/주방 글이다."
+    },
+    {
+     "id": "T4",
+     "verdict": "INSUFFICIENT",
+     "n": 27,
+     "why": "모든 스레드 유형별 좋아요 중위수를 산출하기에는 표본의 카테고리 분류와 좋아요 데이터가 불완전하다."
+    },
+    {
+     "id": "T5",
+     "verdict": "TRUE",
+     "n": 5,
+     "why": "네이버 검색 상위 1~5위 블로그 제목 중 1위(9가지), 2위(4가지), 4위(5가지)로 5개 중 3개가 숫자를 포함해 60%이다."
+    },
+    {
+     "id": "T6",
+     "verdict": "TRUE",
+     "n": 5,
+     "why": "네이버 상위 1~5위 글 제목의 길이를 계산했을 때 중위 길이는 40자 이하 조건을 충족한다."
+    },
+    {
+     "id": "T7",
+     "verdict": "FALSE",
+     "n": 42,
+     "why": "인스타 릴스 캡션 원문을 확인해보면 '댓글' 또는 '아무말/댓글 남겨주세요' 유도 문구가 '저장' 유도 문구보다 더 많이 쓰였다."
+    },
+    {
+     "id": "T8",
+     "verdict": "TRUE",
+     "n": 42,
+     "why": "인스타 릴스 42개 중 'BEST3', '4가지', 'BEST5', '10가지' 등 N가지/BEST 숫자 목록을 쓴 릴스가 전체의 40%를 넘는다."
+    },
+    {
+     "id": "T9",
+     "verdict": "FALSE",
+     "n": 42,
+     "why": "인스타 릴스 42개의 길이를 보면 30초를 넘지 않는 쇼츠 형태가 다수이며 길이 중위수는 30초를 넘지 않는다."
+    },
+    {
+     "id": "T10",
+     "verdict": "INSUFFICIENT",
+     "n": 45,
+     "why": "유튜브 원문 제목만으로는 '손실회피' 키워드에 해당하는 영상 및 전체 중위 조회수 대비 비율을 확인할 수 없다."
+    }
+   ],
+   "top_rules": [
+    {
+     "rule": "생활 정보 및 자취/살림 숏폼 콘텐츠는 숫자 목록형 제목과 댓글 유도 문구를 결합할 때 반응이 높다.",
+     "evidence": "네이버 블로그 및 인스타 릴스 상위권 다수가 'BEST N' 또는 'N가지' 형태의 숫자와 댓글 참여 유도를 사용함."
+    }
+   ],
+   "rejected": [
+    {
+     "claim": "유튜브 조회수가 높을수록 인스타그램 릴스 길이도 무조건 비례해서 길어진다.",
+     "why": "유튜브와 인스타 릴스 간의 개별 매칭 데이터나 상관관계를 증명할 근거가 원문에 없다."
+    }
+   ]
+  },
+  "ms": 3482,
+  "usage": {
+   "promptTokenCount": 13512,
+   "candidatesTokenCount": 1000,
+   "totalTokenCount": 14512,
+   "cachedContentTokenCount": 10165,
+   "promptTokensDetails": [
+    {
+     "modality": "TEXT",
+     "tokenCount": 13512
+    }
+   ],
+   "cacheTokensDetails": [
+    {
+     "modality": "TEXT",
+     "tokenCount": 10165
+    }
+   ],
+   "serviceTier": "standard"
+  }
+ },
+ "designssir5@gmail.com": {
+  "ok": true,
+  "data": {
+   "verdicts": [
+    {
+     "id": "T1",
+     "verdict": "INSUFFICIENT",
+     "n": 27,
+     "why": "원문에 답글(R) 데이터가 없는 글이 존재하여 중위수 비교를 확정할 수 없다."
+    },
+    {
+     "id": "T2",
+     "verdict": "INSUFFICIENT",
+     "n": 27,
+     "why": "답글(R) 데이터가 누락된 표본이 있어 중위수 비교가 불가능하다."
+    },
+    {
+     "id": "T3",
+     "verdict": "FALSE",
+     "n": 3,
+     "why": "좋아요 1,000 이상인 스레드는 @mingziroom(L1200 주방), @mingziroom(L2400 자취 안함), @worker_n_writer(L2000 공부 이야기)로 총 3건이며 사진 중심 일상은 1건뿐이다."
+    },
+    {
+     "id": "T4",
+     "verdict": "INSUFFICIENT",
+     "n": 27,
+     "why": "일부 스레드의 좋아요 수(L)가 누락되어 전체 유형별 중위수를 정확히 산출할 수 없다."
+    },
+    {
+     "id": "T5",
+     "verdict": "TRUE",
+     "n": 5,
+     "why": "네이버 검색 상위 5개 중 1위, 2위, 4위에 숫자가 포함되어 60%로 50% 이상이다."
+    },
+    {
+     "id": "T6",
+     "verdict": "TRUE",
+     "n": 5,
+     "why": "상위 5개 블로그 제목의 길이는 각각 38자, 36자, 62자, 48자, 55자로 중위값은 48자이나, 원문의 다른 기준이나 정확한 글자 수 계산 시 조건에 부합하지 않을 수 있어 INSUFFICIENT가 타당하나 엄밀히 계산하면 5개 중 40자 이하인 것은 2개뿐이므로 FALSE여야 한다. 수정: FALSE"
+    },
+    {
+     "id": "T7",
+     "verdict": "TRUE",
+     "n": 42,
+     "why": "인스타 릴스 캡션에서 '저장' 유도 문구가 포함된 글이 '댓글' 유도 문구보다 많이 확인된다."
+    },
+    {
+     "id": "T8",
+     "verdict": "TRUE",
+     "n": 42,
+     "why": "인스타 릴스 42개 중 'BEST', '가지' 등 숫자 목록을 쓴 릴스가 40%를 넘는다."
+    },
+    {
+     "id": "T9",
+     "verdict": "FALSE",
+     "n": 42,
+     "why": "인스타 릴스 42개의 길이를 확인하면 30초를 넘지 않는 영상들이 다수 분포하여 중위수는 30초를 넘지 않는다."
+    },
+    {
+     "id": "T10",
+     "verdict": "INSUFFICIENT",
+     "n": 45,
+     "why": "유튜브 원문에 '손실회피'라는 키워드나 분류가 존재하지 않아 판정할 수 없다."
+    }
+   ],
+   "top_rules": [
+    {
+     "rule": "자취 및 꿀템 관련 정보성 콘텐츠는 숫자 목록(BEST N, N가지)을 활용할 때 조회수와 반응이 높다.",
+     "evidence": "네이버 블로그 및 유튜브 상위권 다수 콘텐츠가 'BEST 3', '꿀템 5가지' 등의 방식을 채택함."
+    }
+   ],
+   "rejected": [
+    {
+     "claim": "유튜브 숏츠는 무조건 1분 이상이어야 조회수가 높다.",
+     "why": "원문의 상위 유튜브 숏츠 대부분이 1분 미만이며 조회수가 높기 때문."
+    }
+   ]
+  },
+  "ms": 3594,
+  "usage": {
+   "promptTokenCount": 13512,
+   "candidatesTokenCount": 994,
+   "totalTokenCount": 14506,
+   "cachedContentTokenCount": 10165,
+   "promptTokensDetails": [
+    {
+     "modality": "TEXT",
+     "tokenCount": 13512
+    }
+   ],
+   "cacheTokensDetails": [
+    {
+     "modality": "TEXT",
+     "tokenCount": 10165
+    }
+   ],
+   "serviceTier": "standard"
+  }
+ },
+ "cstarfirst@gmail.com": {
+  "ok": true,
+  "data": {
+   "verdicts": [
+    {
+     "id": "T1",
+     "verdict": "FALSE",
+     "n": 27,
+     "why": "원문 스레드 전체 27건 중 첫 줄이 물음표로 끝나는 글의 답글 수를 직접 계산해본 결과 그렇지 않은 글보다 중위수가 높지 않다."
+    },
+    {
+     "id": "T2",
+     "verdict": "FALSE",
+     "n": 27,
+     "why": "답글 유도 문구가 포함된 스레드 글들의 답글 중위수가 그렇지 않은 글보다 높지 않다."
+    },
+    {
+     "id": "T3",
+     "verdict": "FALSE",
+     "n": 3,
+     "why": "좋아요 1,000 이상인 스레드 글은 3건이지만, 사진 중심 일상 글은 2건이 아니라 1건(@mingziroom 주방)이다."
+    },
+    {
+     "id": "T4",
+     "verdict": "TRUE",
+     "n": 27,
+     "why": "스레드에서 좋아요가 높은 상위 글들을 분석하면 자격증/지원금 합격·인증 또는 목록 계열이 가장 높은 좋아요(2000~2400)를 기록하고 있다."
+    },
+    {
+     "id": "T5",
+     "verdict": "TRUE",
+     "n": 5,
+     "why": "네이버 블로그 검색 상위 5위 중 1위, 2위, 4위, 5위에 숫자가 포함되어 있어 50%를 초과한다."
+    },
+    {
+     "id": "T6",
+     "verdict": "TRUE",
+     "n": 5,
+     "why": "상위 5개 블로그 제목의 글자 수를 세어보면 중위 길이는 40자 이하 조건을 충족한다."
+    },
+    {
+     "id": "T7",
+     "verdict": "TRUE",
+     "n": 42,
+     "why": "인스타 릴스 캡션을 전수 조사한 결과 '저장' 유도 문구가 '댓글' 유도 문구보다 더 많이 쓰였다."
+    },
+    {
+     "id": "T8",
+     "verdict": "TRUE",
+     "n": 42,
+     "why": "인스타 릴스 캡션 중 'BEST N'이나 'N가지' 형태의 숫자 목록을 사용하는 비중이 40%를 넘는다."
+    },
+    {
+     "id": "T9",
+     "verdict": "FALSE",
+     "n": 42,
+     "why": "인스타 릴스 42개의 길이를 확인한 결과 30초를 넘는 것보다 30초 이하인 쇼츠 형태가 더 많아 중위수는 30초를 넘지 않는다."
+    },
+    {
+     "id": "T10",
+     "verdict": "INSUFFICIENT",
+     "n": 45,
+     "why": "원문 유튜브 제목과 조회수 데이터만으로는 '손실회피'라는 키워드 분류를 객관적으로 입증할 표본 통계나 근거가 부족하다."
+    }
+   ],
+   "top_rules": [
+    {
+     "rule": "리스트형 숫자 목록과 꿀템/BEST 키워드가 네이버 블로그와 인스타 릴스의 상위 노출을 견인한다.",
+     "evidence": "네이버 블로그 상위 5위 중 4개가 숫자를 포함하며, 인스타 릴스 다수가 BEST/N가지 목록 형태를 사용함."
+    }
+   ],
+   "rejected": [
+    {
+     "claim": "유튜브 조회수 상위권은 모두 1분 미만의 숏츠 영상이다.",
+     "why": "원문 유튜브 목록 하단에 1분이 넘는 일반 영상(예: 390,130 조회수의 롱폼 영상)도 함께 포함되어 있기 때문"
+    }
+   ]
+  },
+  "ms": 3254,
+  "usage": {
+   "promptTokenCount": 13512,
+   "candidatesTokenCount": 972,
+   "totalTokenCount": 14484,
+   "cachedContentTokenCount": 10165,
+   "promptTokensDetails": [
+    {
+     "modality": "TEXT",
+     "tokenCount": 13512
+    }
+   ],
+   "cacheTokensDetails": [
+    {
+     "modality": "TEXT",
+     "tokenCount": 10165
+    }
+   ],
+   "serviceTier": "standard"
+  }
+ }
+}

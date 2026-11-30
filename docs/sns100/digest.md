@@ -1,0 +1,209 @@
+# 전 SNS 100+ 소스 다이제스트 (2026-11-30 수집)
+
+총 198개: 블로그 84 · 스레드 27 · 릴스 42 · 유튜브 45
+
+## 스레드 (URL/좋아요/답글/리포스트/본문)
+- @sudal.afterwork L52 R69 RP4 | 자취 시작하고 초반에 괜히 로망 있어서 샀다가 지금 방 구석에서 먼지만 쌓여가는 돈 낭비 템 1위 뭐임? 난 감성 조명 무드등이랑 1인용 미니 믹서기.. 딱 세 번 쓰고 1년째 인테리어 소품 됨ㅋㅋ | https://www.threads.com/@sudal.afterwork/post/DgPt36FEkPf
+- @suglwoom L40 R60 RP3 | 9평 원룸 내 첫 자취방 첫 스레드 / 아직 정리할 게 많지만 내 공간이 생겼다는 게 너무 행복해 / 다들 처음 자취 시작했을 때 어땠어? | https://www.threads.com/@suglwoom/post/DgT8Wz5H9lF
+- @mingziroom L1200 R108 RP110 | 자취 11개월차 원룸자취생의 주방 / 집에 있다보니까 요리하는 시간이 많아져서 점점 주방이 채워지고 있어 | https://www.threads.com/@mingziroom/post/DRKIWLFkQzf
+- @mingziroom L2400 R62 RP188 | 나 이제 자취 안할거야 | https://www.threads.com/@mingziroom/post/DbQUZ3eEbjX
+- @zzzia_log L2 R3 RP0 | 자취 2년 하다 본가 들어간 사람이 월세 관리비 식비로 90 넘게 나가던 게 거의 0원이 됐대 엄마한테 30 드려도 60이 남는다고 / 나는 자취 4년차 방금 관리비 고지서 뜯었는데 반박할 말이 안 떠오름 / 하나 있긴 함 새벽 2시 라면은 여기서만 됨 | https://www.threads.com/@zzzia_log/post/DgXeJEPDy76
+- @cocodoriu L3 R3 RP0 | 식비 줄이겠다고 호기롭게 장 봤는데 1인 가구는 역시 이게 안 됨. 사 온 재료 다 상해서 버리는 게 반이라 오히려 손해임 그냥 적당히 사 먹는 게 정신건강에 이로움;; | https://www.threads.com/@cocodoriu/post/DgXZsBMGnEE
+- @dankong.life L2 R2 RP0 | 자취 요리 특 / 요리하는 데 5분 걸리고 먹는 데 3분 걸리는데 싱크대 보면 설거지거리 한 바가지 나와있음.. 이래서 결국 또 배달 앱 켜는 악순환 무한 반복 이게 맞는거니? | https://www.threads.com/@dankong.life/post/DgXTiaHgd4N
+- @migg_home L16 R13 RP1 | 혼자 사는 여자 겨울밤 국룰 다들 이거지? 1) 퇴근하자마자 수면바지로 환복 2) 전기장판 먼저 켜놓고 씻으러 감 3) 귤 한 봉지 침대 옆에 대기 4) 설거지는 내일의 나한테 넘김 5) 영상 하나만 보고 자야지 하다가 새벽 1시 6) 이불 밖은 위험해서 충전기도 침대로 끌어옴 / 너도 | https://www.threads.com/@migg_home/post/DgU2ZbvkhIj
+- @k_._.h__ L81 R90 RP13 | 혹시 보일러 박사님 계시나요? 자취 후 첫 겨울인데 이 보일러는 어떻게 설정해야 되나요 23도로 맞췄더니 실내 온도가 떨어지면 계속 돌아요…. 온돌 모드로 해두라는데 온돌도 없어요 그리고 집을 이틀 정도 비울 땐 다들 어떻게 해두고 나가야 할까요? 보일러 폭탄 맞을까 봐 두렵네요 | https://www.threads.com/@k_._.h__/post/Df96KLik30e
+- @tan_home35 L126 R2 RP13 | 다우니 향기부스터를 디퓨저 대신 쓰면 지린대서 반신반의하며 옷장이랑 침대 밑에 짱박아둠; 퇴근하고 문 열자마자 걍 미쳤음 하루 종일 럭셔리 스파에 있는 기분 | https://www.threads.com/@tan_home35/post/DdPhGtgjS3t
+- @haru_jachi L3 R1 RP0 | 월요일 아침 자취방 국룰••• 이불 밖은 위험해 보일러 켜고 5분 기다렸다 나가기 이게 자취생 월요일 시작이지 너넨 몇 분 버텨? | https://www.threads.com/@haru_jachi/post/DgWQ-I9I1AZ
+- @js__.c L137 R105 RP27 | 이번에 취업해서 첫 자취를 시작하게돼서, 물품들을 한번 정리해봤는데 훈수 둬줄 수 있을까요? | https://www.threads.com/@js__.c/post/Dac1hkpE2Lk
+- @hi_bye_0804 L67 R70 RP1 | 자취 한달차인데 원래 가스비가 이렇게 많이 나오나요..? 한달도 아니고 2주치가ㅠㅠ 20도로 맞춰두고 온수는 40도로 해놔요 나갈 땐 18도로해서 4시간마다 10분 예약합니다 평수 13평에 난방이 방별로 안되고 집 전체에 도는 형태에요 난방비 절약 하는 방법 알려 주세요ㅠㅠ | https://www.threads.com/@hi_bye_0804/post/DVLY-nSgYZ_
+- @honjasalim7 L4 R3 RP0 | 자취 7년 변기 누런 띠랑 싸우다 현타옴 솔만 4개 갈아치웠는데 그게 때가 아니라 소변 굳은 요석이래 물 빼고 산성 세정제 적신 휴지 덮어서 몇 시간 불리니까 걍 떨어짐 내 팔 억울함.. 다들 변기 안쪽은 며칠에 한 번 닦아? | https://www.threads.com/@honjasalim7/post/DgWLh4KH4W6
+- @pungyeops L20 R21 RP1 | 막상 자취 시작하니까 필요한게 너무 많네;; | https://www.threads.com/@pungyeops/post/DgLzv8_AZ-3
+- @honey_tip1004 L5 R5 RP0 | 자취 시작하고 제일 먼저 산 물건 뭐예요? 1. 침구·이불 2. 냄비·프라이팬 3. 청소기 4. 행거·수납함 지금 생각하면 "이건 진짜 잘 샀다" 싶은 것도 댓글로 알려줘요 좋은 거 모이면 다음에 정리해볼게요! | https://www.threads.com/@honey_tip1004/post/DfpHPcBDzLr
+- @hch09.19 L128 R89 RP49 | 나 쿠파스 3일찬데 이정도면 괜찮은건가? 같이할 스친이들 있어?? 의리!! 반하리는 무조건 갈게 안지키면 나 천명 못만든다 | https://www.threads.com/@hch09.19/post/DdD7LcuDP1m
+- @ms_wow_54 L59 R13 RP7 | 아니 이걸 갖고 싶게 만든다고? 왠지 그냥 지나칠 수가 없어서 쿠팡에서 바로 찾아봤잖아요. 진짜 안 갖고 싶었던 사람 없을걸요 / 쿠팡파트너스 #생활템 #잇템 #쇼핑 | https://www.threads.com/@ms_wow_54/post/DZyotPsgQet
+- @money_charted L178 R40 RP14 | 텀블러 뚜껑이나 반찬통 고무 패킹 닦을 때마다 칫솔로도 안 돼서 빡쳤던 사람? (저요) 쿠팡에서 1,980원 주워왔는데 이거 진짜 물건임. 솔 3개가 하나에 합쳐져 있어서 틈새란 틈새는 다 조질 수 있어. 집에서 하나 사무실용 하나 사서 잘 쓰는 중 | https://www.threads.com/@money_charted/post/DVXF8Jnkue0
+- @salim_station L458 R80 RP62 | 진짜…와 미쳤다… 무슨 이런게 다있나..싶은 쿠팡 꿀템 BEST5 딱 1분만 투자해보세요 | https://www.threads.com/@salim_station/post/DXl8uxbE4Lq
+- @hgh891003 L381 R164 RP10 | 헤헿 드뎌 받았다 내 인생 첫 자격증 한식조리기능사 자격증 뚜둔 점수도 여유있게, 꺄르르 올해부터 뭐든 술술 잘풀릴거같더니, 느낌대로 가고있는 올해 올해 바램들이 다 이루어지는중 그다음 좋은소식은 과연, #국가기술자격증 #한식조리기능사 #나에겐대단한자격증 | https://www.threads.com/@hgh891003/post/DXdnCF1E85n
+- @worker_n_writer L2000 R50 RP209 | 공부로 56세에 억대 연봉을 받게 된 이야기 (임정렬 님) 1. 난이도 최상인 자격증 3종을 땄다 (소방시설관리사, 소방기술사, 건축기계설비기술사) 2. 남편의 사업 실패로 우유 배달과 입주 청소를 하며 힘든 시간을 보냈다 3. 갱년기와 관절 통증에도 불구하고 법령집을 찢어 집안 곳곳에 | https://www.threads.com/@worker_n_writer/post/DbHImltkyDK
+- @ham_bini_ L40 RNone RPNone | 자격증 합격.. | https://www.threads.com/@ham_bini_/post/DfXMYMYH5Dk
+- @rose_jinkim L210 R62 RP10 | 마흔살의 새로운 시작과 도전! 간호조무사 자격증 따고 오늘 첫 병원 면접 가는중. 으악 너무 떨려!!!! 오전에 1건, 오후에 1건인데 떨지않고 평소대로 말 잘하고 올수있게 치니들이 빌어주라 | https://www.threads.com/@rose_jinkim/post/DfGU6Itk4o-
+- @daa_e91 L151 R30 RP10 | 자격증 #21개 할수있다, 쫄지말자, 가능하다 | https://www.threads.com/@daa_e91/post/DFPAvPevT7j
+- @kkbenefit L389 RNone RPNone | 어차피 나는 아니겠지 하고 조용히 넣었는데 진짜 내 이름으로 입금됐어. 1. 청년도전지원사업 - 350만원 2. 내일배움카드 - 500만원 3. 국민취업지원제도 - 300만원 4. 청년자격증응시료지원 - 50만원 5. 청년 신체건강증진 - 100만원 6. 청년 아침밥 지원 - 월 10만 | https://www.threads.com/@kkbenefit/post/DZ2bvYfjUOx
+- @tutonuna LNone RNone RPNone | 사무직으로 일하다 피부관리사 자격증 딴 사람 있어? 피부 관리는 500번도 넘게 받아봤는데 내 손으로 하려니 완전 0부터 시작하는 느낌. 오늘 첫 수업 다녀왔어. 직장 다니면서 다람쥐 쳇바퀴 도는 생활하다가 뭔가를 새로 배우려니 겁 나는데, 은근히 설렌다 합격하신 분들, 처음부터 이건  | https://www.threads.com/@tutonuna/post/DgR3kxJEotW
+
+## 인스타 릴스 (게시자/캡션/길이)
+- 살림역 | 쿠팡 꿀템 BEST5 아무댓글 남겨주시면 싹다~! 정리해서 한번에 ... | 0:46
+- 살림역 | 쿠팡 꿀템 BEST5 편하게 아무말 남겨주세요 싹다 | 0:47
+- 살림역 | 쿠팡 꿀템 BEST5 자유롭게 아무말 남겨주세요 싹다 | 0:51
+- 루리ㅣ마곡맛집 잠실맛집 강남맛집 | 의외로 모르는 쿠팡 생활꿀템 4가지 이거 저장해두고 꼭 사용 ... | 0:26
+- 홈템꿀팁 | 살림, 꿀템 | 쿠팡 살림 꿀템 BEST3 궁금하신 분들은 아무 말이나 댓글 남겨 ... | 0:27
+- 혹시픽 hoxy_pick | 나만 알기 아까운 쿠팡 입터짐 방지 꿀템 2가지 | 0:22
+- 홈템꿀팁 | 살림, 꿀템 | 쿠팡 꿀템 BEST5 궁금하신 분들은 아무 말이나 댓글 남겨주세요 | 0:36
+- 쇼핑맘 | 아무것도 없는 주방을 최신식으로 만들어주는 쿠팡 꿀템 모음 | 1:00
+- 살림토끼 | 자취 10년 차도 감탄한 삶의 질 상승템 3가지..!! 영상 속 제품 ... | 0:46
+- 티벳동생 (이동준) | 와이프가 칭찬해준 자취 요리템 3가지 별거 아닌 것 같아도, 집 ... | 0:47
+- 살림치트키 | 자취 살림 꿀팁 | 자취 살림 꿀팁 | 냉장고 꽉 채우지 마세요 장 봐온 거 구석에서 ... | 0:20
+- 한나아니고해나 | 이사 가기 전에 내가 기억하려고 남겨둔 자취방 소개하기,,, | 1:31
+- Sohyun Go | 자취 중이면 일단 저장 살림은 아이템빨 이라더니.. 진짜임 | 1:02
+- 살림토끼 | 자취 오래 했어도 은근 모르는 실생활 팁.zip 오늘은 별거 아닌 ... | 0:37
+- 자취생 살림꿀템 | 자취 첫 살림 살 때 3원칙 1. 매일 쓰는 것부터 산다 2. 세트 말고 ... | 0:21
+- 요즘테크 - 자취템 인테리어 추천 | 자취 5년 차가 찐으로 추천하는 살림 갓성비템 3가지! 하루 ... | 0:53
+- 몽그랑 | 별건 아닌데 돈아끼는데 큰 도움 준 자취꿀템 BEST3! | 0:44
+- 진먼지 | 자주 사용하는 자취생의 살림 꿀템 추천 #자취브이로그 #일상 ... | 1:32
+- 져니 | 집꾸미기 • 자취살림 • 홈스타일링 | 자취방 침실을 소개합니다 저는 구축 빌라에서 자취를 ... | 0:30
+- 자격증비밀노트 | 자격증 공부, 할까 말까? 고민될 때 꼭 읽어야 할 10가지 ... | 0:18
+- 예소방입니다 | 공부법 알려줘도 합격 못하는 이유 자격증 공부법을 알려줬는데 ... | 0:27
+- 취업박살 | 자격증 필기 2주안에 책없이 합격하는 꿀팁 -필기편- | 0:28
+- 유슬기 | #전산세무1급 #전산세무2급 #회계공부 #자격증공부 #전산세무 | 0:53
+- 유슬기 | #전산세무2급 #전산회계1급 #전산세무 #자격증공부 #전산회계 | 0:52
+- 그로우맵 | 국가자격증 시각화 학습맵 | 자격증 공부하다 책 덮어버리고 싶었던 적 있으신가요? 공부할 ... | 0:25
+- 평생교육관리센터 | 응시 자격 확인하기 · 시험 일정 살펴보기 공부 순서 · 출제 범위 ... | 0:42
+- 취업박살 | 자격증 실기 합격 꿀팁 정리 이 영상이면 충분합니다 | 0:29
+- 산업간호사 윤경아 [성장: 랩] | 자격증 공부 결심한 날… 공부는 언제 하죠? 책 펴자마자 숏츠 1 ... | 0:26
+- 생각하는 기계안전(기계안전기술사/산업안전지도사) | 쓰잘떼기 없는 자격증 따지마세요? #자격증공부 #자격증추천 | 0:42
+- 무지(muzi) | 2주 만에 자격증 따는 법 _대학생 꿀팁 시험 계획 세우는 것부터 ... | 0:36
+- 혜리빙 | 제가 정말 만족하며 쓰고 있는 가전 3가지!! 3가지 모두 2-3년 사용 ... | 0:39
+- 또한별 | 저는 물건을 살 때 신중하게 고민하는 편인데요 꼼꼼하게 비교 ... | 0:29
+- 소율 | 돈이 하나도 안 아까웠던 가전 BEST 10 집을 짓고 입주하기까지 ... | 0:36
+- 웨일이네 육아소통•일상•리뷰 | 저희집 가전살림 이모님들중에 제일 일잘하시는분들 탑 3 추천해 ... | 0:27
+- 오인스 | 리빙 • 주방• 살림루틴 | 이사 가거나 리모델링한다면 무조건 추천할 갓성비 가전 3가지 ... | 0:46
+- 현프리 Hyunfree | 아무거나 안 사는 자취생의 추천 가전 3개! 지금도 너무 잘 쓰고 ... | 0:38
+- 구라미네 ｜ 오늘의집 FTC 31기 | 직접 써보고 추천하는 신혼 가전 TOP 3 꼭 최신형으로 살 필요 ... | 0:33
+- 여행 크리에이터 | 한재민 | 삶의 감도를 높이는 가전 추천해요! 한 번 살때 제대로 된 것을 ... | 0:31
+- 소윗홈 | 자취생 인생 가전 3가지 1. 와이드뷰 이동식 TV 2. 미닉스 더 ... | 0:28
+- 수빈네 | 자취꿀템 • 동거일상 • 인테리어 | 30만원대 가성비 자취가전 3가지 1. 미닉스 더 에어드라이 ... | 0:34
+- 고수린 | 신혼부부 | 후회 없는 신혼 가전 BEST 3 가전은 하나를 사더라도 가격/성능 ... | 0:50
+- Sang Hoon Lee | 재미로 알아보는 가전제품 브랜드 티어(Tier) 리스트! | 0:20
+
+## 네이버 블로그 검색 상위(순위/블로그/제목)
+- [자취 꿀템 #1] 이니 | 자취 시작하면 무조건 사야 하는 다이소 꿀템 9가지 (품번 총정리) | https://blog.naver.com/fymndthd/224488593922
+- [자취 꿀템 #2] 행복한 봉봉이네 | 다이소 자취생 도 신혼부부도 하나쯤 있으면 좋을 생활 꿀템 4가지 | https://blog.naver.com/bongbong1346/224488221122
+- [자취 꿀템 #3] 비비지롱의 스마트 라이프 | [ 자취 꿀템 ] 콘센트 뒤엉킨 선, 2,500원으로 끝 — 멀티탭정리함 50% 특가 (네이버 쇼핑커넥트) | https://blog.naver.com/ljs151/224467588654
+- [자취 꿀템 #4] p.rare(person of rareness) 개인의 희귀함 | 나 혼자 산다에 등장한 자취 방 아이템 5가지, 실제로 유용할까? 연예인 살림 꿀템 추천 | https://blog.naver.com/dudvlf4948/224487122161
+- [자취 꿀템 #5] healing님의블로그 | [다이소 자취 필수템 추천] 자취 시작할 때 안 사면 100% 후회하는 가성비 꿀템 BEST 7 (주방/욕실/수.... | https://blog.naver.com/healing879/224461898869
+- [자취 꿀템 #6] ❅*⋆*ʕ´•ᴥ•`ʔ*⋆*❅ | 자취생 이 뽑은 다이소 5천 원 이하 삶의 질 꿀템 BEST 4 (내돈내산 찐추천) | https://blog.naver.com/starhyuk22/224475102421
+- [자취 꿀템 #7] 데굴데굴 | 다이소 3천원으로 원룸이 넓어졌어요 ㅋㅋ 자취 방 수납 정리 꿀템 | https://blog.naver.com/xyowo/224486265636
+- [자취 꿀템 #8] 공간 기록쟁이, 랑이 blog | 자취꿀템 부터 감성템까지 원룸템 편집샵 | 샤로수길 원룸만들기 스토어 | https://blog.naver.com/blue-galaxy/224496131552
+- [자취 꿀템 #9] 히메사마의 취향집 | n년째 동거 중인 커플의 살림템 추천｜쿠팡 자취 꿀템 모음 | https://blog.naver.com/nyan_xwx/224473064918
+- [자취 꿀템 #10] 담백한 일상과 꿀템 기록 | [ 자취 꿀 팁] 직접 써보고 정착한 다이소 자취 꿀템 BEST 3 (가성비 끝판왕) | https://blog.naver.com/tjdals3045/224460980197
+- [자취 꿀템 #11] step by step❤️ | 다이소 3만 원으로 끝내는 5평 원룸 욕실·주방 추천템 15종 완벽 정리 | https://blog.naver.com/grandir_/224465869897
+- [자취 꿀템 #12] ddakbang_님의 블로그 | 다이소 원룸 주방 꿀템 TOP 8 — 유튜브 1년치 조회수로 줄 세웠어요 (2026년 11월) | https://blog.naver.com/ddakbang_/224474743026
+- [자취 꿀템 #13] 자취방 한입로그 | [다이소 생활 꿀템 ] 천원~삼천원 자취 방 정리·위생 필수템 3종 | 다용도 서랍함·일회용 수세미·북.... | https://blog.naver.com/1225_sr/224479199364
+- [자취 꿀템 #14] 하늘연달 스물하루 | 다이소 자취생 추천템 9가지｜ 자취 방 정리부터 벌레 차단까지 생활 꿀템 | https://blog.naver.com/jjhk98/224480625349
+- [자취 살림 #1] 뱅후의 살림노트 | 자취 방 살림 , 이 3개부터 사면 됩니다 — 리뷰 15만 개 넘는 생활 가성비템 3종 | https://blog.naver.com/didqod9300/224497270113
+- [자취 살림 #2] 가을 집사님의 블로그 | 자취 살림 첫해 돈 아끼는 다이소 추천템 15가지 vs 사놓고 후회하는 살림 오답노트 15선 총정리 | https://blog.naver.com/gongryong79-/224488301891
+- [자취 살림 #3] 차포리 | 주방용품세트 체험단으로 자취 살림 비를 한 달 60만원 아낀 이야기 | https://blog.naver.com/n3y4g6zce5/224494703254
+- [자취 살림 #4] 잘살아 보세 | "원가보다 5만원 싸다고?" 자취 살림 90% 채운 요즘 중고 품목 | https://blog.naver.com/ts4611/224498891898
+- [자취 살림 #5] 돈이 되는 노트 [DONE DAE NO] | 자취 방 첫 달 살림 체크리스트 — 꼭 필요한 가성비 생활템 vs 나중에 사도 되는 것 | https://blog.naver.com/speakdiscount/224492285144
+- [자취 살림 #6] 모아둔 하루 | [ 자취 살림 ] 자취 필수 앱 3개, 10개 넘게 깔다가 결국 남은 이유 | https://blog.naver.com/jbjb4691/224488295879
+- [자취 살림 #7] 나만의 작은 세계 | 글쎄... [ 자취생 필수 현실적으로 돈 아끼는 살림 법] | https://blog.naver.com/1004kimsoo/224491179796
+- [자취 살림 #8] 디지털 생활연구소 | 첫 독립, 자취 방 계약부터 살림 세팅까지, AI로 ‘놓치기 쉬운 필수품·절차’ 싹 챙기는 법 | https://blog.naver.com/digital_life_/224493403232
+- [자취 살림 #9] 살림파워 | 자취 필수템 리스트, 초보 살림 러라면 절대 사면 안 되는 것 vs 꼭 사야 할 것 완벽 정리 | https://blog.naver.com/salimpower/224487486104
+- [쿠팡 꿀템 추천 #1] 얌얌현‘s HOME | 30대 되니까 쿠팡 장바구니가 이렇게 바뀌네.. 내돈내산 꿀템 5가지 | https://blog.naver.com/algus4858/224489578411
+- [쿠팡 꿀템 추천 #2] 히메사마의 취향집 | n년째 동거 중인 커플의 살림 템 추천 ｜ 쿠팡 자취 꿀템 모음 | https://blog.naver.com/nyan_xwx/224473064918
+- [가전 추천 #1] 베튜의 라이프로그 | 2027 신혼 가전 리스트 총정리｜결혼 혼수 준비 필수 가전 체크리스트 (+1,200만원 예산) | https://blog.naver.com/theroadtocharacter/224495236999
+- [가전 추천 #2] 초초데이 | 삼성 AI 에어드레서 DF90H24R5C 사용 후기! 신혼 가전 추천 , 삼성 가전 솔직 리뷰 | https://blog.naver.com/smzdlz0/224496256688
+- [가전 추천 #3] 롯데하이마트 개봉점 | ★1인 가구 추천 가전 ★ 롯데하이마트 PB브랜드 PLUX(플럭스) 보러오세요~ | https://blog.naver.com/a6092e/224494842314
+- [가전 추천 #4] 먹는 게 제일 좋아 | 신혼부부 가전 추천 | 살까 말까 고민했던 음식물처리기 & 로봇청소기 사용후기 | 쿠쿠 에코웨일 | .... | https://blog.naver.com/ssg_eat/224494920970
+- [가전 추천 #5] soonsoon_ni | 15평 신혼집 가전 추천 ｜꺼내놓아도 예쁜 모온 오비큠 청소기 | https://blog.naver.com/soso_heehee/224494734561
+- [원룸 살림 #1] 팔로팔로미 | 다이소 자취 필수템 8가지, 12,000원이면 원룸 살림 끝｜사기 전에 잴 것 2가지 | https://blog.naver.com/as5141/224498636697
+- [원룸 살림 #2] Moon의 Move & Taste | 원룸 주방 수납용품 실패 없이 고르는 기준 | https://blog.naver.com/ebzm327/224490473259
+- [원룸 살림 #3] Rhaon | 원룸 ·자취방 살림 3종, 17,900원부터 49,800원까지 누가 유리하고 누가 불리할까 | https://blog.naver.com/rhaonflower_/224480196076
+- [전기기사 실기 #1] 연구하는 직장인의 자격증 도전 일기 | [ 전기기사 - 23] 전기기사 및 전기 산업 기사 실기 시험 하루 전 최종 점검 | https://blog.naver.com/ok9638/224449498359
+- [자격증 공부법 #1] 빡지 | 전기기사 자격증 시험 준비 방법 인강 합격 공부 후기 | https://blog.naver.com/pjhjms1228/224483000969
+- [자격증 공부법 #2] 곰가족 | 위험물기능장 자격증 취업 목표로 시험과목 인강 공부 방법 | https://blog.naver.com/hapdongz/224471568510
+- [자격증 공부법 #3] 건설플래너 | 50대 자격증 직장 다니며 딴 후기, 퇴근 후 하루 공부 루틴 | https://blog.naver.com/78dydxo/224477989420
+- [자격증 공부법 #4] 빡지 | 위생사 자격증 시험 합격률, 과목 암기 인강 합격팁 | https://blog.naver.com/pjhjms1228/224487938882
+- [자격증 공부법 #5] 그린스푼의 하루산책 | 직장인 AI 자격증 공부 루틴 만들기 | https://blog.naver.com/pooh2631/224412192126
+- [자격증 공부법 #6] 손평가이드 & 독학 영어 독점 요약소 | 2027년 4050·60대 중장년 자격증 시험 100% 합격 공부법 (기출문제 회독 전략·암기 노하우) 총정리 (9탄.... | https://blog.naver.com/arks9804/224484526825
+- [공부 자극 #1] 윤슬쌤과 호기심 교육 연구소 | 공부 명언 모음｜ 공부 자극 글귀와 힘이 되는 짧은 영어 명언 12가지 | https://blog.naver.com/juviki7/224433902391
+- [공부 자극 #2] 디너닝글리시 | 지칠 때 읽게 되는 공부자극 글귀, 오래 남는 중국어명언 추천 | https://blog.naver.com/dinnernin/224418590481
+- [미니멀 살림 #1]  | 최소한으로 살림 하기 | https://cafe.naver.com/simpleliving/426884
+- [미니멀 살림 #2]  | 내일부터 비우는 일주일 같이해요! 미니멀 라이프 7일 챌린지! | https://cafe.naver.com/2008bunsamo/2634766
+- [주방 살림 #1] 키티박사의 생활꿀팁 | 다이소 가면 꼭 사오세요! 1,000원 뽑아쓰는 키친타올부터 한 장에 50원 일회용 수세미까지, 3천원으.... | https://blog.naver.com/tubmh123/224494617683
+- [주방 살림 #2]  | 신혼생활용품 4 신혼 살림 설거지세제 추천, 살림 백서 주방 세제 1종 사용 후기 | https://cafe.naver.com/directwedding/9606150
+- [주방 살림 #3]  | 주방살림 오래쓰는 관리법 | https://cafe.naver.com/bubi2/32190
+- [쿠팡 파트너스 #1] 쑥별마미 | 쿠팡파트너스 승인 조건 15만원, 가입 방법부터 수익 정산까지 | https://blog.naver.com/starsukmom2/224482272815
+- [쿠팡 파트너스 #2] 호디알티 | 쿠팡파트너스 , 부업으로 진짜 돈이 될까? | https://blog.naver.com/hodrt/224472370380
+- [쿠팡 파트너스 #3]  | 쿠팡파트너스 시작하는 법 A to Z (가입부터 첫 수익 정산까지) | https://cafe.naver.com/woo3284381/59394
+- [쿠팡 파트너스 #4]  | 쿠팡파트너스 수익이 나는 사람들의 공통점 | https://cafe.naver.com/connectplanet/1170
+- [쿠팡 파트너스 #5]  | 쿠팡 파트너스 링크, 요즘이렇게 활용하더라고요. | https://cafe.naver.com/tradeseo/70789
+- [냉장고 정리 #1] 한국수력원자력 공식 블로그 | ENERGY ON.14 ː 냉장고 정리 했더니 벌어진 일 (전기요금 절약하는 냉장고 관리법) | https://blog.naver.com/i_love_khnp/224473234650
+- [냉장고 정리 #2] 명랑라임 | 야채칸 냉장고정리 페이퍼백으로 냉장고 수납 해결 | https://blog.naver.com/only_mira/224486433558
+- [싱크대 정리 #1]  | 싱크대 하부장 정리 어떻게하시나요 정리 함 추천 | https://cafe.naver.com/overseer/1801550
+- [싱크대 정리 #2]  | 냉장고랑 싱크대 정리 가 안되서 다이소가서 수납 정리 함?사서 정리 했어요 ㅎㅎㅎ | https://cafe.naver.com/overseer/1809561
+- [싱크대 정리 #3]  | 싱크대 아래 수납, 주말에 아이랑 같이 정리 한 이야기 | https://cafe.naver.com/sjmoms/2243327
+- [건조기 추천 #1]  | 음식물처리기 추천 분쇄 건조 형 고를 때 살펴본 기준 | https://cafe.naver.com/beautycool/491448
+- [건조기 추천 #2] 아이들 책 읽어주는 킴다의 소소한 일상 | 옷장형 빨래 건조기 vs 미니 건조기 , 건조기 대신 써도 될까? | https://blog.naver.com/kimda0504/224494122849
+- [건조기 추천 #3] 차이의 기준 | 건조기추천 20kg, 삼성 3등급 vs LG 1등급 가격·깊이 갈림길 | https://blog.naver.com/ckjin86/224495508134
+- [건조기 추천 #4] 해일의 리뷰생활 | 미니 건조기 추천 미닉스 PRO+ 3.5kg, 원룸 수건·아기옷, 필터 소형 건조기 ｜쿠폰가 319,000원·슈퍼적립.... | https://blog.naver.com/haeiiil/224492808204
+- [건조기 추천 #5] 엄마의 살림 추천템 | lg 미니 건조기 사기 전, 40~60대 주부가 확인할 3가지 | https://blog.naver.com/kim770505-/224494301913
+- [건조기 추천 #6] 윤해피짱7 | 미니 건조기 추천 비교 3개, 위닉스·미닉스·한일 용량·크기 차이 | https://blog.naver.com/yun070300/224491454376
+- [공기청정기 추천 #1] 기기의 기준, 기기준 | 공기청정기 계급도, 1㎡당 값이 4배 다른 4단 티어리스트 | https://blog.naver.com/runen/224492673254
+- [공기청정기 추천 #2] 인포가이드 | 공기청정기 구매 바이러스·초미세먼지까지 잡으려면? 실패 없는 선택 기준 5가지 | https://blog.naver.com/31335kjb/224495486718
+- [공기청정기 추천 #3] 밈밈의일상 | 공기청정기 추천 삼성 인피니트AI 100㎡ 리유저블 필터 스펙 총정리 | https://blog.naver.com/retjkpr/224495410164
+- [공기청정기 추천 #4] 퀸나나네 사는 이야기 | 삼성 인피니트 AI 리유저블 공기청정기 추천 , 필터 교체 없는 육아 필수 가전 | https://blog.naver.com/kya9630/224494598544
+- [공기청정기 추천 #5] 차이의 기준 | 공기청정기 추천 , 삼성 인피니트 vs LG 알파UP 필터비·평수 반전 | https://blog.naver.com/ckjin86/224496083421
+- [전기산업기사 #1]  | 전기산업기사 응시자격, 고졸·비전공자도 4개월이면 충분합니다 | https://cafe.naver.com/anjun/1094608
+- [전기산업기사 #2]  | 전기산업기사 학점은행제 비전공자 응시자격 준비 | https://cafe.naver.com/jina0001/19085
+- [전기산업기사 #3]  | 전기산업기사 응시자격, 고졸·비전공자의 41학점 준비 | https://cafe.naver.com/qldirdltkfkd/5306
+- [자격증 합격 후기 #1] monelle님의 블로그 | <피부미용 자격증 > 피부실기 합격 후기 /네 번째 도전!/꿀팁 | https://blog.naver.com/yunjjom/224493103621
+- [다이소 꿀템 #1] 다이소 공식 블로그 | 다이소 생활 꿀템 신상5가지! 이동식 폴딩 바구니&텀블러 건조대!캠핑 꿀템 , 고기 찍먹 기름장 세트.... | https://blog.naver.com/daisoblog/224489958586
+- [다이소 꿀템 #2] 다이소 공식 블로그 | 다이소 생활 꿀템 신상6가지! 알약 분쇄기로 간편하게! 탈부착 가능한  집게형 LED 스탠드까지! 은근.... | https://blog.naver.com/daisoblog/224475818027
+- [다이소 꿀템 #3] 다소니살림 | 다이소 '이거' 진짜 살걸! 무시했는데 의외로 인기 많아 일시품절이라 겨우 구한 천원 꿀템 | https://blog.naver.com/rami_1017_/224495518483
+- [다이소 꿀템 #4]  | 다이소 꿀템 추천! 피지모락셀라 세탁세제_신혼집 살림템 추천 | https://cafe.naver.com/directwedding/9544876
+- [다이소 꿀템 #5] 루나홈 | 다이소 "그동안 왜 불편하게 살았을까요...?" 살림이 편해지는 가성비 꿀템 3가지 | https://blog.naver.com/tbgusl12/224494496550
+- [다이소 꿀템 #6] 은블리 | 다이소 "재입고되자마자 박스째 털렸어요" 퀄리티 대비 가격 미쳤다는 꿀템 4 | https://blog.naver.com/eunvely_19/224493868126
+- [다이소 꿀템 #7] 은블리 | " 다이소 사장님 미쳤나 봐요" 말도 안 되는 가격에 풀린 꿀템 4가지 | https://blog.naver.com/eunvely_19/224490654390
+- [살림 템 추천 #1] 무럭무럭 소나무 | 식품만 사고 나오면 진짜 손해.. 살림 고수들은 이미 쟁인 코스트코 주방용품 추천 템 | https://blog.naver.com/ttzzl/224491629441
+- [살림 템 추천 #2] 똥그리DAY. | 이케아 살림 꿀 템 추천 ｜주방·수납·청소까지 삶의 질 상승템 | https://blog.naver.com/happyhahaheehe/224495002073
+- [살림 템 추천 #3] 키티박사의 생활꿀팁 | 다이소 가면 꼭 사오세요! 1,000원 뽑아쓰는 키친타올부터 한 장에 50원 일회용 수세미까지, 3천원으.... | https://blog.naver.com/tubmh123/224494617683
+- [살림 템 추천 #4] 툐툐네 | " 살림 잘하는 사람들은 뭘 사길래?" 이마트 트레이더스 추천 템 BEST5 | https://blog.naver.com/bdj0210/224493252068
+- [살림 템 추천 #5] 퐁알퐁알 리퐁이 일상 | # 다이소 살림 꿀템 7가지 추천 ! 주방부터 욕실까지 신혼 살림 필수템 ✨ | https://blog.naver.com/jo_reepong22/224490453126
+
+## 유튜브 상위(조회/제목/URL)
+- 2460000 | 그동안 왜 사 먹은걸까? 모두가 극찬한 초간단 샐러드 파스타 만들기 | https://www.youtube.com/shorts/XZvZV_bqX7c
+- 780000 | 절대 후회 없는 무조건 맛있는 정착템 모음집 | https://www.youtube.com/shorts/A9mrNUJotZI
+- 770000 | 추천템이 없어서 몇달만에 돌아온 9월 추천템 모음집 | https://www.youtube.com/shorts/NNA1xG_8_cA
+- 760000 | 립 하나 바꿨는데 분위기가 달라진다고? | https://www.youtube.com/shorts/--OdXdmsq74
+- 670000 | 코수술 했습니다. (6년차 유튜버의 코수술 브이로그) | https://www.youtube.com/shorts/37tvcKuIgJg
+- 550000 | 실패할까봐 고민중이던 공구템, 요상한 제품들 8월도 대신 사드립니다 | https://www.youtube.com/shorts/0e4YmfRhxPs
+- 470000 | 무조건 맛있는 조합의 9월 신상 품절되기전에 꼭 사세요 | https://www.youtube.com/shorts/YlyMQUn5480
+- 460000 | 10봉지 먹어보고 추천하는 23브릭스 냉동망고 추천템 | https://www.youtube.com/shorts/rQ-OZpuIjIs
+- 410000 | 입터짐 방지 식단 관리템 쿠팡 최저가 할인!! 지금 쟁이세요 | https://www.youtube.com/shorts/5yMbwU1iVe8
+- 390000 | 인스타 점령한 뚜레쥬르 신상 케이크 바이럴일까? 진짜 맛있을까? | https://www.youtube.com/shorts/u2oRP4qbGpA
+- 380000 | 컬리 고인물이 평가하는 10월 컬리신상 기대작 모음집 과연 돈주고 살만 할까? | https://www.youtube.com/shorts/Ed5V8ouc3Po
+- 360000 | 연예인 추천만두 처음으로 성공템 찾았습니다. 만두 꼭 이걸로 사세요 | https://www.youtube.com/shorts/5xqZpOeIDNc
+- 330000 | 증량부터 감량까지 한번에 가능한 9월 코스트코 신상 가치평가 | https://www.youtube.com/shorts/jtl5qjRbUEg
+- 330000 | 바이럴 검증부터 요상한? 조합의 제품들 대신 실패해 드립니다. 9월 대신 사드립니다. | https://www.youtube.com/shorts/H3-76xWNv9o
+- 280000 | 환절기 필수템으로 가득한 10월 트레이더스 신상 이번달은 안주사러 가세요 | https://www.youtube.com/shorts/Xnk0IhoDWRo
+- 270000 | 신상으로 홈파티 기능! 너무 맛있는 11월 코스트코 신상 이번달은 꼭 가세요!! | https://www.youtube.com/shorts/w8668dsAot4
+- 260000 | 고자극 음식으로 가득찬 11월 유행, 전문가가 정리해 드립니다. | https://www.youtube.com/shorts/ck308J3lFVA
+- 240000 | 6년차 유튜버의 대기업 할인 쟁취 정보 공유 | https://www.youtube.com/shorts/vgADMBuH87c
+- 230000 | 6년차 유튜버의 장기사용 필수템 쿠팡 와멤페 할인 정보 공유 (지금부터 딱 일주일) | https://www.youtube.com/shorts/diQy6ZbzELE
+- 230000 | 2026년 냉동 에어프라이어 후라이드 치킨 베스트 찾아드립니다. | https://www.youtube.com/shorts/QJt_vrY9yUo
+- 230000 | 신상으로 세계여행 가능한 코스트코8월 장보러 갈만 할까? | https://www.youtube.com/shorts/pRj5ohQj_yo
+- 220000 | 트레이더스 골드키위 롤케이크 코스트코 품절 대란템보다 맛있을까? | https://www.youtube.com/shorts/zChWtBPFvOI
+- 210000 | 10분만에 10끼 만들어버리는 신규 밀프랩 커리큘럼 공유 | https://www.youtube.com/shorts/thzDGqnzRLQ
+- 210000 | 자취생부터 온 가족 입맛 다 맞출 수 있는 10월 쿠팡 신상 | https://www.youtube.com/shorts/Y78Mmlyf91s
+- 210000 | 코스트코보다 늦지만 더 맛있게 출시하는 트레이더스 9월 신상 | https://www.youtube.com/shorts/k98KJndiZik
+- 200000 | 한방에 정리하는 9월 유행 모음집 편의점에서 거의 모든유행 체험가능 | https://www.youtube.com/shorts/wjPWoJWVxpU
+- 190000 | 간식부터 안주까지 하루종일 트레이더스 신상으로만 생활 가능한 11월 신상 모음집 평가 | https://www.youtube.com/shorts/ZHlh_fMAbbY
+- 190000 | 디저트신상이 쏟아지는 10월 코스트코 신상 카페갈 필요 없을까? | https://www.youtube.com/shorts/s_2CROzL-_M
+- 180000 | 폰 뒤에 붙였더니 컴퓨터가 됐습니다 | 갤럭시S26울트라 오리코 맥세이프 허브 | https://www.youtube.com/shorts/2Klxj_Noxug
+- 180000 | 과한 것들로 가득찬 11월 유행 모음집 유행 박사가 직접 알려드립니다. | https://www.youtube.com/shorts/2JQBQbzo8KM
+- 390130 | Apply for and use Coupang Partners. Make money from home with social media! Create a side  | https://www.youtube.com/watch?v=LBJthDjItFA
+- 272510 | "영상 안 만들어도 돼요" 이미지 이어붙이고 월3400만원 버는 역대급 부업 | https://www.youtube.com/watch?v=YIRu91mspoE
+- 224921 | 유튜브 구독자 없이 쿠팡파트너스 하는법 1탄 (feat. 인포크링크) | https://www.youtube.com/watch?v=FJKqGUaoZmY
+- 163982 | 유료강의 듣지 마세요☠️ 쇼핑쇼츠 만드는 법 다~ 알려드립니다! (AI로 쉽게 돈 벌 수 없음 주의) | 쇼핑쇼츠 도전 EP.2 | https://www.youtube.com/watch?v=BIINqKVyA90
+- 162561 | 117. 하루 딱 30분! 쇼핑 쇼츠 부업 - 자동화! 실제 쿠팡 파트너스 수익화 성공! 아직은 작만! 저는 계속 해야겠다 싶어요! | https://www.youtube.com/watch?v=XQG9JQxaQgk
+- 141857 | 품절 대란 후 드디어 전제품 재입고 되었습니다 | 쿠팡에서 너무 잘 나가는 살림 꿀템 23가지 몰아보기 | 쿠팡 추천템 | 쿠팡 살림템 | https://www.youtube.com/watch?v=NQAs3Dq0veA
+- 138407 | How to become a Coupang Partner - Complete guide from registration, final approval, to pro | https://www.youtube.com/watch?v=eDBccLzD8GQ
+- 122597 | 쇼츠 영상 1개로 6군데 올려 50대 주부도 월 천 버는 부업 공개 ㄷㄷ | https://www.youtube.com/watch?v=0kxCoxGc4OU
+- 121963 | "26년 쇼츠 여기로 다 몰립니다" 수수료 70% 쇼츠 하나로 하루1700버는 남자 | https://www.youtube.com/watch?v=mmbdnCbVdd0
+- 120383 | 유튜브 채널 정지 문제없이, 돈버는 쇼핑쇼츠 만드는법 | https://www.youtube.com/watch?v=kT7vk-O9WrM
+- 117490 | [1시간 몰아보기] 300만원 유료강의? 이 영상 하나로 끝! 10일만에 17만원 번 실제 수익인증 쇼핑쇼츠 완벽 공략법 (feat. 0원 시작) | https://www.youtube.com/watch?v=lx-iY6zl5jM
+- 112014 | 쿠팡파트너스 이렇게 하세요 | 쿠팡파트너스 하는 방법, 지금 바로 시작하세요 | https://www.youtube.com/watch?v=gPHWJU01Y9I
+- 89069 | 와.. 이걸 다 알려준다고?.. 쇼핑쇼츠 만드는 법｜쿠팡 파트너스 가입부터 AI 영상 생성까지 #플로우 #ai영상 #쇼핑쇼츠 #쿠팡 | https://www.youtube.com/watch?v=E1E3H9bei6k
+- 87188 | "PD도 깜짝 놀랐습니다..ㄷㄷ" 한국에서 일본인 대상으로 비밀쇼츠 만들어 월 4천 버는 30대 | https://www.youtube.com/watch?v=-enRpvAvNxs
+- 83090 | How to Use Coupang Partners | From Getting Started to Earning Profits (1-Hour Complete Gui | https://www.youtube.com/watch?v=ehlFu3WNTCM

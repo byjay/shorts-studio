@@ -1,0 +1,333 @@
+{
+ "counts": {
+  "naver_blog": 84,
+  "threads": 27,
+  "instagram_reel": 42,
+  "youtube": 45,
+  "total": 198
+ },
+ "threads": {
+  "질문·도움 요청": {
+   "n": 4,
+   "median_likes": 74.0,
+   "median_replies": 79.5,
+   "median_reply_ratio": 1.08,
+   "examples": [
+    {
+     "a": "sudal.afterwork",
+     "url": "https://www.threads.com/@sudal.afterwork/post/DgPt36FEkPf",
+     "likes": 52,
+     "replies": 69
+    },
+    {
+     "a": "k_._.h__",
+     "url": "https://www.threads.com/@k_._.h__/post/Df96KLik30e",
+     "likes": 81,
+     "replies": 90
+    },
+    {
+     "a": "hi_bye_0804",
+     "url": "https://www.threads.com/@hi_bye_0804/post/DVLY-nSgYZ_",
+     "likes": 67,
+     "replies": 70
+    }
+   ]
+  },
+  "공감·동조 유도": {
+   "n": 4,
+   "median_likes": 10.0,
+   "median_replies": 8.0,
+   "median_reply_ratio": 0.78,
+   "examples": [
+    {
+     "a": "suglwoom",
+     "url": "https://www.threads.com/@suglwoom/post/DgT8Wz5H9lF",
+     "likes": 40,
+     "replies": 60
+    },
+    {
+     "a": "migg_home",
+     "url": "https://www.threads.com/@migg_home/post/DgU2ZbvkhIj",
+     "likes": 16,
+     "replies": 13
+    },
+    {
+     "a": "haru_jachi",
+     "url": "https://www.threads.com/@haru_jachi/post/DgWQ-I9I1AZ",
+     "likes": 3,
+     "replies": 1
+    }
+   ]
+  },
+  "목록·숫자": {
+   "n": 4,
+   "median_likes": 318.0,
+   "median_replies": 60.0,
+   "median_reply_ratio": 0.19,
+   "examples": [
+    {
+     "a": "mingziroom",
+     "url": "https://www.threads.com/@mingziroom/post/DRKIWLFkQzf",
+     "likes": 1200,
+     "replies": 108
+    },
+    {
+     "a": "money_charted",
+     "url": "https://www.threads.com/@money_charted/post/DVXF8Jnkue0",
+     "likes": 178,
+     "replies": 40
+    },
+    {
+     "a": "salim_station",
+     "url": "https://www.threads.com/@salim_station/post/DXl8uxbE4Lq",
+     "likes": 458,
+     "replies": 80
+    }
+   ]
+  },
+  "기타": {
+   "n": 6,
+   "median_likes": 131.5,
+   "median_replies": 21,
+   "median_reply_ratio": 0.22,
+   "examples": [
+    {
+     "a": "mingziroom",
+     "url": "https://www.threads.com/@mingziroom/post/DbQUZ3eEbjX",
+     "likes": 2400,
+     "replies": 62
+    },
+    {
+     "a": "tan_home35",
+     "url": "https://www.threads.com/@tan_home35/post/DdPhGtgjS3t",
+     "likes": 126,
+     "replies": 2
+    },
+    {
+     "a": "js__.c",
+     "url": "https://www.threads.com/@js__.c/post/Dac1hkpE2Lk",
+     "likes": 137,
+     "replies": 105
+    }
+   ]
+  },
+  "경험 단정·정보": {
+   "n": 4,
+   "median_likes": 2.5,
+   "median_replies": 3.0,
+   "median_reply_ratio": 1.0,
+   "examples": [
+    {
+     "a": "zzzia_log",
+     "url": "https://www.threads.com/@zzzia_log/post/DgXeJEPDy76",
+     "likes": 2,
+     "replies": 3
+    },
+    {
+     "a": "cocodoriu",
+     "url": "https://www.threads.com/@cocodoriu/post/DgXZsBMGnEE",
+     "likes": 3,
+     "replies": 3
+    },
+    {
+     "a": "dankong.life",
+     "url": "https://www.threads.com/@dankong.life/post/DgXTiaHgd4N",
+     "likes": 2,
+     "replies": 2
+    }
+   ]
+  },
+  "합격·인증 자랑": {
+   "n": 5,
+   "median_likes": 295.5,
+   "median_replies": 62,
+   "median_reply_ratio": 0.3,
+   "examples": [
+    {
+     "a": "hgh891003",
+     "url": "https://www.threads.com/@hgh891003/post/DXdnCF1E85n",
+     "likes": 381,
+     "replies": 164
+    },
+    {
+     "a": "worker_n_writer",
+     "url": "https://www.threads.com/@worker_n_writer/post/DbHImltkyDK",
+     "likes": 2000,
+     "replies": 50
+    },
+    {
+     "a": "ham_bini_",
+     "url": "https://www.threads.com/@ham_bini_/post/DfXMYMYH5Dk",
+     "likes": 40,
+     "replies": null
+    }
+   ]
+  }
+ },
+ "naver": {
+  "숫자(N가지·N개·가격)": {
+   "top": 23,
+   "top_n": 67,
+   "rest": 10,
+   "rest_n": 17,
+   "top_rate": 0.34,
+   "rest_rate": 0.59
+  },
+  "괄호·대괄호": {
+   "top": 8,
+   "top_n": 67,
+   "rest": 7,
+   "rest_n": 17,
+   "top_rate": 0.12,
+   "rest_rate": 0.41
+  },
+  "연도(2025/2026)": {
+   "top": 0,
+   "top_n": 67,
+   "rest": 1,
+   "rest_n": 17,
+   "top_rate": 0.0,
+   "rest_rate": 0.06
+  },
+  "손실회피(후회·안 사면·모르고)": {
+   "top": 4,
+   "top_n": 67,
+   "rest": 0,
+   "rest_n": 17,
+   "top_rate": 0.06,
+   "rest_rate": 0.0
+  },
+  "추천·정리·모음": {
+   "top": 32,
+   "top_n": 67,
+   "rest": 9,
+   "rest_n": 17,
+   "top_rate": 0.48,
+   "rest_rate": 0.53
+  },
+  "브랜드(다이소·쿠팡)": {
+   "top": 21,
+   "top_n": 67,
+   "rest": 10,
+   "rest_n": 17,
+   "top_rate": 0.31,
+   "rest_rate": 0.59
+  },
+  "비교·차이": {
+   "top": 5,
+   "top_n": 67,
+   "rest": 2,
+   "rest_n": 17,
+   "top_rate": 0.07,
+   "rest_rate": 0.12
+  },
+  "질문형": {
+   "top": 3,
+   "top_n": 67,
+   "rest": 0,
+   "rest_n": 17,
+   "top_rate": 0.04,
+   "rest_rate": 0.0
+  },
+  "체험·후기(내돈내산)": {
+   "top": 7,
+   "top_n": 67,
+   "rest": 2,
+   "rest_n": 17,
+   "top_rate": 0.1,
+   "rest_rate": 0.12
+  },
+  "_title_len": {
+   "top_median": 37,
+   "rest_median": 41
+  }
+ },
+ "insta": {
+  "저장 유도": {
+   "n": 2,
+   "rate": 0.05,
+   "examples": [
+    "의외로 모르는 쿠팡 생활꿀템 4가지 이거 저장해두고 꼭 사용 ...",
+    "자취 중이면 일단 저장 살림은 아이템빨 이라더니.. 진짜임"
+   ]
+  },
+  "댓글 유도": {
+   "n": 6,
+   "rate": 0.14,
+   "examples": [
+    "쿠팡 꿀템 BEST5 아무댓글 남겨주시면 싹다~! 정리해서 한번에 ...",
+    "쿠팡 꿀템 BEST5 편하게 아무말 남겨주세요 싹다"
+   ]
+  },
+  "숫자 목록(BEST N·N가지)": {
+   "n": 20,
+   "rate": 0.48,
+   "examples": [
+    "쿠팡 꿀템 BEST5 아무댓글 남겨주시면 싹다~! 정리해서 한번에 ...",
+    "쿠팡 꿀템 BEST5 편하게 아무말 남겨주세요 싹다"
+   ]
+  },
+  "1인칭 실사용": {
+   "n": 6,
+   "rate": 0.14,
+   "examples": [
+    "이사 가기 전에 내가 기억하려고 남겨둔 자취방 소개하기,,,",
+    "자취방 침실을 소개합니다 저는 구축 빌라에서 자취를 ..."
+   ]
+  },
+  "조건 제시(자취생·신혼)": {
+   "n": 17,
+   "rate": 0.4,
+   "examples": [
+    "자취 10년 차도 감탄한 삶의 질 상승템 3가지..!! 영상 속 제품 ...",
+    "와이프가 칭찬해준 자취 요리템 3가지 별거 아닌 것 같아도, 집 ..."
+   ]
+  },
+  "손실회피·경고": {
+   "n": 5,
+   "rate": 0.12,
+   "examples": [
+    "의외로 모르는 쿠팡 생활꿀템 4가지 이거 저장해두고 꼭 사용 ...",
+    "자취 오래 했어도 은근 모르는 실생활 팁.zip 오늘은 별거 아닌 ..."
+   ]
+  },
+  "_duration": {
+   "n": 42,
+   "median_s": 36.0,
+   "min_s": 18,
+   "max_s": 92
+  }
+ },
+ "youtube": {
+  "숫자(N가지)": {
+   "n": 2,
+   "median_views": 132227,
+   "multiple": 0.57
+  },
+  "손실회피": {
+   "n": 1,
+   "median_views": 780000,
+   "multiple": 3.39
+  },
+  "비교·검증": {
+   "n": 1,
+   "median_views": 330000,
+   "multiple": 1.43
+  },
+  "질문형": {
+   "n": 10,
+   "median_views": 280000,
+   "multiple": 1.22
+  },
+  "모음·정리": {
+   "n": 9,
+   "median_views": 200000,
+   "multiple": 0.87
+  },
+  "_all": {
+   "n": 45,
+   "median_views": 230000,
+   "max_views": 2460000
+  }
+ }
+}

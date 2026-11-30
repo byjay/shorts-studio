@@ -1,0 +1,70 @@
+{
+ "T1": {
+  "votes": {
+   "FALSE": 2,
+   "INSUFFICIENT": 3
+  },
+  "unanimous": false
+ },
+ "T2": {
+  "votes": {
+   "TRUE": 1,
+   "INSUFFICIENT": 3,
+   "FALSE": 1
+  },
+  "unanimous": false
+ },
+ "T3": {
+  "votes": {
+   "FALSE": 4,
+   "TRUE": 1
+  },
+  "unanimous": false
+ },
+ "T4": {
+  "votes": {
+   "TRUE": 3,
+   "INSUFFICIENT": 2
+  },
+  "unanimous": false
+ },
+ "T5": {
+  "votes": {
+   "TRUE": 5
+  },
+  "unanimous": true
+ },
+ "T6": {
+  "votes": {
+   "TRUE": 4,
+   "INSUFFICIENT": 1
+  },
+  "unanimous": false
+ },
+ "T7": {
+  "votes": {
+   "FALSE": 3,
+   "TRUE": 2
+  },
+  "unanimous": false
+ },
+ "T8": {
+  "votes": {
+   "TRUE": 4,
+   "FALSE": 1
+  },
+  "unanimous": false
+ },
+ "T9": {
+  "votes": {
+   "FALSE": 5
+  },
+  "unanimous": true
+ },
+ "T10": {
+  "votes": {
+   "INSUFFICIENT": 5
+  },
+  "unanimous": true
+ }
+}
