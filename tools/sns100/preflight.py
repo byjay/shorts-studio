@@ -16,8 +16,8 @@ import json
 import sys
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2] / "repos" / "shorts-studio"
-if not (REPO / "studio").exists():
+REPO = Path(__file__).resolve().parents[2]      # tools/sns100/preflight.py → 저장소 루트
+if not (REPO / "studio").exists():              # 다른 위치에서 복사돼 돌 때의 안전망
     REPO = Path("/workspace/repos/shorts-studio")
 sys.path.insert(0, str(REPO))
 

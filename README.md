@@ -327,4 +327,82 @@ python3 -c "from studio import script_rules as r; print(r.render_beat_sheet('미
 
 ---
 
+---
+
+## 12. 전체 자동화 파이프라인 (2026-12-01)
+
+상품 DB → 대본·메타 → **go.codeb.app 단축링크** → 발행 큐 → J-Hub 동기화 → **제미나이 풀 교차검수**를
+한 번에 돌리는 오케스트레이터입니다. 사람 손 없이 가는 단계는 `자동`, 키·세션·PIN이 필요한 단계는
+`반자동`, 지금은 못 하는 단계는 `대기`로 **정직하게** 기록합니다(성공 문구로 덮지 않습니다).
+
+```bash
+python3 tools/autopilot_pipeline.py --dry                 # 외부 전송 0 · 계획만
+python3 tools/autopilot_pipeline.py --limit 3             # 생성 + 로컬 규칙 + J-Hub 동기화
+python3 tools/autopilot_pipeline.py --limit 2 --pause-for-web   # 웹 좌석 검수 대기
+python3 tools/autopilot_pipeline.py --finalize <run_id>   # 웹 투표 파일을 받아 마무리
+python3 tools/autopilot_pipeline.py --push                # gisablog 커밋·푸시까지
+```
+
+| 단계 | 하는 일 | 기본 상태 |
+|---|---|---|
+| ① products | `work/product_db_1000/products_1000.json` 검증(크롤러 키 있으면 갱신) | 반자동 |
+| ② content | `script_rules` v4 + `sns_viral_rules` v1 + 비트 시간 검사(`check_beat_timing`) | 자동 |
+| ③ links | 슬러그 배정 → `https://go.codeb.app/<slug>` · D1 `links` SQL/JSON 생성(PIN 있으면 API 등록) | 반자동 |
+| ④ publish | `publish_all` 매니페스트·채널 준비 상태(렌더물 없으면 발행 대신 큐만) | 대기 |
+| ⑤ sync | `gisablog/tools/pipeline_sync.py` → `pipeline_status.json`·`workstreams.json`·`sns_rules.json`·`published_posts.json` | 자동 |
+| ⑥ review | 계정 풀 교차검수(웹 우선 → API 백업 → Claude Ultra 최종) · **정족수 2표 미만이면 보류** | 자동/반자동 |
+
+상태 산출물: `docs/autopilot_status.json`(추적) · `state/autopilot/last_run.json`(로컬) ·
+`state/autopilot/links_*.sql` · `state/autopilot/manifest_*.json`. J-Hub 작업 탭의
+「전체 자동화 파이프라인」 카드가 이 파일을 그대로 읽습니다.
+
+### 12-1. 제미나이 풀 로테이션 (`studio/pool.py`)
+
+존 님 지시(2026-11-30 #8518·#8558)대로 **웹 세션이 1차, API 키가 백업**입니다.
+
+- 계정 8슬롯(`kori-dss`·`kori-dss2~7`·`kori-cstar`). `work/gemini_keys.json` 에 계정이 늘면
+  **코드 수정 없이 자동 편입**됩니다.
+- 배정은 `(슬롯, 모델)` 결정적 라운드로빈 + 병렬(ThreadPool). 같은 쌍을 반복하지 않습니다.
+- 상태는 증거로만: 웹 `ready` / `api_only` / `logged_out` / `stale`(확인 60분 경과).
+  2026-12-01 실측 — `designssir`(u/8)·`cstarfirst`(u/7) 웹 로그인 살아 있음, `designssir6·7`(u/5·u/6)
+  **로그아웃**, API 키 5개(`designssir2~5`·`cstarfirst`) 동작.
+- 모델: `gemini-flash-lite-latest` 만 무료 키에서 안정 응답(2.5-flash 계열은 404 "new users",
+  flash-latest·pro-latest 는 429). 그래도 배정은 여러 모델을 돌고, 404 면 살아 있는 모델로 1회 재시도한 뒤
+  **어느 모델이 실제로 답했는지** 기록합니다.
+
+```bash
+python3 -m studio.pool status      # 풀 상태(마스킹된 이메일만)
+python3 -m studio.pool probe       # 브라우저로 웹 세션 확인 → state/autopilot/web_state.json
+python3 -m studio.pool ask --prompt-file p.txt --votes 5   # 병렬 교차 검증
+```
+
+- 이 작업 좌석의 브라우저는 **로그인이 저장되지 않는 읽기 전용**입니다(ROTATION_SPEC §1.4).
+  그래서 `studio/web_gemini.py`(Playwright)는 세션이 있는 곳에서만 동작하고, 좌석에서 확인한
+  실측은 `state/autopilot/web_state.json` 으로 넘겨 파이프라인이 읽습니다.
+  이 좌석의 에이전트 브라우저로 검수한 결과는 `state/autopilot/web_votes_<run>.json` 에 남기고
+  `--finalize <run>` 으로 합칩니다.
+
+### 12-2. 김뽕(@gimppong7) 측 전환 엔진 연동 (`studio/switcher.py`)
+
+`PROTOCOL v1.0` 계약(`/v1/jobs` · `/v1/status` · `/v1/accounts`, 상태 `OK`·`RATE_LIMITED`·
+`AUTH_REQUIRED`…)을 그대로 옮겼습니다.
+
+```bash
+export SWITCHER_URL=http://127.0.0.1:8787 SWITCHER_TOKEN=...
+# 또는 state/engine.json 에 {"url": "...", "token": "..."} (state/ 는 gitignore)
+python3 -c "from studio import switcher; print(switcher.status_summary())"
+```
+
+- `AUTH_REQUIRED` 는 **절대 재시도하지 않습니다**(계정 잠금 방지). `human_action` 은 J-Hub
+  알림 형식으로 그대로 넘깁니다.
+- 엔진이 설정돼 있으면 파이프라인 검수의 **1차 경로**가 엔진이 되고, 없으면 웹 좌석 → API 순으로 내려갑니다.
+- URL·토큰이 오면 `SWITCHER_URL`/`SWITCHER_TOKEN`(또는 `state/engine.json`)만 넣으면 즉시 메인 엔진으로
+  호출·관제합니다. 계정 값·이메일은 응답에 담지 않습니다.
+
+### 12-3. 도메인 정리 (2026-12-01)
+
+- 단축 링크는 **`https://go.codeb.app/`** 하나입니다(`publish/job.py` `SHOP_LINK_ORIGIN`).
+- `blogreet.com` / `go.blogreet.com` 은 폐기 — 새 링크를 만들지 않습니다. 이미 발행된 옛 링크가
+  깨지지 않도록 gisablog Worker 가 **레거시 호스트로만** 계속 302 시킵니다(화면·응답에 노출 없음).
+
 라이선스: 저장소 코드는 사내 사용 목적. 서체는 Pretendard(SIL Open Font License 1.1), 오디오 베드는 자체 합성(외부 샘플 0개)입니다.

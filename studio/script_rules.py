@@ -131,6 +131,34 @@ def check_review(text: str) -> list[str]:
     return out
 
 
+def check_beat_timing(scenes: list[dict]) -> list[str]:
+    """비트 구간이 BEATS 의 초 창과 맞는지 — 시간 자체를 본다(존재만 보지 않는다).
+
+    실측 룰 v4: 단점은 15~24초, CTA 는 24초 이후, 훅은 0~4초. 앞 비트가 길어지면
+    뒤 비트가 창을 벗어나므로, 누적 초로 검사한다. 반환은 위반 사유 목록.
+    """
+    problems: list[str] = []
+    t = 0.0
+    windows = {b["id"]: (b["start"], b["end"]) for b in BEATS}
+    for scene in scenes:
+        sid = str(scene.get("id", ""))
+        try:
+            dur = float(scene.get("seconds", scene.get("dur", 0)) or 0)
+        except (TypeError, ValueError):
+            dur = 0.0
+        start, end = t, t + dur
+        if sid in windows:
+            lo, hi = windows[sid]
+            if end <= lo or start >= hi:
+                problems.append(f"{sid} 비트가 {start:.1f}~{end:.1f}초 — 기준 창 {lo:.0f}~{hi:.0f}초 밖")
+            elif sid == "review" and start < lo:
+                problems.append(f"단점(review)이 {start:.1f}초에 시작 — 15초 이후여야 한다")
+            elif sid == "cta" and start < lo:
+                problems.append(f"CTA가 {start:.1f}초에 시작 — 24초 이후여야 한다")
+        t = end
+    return problems
+
+
 def validate_script(scenes: list[dict], product_name: str = "",
                     disclosure_required: bool = True) -> dict:
     """장면 리스트를 룰에 대조한다.

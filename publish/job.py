@@ -13,9 +13,9 @@ import json
 import os
 from dataclasses import dataclass, field
 
-# 쇼핑·제휴 링크는 전용 초단축 도메인(blogreet)으로만 내보낸다 — 기사클럽 도메인(gisablog)과 분리.
-# 예) https://go.blogreet.com/v3-hira-airfryer  ·  https://go.blogreet.com/3
-SHOP_LINK_ORIGIN = (os.environ.get("SHOP_LINK_ORIGIN") or "https://go.blogreet.com").rstrip("/")
+# 쇼핑·제휴 단축 링크는 codeb.app 단일 도메인으로만 내보낸다(2026-12-01 blogreet 폐기).
+# 예) https://go.codeb.app/v3-hira-airfryer  ·  https://go.codeb.app/3
+SHOP_LINK_ORIGIN = (os.environ.get("SHOP_LINK_ORIGIN") or "https://go.codeb.app").rstrip("/")
 DEFAULT_LINK_BASE = f"{SHOP_LINK_ORIGIN}/"
 
 CHANNEL_ALIASES = {

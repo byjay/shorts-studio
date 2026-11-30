@@ -1,0 +1,129 @@
+"""최종 고급 검증 계층 — Claude Ultra API (선택). 키는 절대 출력·커밋하지 않는다.
+
+키 위치(우선순위)
+1) 환경변수 `ANTHROPIC_API_KEY`
+2) `work/.secrets/anthropic-ultra.env` (로컬 전용, 두 저장소 `.gitignore` 가 `.env`·`*.env`·`.secrets/` 를 막는다)
+
+이 모듈은 조용하다: 키 값을 로그·JSON·예외 메시지에 담지 않고, `explain()` 은 '설정됨/모델명'만 말한다.
+용도는 **최종 고급 검증**(제미나이 풀 교차검수 뒤 게이트) 하나이며, 없으면 파이프라인은 그 단계를
+`skipped` 로 남기고 진행한다(웹 제미나이 풀이 기본 축이라는 원칙은 그대로).
+"""
+from __future__ import annotations
+
+import json
+import os
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+WORKSPACE = REPO.parents[1]
+SECRET_ENV = WORKSPACE / "work" / ".secrets" / "anthropic-ultra.env"
+ENDPOINT = "https://api.anthropic.com/v1/messages"
+DEFAULT_MODEL = os.environ.get("ANTHROPIC_MODEL", "").strip() or "claude-sonnet-4-5"
+API_VERSION = "2023-06-01"
+
+
+def _read_env_file(path: Path) -> dict[str, str]:
+    out: dict[str, str] = {}
+    try:
+        for line in path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, _, value = line.partition("=")
+            out[key.strip()] = value.strip().strip("'\"")
+    except Exception:
+        return {}
+    return out
+
+
+def api_key() -> str:
+    env = os.environ.get("ANTHROPIC_API_KEY", "").strip()
+    if env:
+        return env
+    return _read_env_file(SECRET_ENV).get("ANTHROPIC_API_KEY", "").strip()
+
+
+def configured() -> bool:
+    return bool(api_key())
+
+
+def explain() -> dict:
+    """공개 가능한 요약 — 키 원문·앞뒤 조각은 담지 않는다."""
+    return dict(
+        schema="ultra_tier@1",
+        configured=configured(),
+        model=DEFAULT_MODEL if configured() else "",
+        source=("env" if os.environ.get("ANTHROPIC_API_KEY", "").strip()
+                else ("work/.secrets/anthropic-ultra.env" if configured() else "")),
+        role="최종 고급 검증(제미나이 풀 교차검수 뒤 게이트) — 없으면 생략",
+    )
+
+
+def redact(text: str) -> str:
+    """오류 메시지에 키가 섞여 나오는 사고를 막는다."""
+    key = api_key()
+    if key and key in text:
+        text = text.replace(key, "***")
+    return text[:400]
+
+
+def review(prompt: str, *, max_tokens: int = 2048, timeout: int = 180,
+           model: str = "") -> dict:
+    key = api_key()
+    if not key:
+        return dict(ok=False, code="NO_SECRET", error="ANTHROPIC_API_KEY 없음")
+    body = {
+        "model": model or DEFAULT_MODEL,
+        "max_tokens": max_tokens,
+        "temperature": 0.0,
+        "messages": [{"role": "user", "content": prompt}],
+    }
+    req = urllib.request.Request(
+        ENDPOINT, data=json.dumps(body).encode("utf-8"), method="POST",
+        headers={"content-type": "application/json", "x-api-key": key,
+                 "anthropic-version": API_VERSION})
+    t0 = time.time()
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as res:  # noqa: S310
+            payload = json.loads(res.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        return dict(ok=False, code=f"HTTP_{exc.code}", error=f"HTTP {exc.code}",
+                    detail=redact((exc.read() or b"").decode("utf-8", "replace")),
+                    ms=int((time.time() - t0) * 1000))
+    except Exception as exc:  # noqa: BLE001
+        return dict(ok=False, code="ERROR", error=redact(str(exc)),
+                    ms=int((time.time() - t0) * 1000))
+    try:
+        parts = payload.get("content") or []
+        text = "".join(p.get("text", "") for p in parts if isinstance(p, dict))
+    except Exception as exc:  # noqa: BLE001
+        return dict(ok=False, code="INVALID_RESPONSE", error=redact(str(exc)))
+    return dict(ok=True, text=text, model=payload.get("model", body["model"]),
+                usage=payload.get("usage", {}), ms=int((time.time() - t0) * 1000))
+
+
+def main(argv: list[str] | None = None) -> int:
+    import argparse
+    import sys
+
+    ap = argparse.ArgumentParser(prog="studio.ultra", description="Claude Ultra 최종 검증(선택)")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("status")
+    p = sub.add_parser("review")
+    p.add_argument("--prompt-file", required=True)
+    args = ap.parse_args(argv)
+    if args.cmd == "status":
+        print(json.dumps(explain(), ensure_ascii=False, indent=1))
+        return 0 if configured() else 1
+    prompt = Path(args.prompt_file).read_text(encoding="utf-8")
+    result = review(prompt)
+    result.pop("detail", None)
+    print(json.dumps(result, ensure_ascii=False, indent=1))
+    return 0 if result.get("ok") else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

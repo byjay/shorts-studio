@@ -32,7 +32,7 @@ def _is_affiliate_link(link: str, slug: str) -> bool:
         return True
     return any(host in link for host in ("link.coupang.com", "s.click.aliexpress.com",
                                          "partners.agoda.com", "trip.com", "oliveyoung",
-                                         "go.blogreet.com", "blogreet.com"))
+                                         "go.codeb.app", "codeb.app"))
 
 
 def hoist_disclosure(job) -> list[str]:

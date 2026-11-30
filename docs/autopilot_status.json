@@ -1,0 +1,689 @@
+{
+ "schema": "autopilot_status@1",
+ "run_id": "20261201-002030",
+ "generated_at": "2026-12-01T00:22:06+09:00",
+ "elapsed_s": 0.0,
+ "origin": "https://go.codeb.app",
+ "dry": false,
+ "stages": [
+  {
+   "stage": "products",
+   "mode": "semi",
+   "label": "반자동",
+   "ok": true,
+   "detail": "1059건 · 수집 2026-11-30T20:30:00+09:00 · 재사용 · version 2026-11-30.1",
+   "path": "/workspace/work/product_db_1000/products_1000.json",
+   "count": 1059
+  },
+  {
+   "stage": "content",
+   "mode": "auto",
+   "label": "자동",
+   "ok": true,
+   "detail": "2건 생성 · 규칙 통과 2 (script_rules v4 · sns_viral_rules v1)",
+   "items": 2,
+   "rejected": 0
+  },
+  {
+   "stage": "links",
+   "mode": "semi",
+   "label": "반자동",
+   "ok": true,
+   "detail": "2건 슬러그 배정 → https://go.codeb.app/<slug> · SQL links_20261201-002030.sql · D1 반영은 PIN 필요(DASH_URL·DASH_PIN)",
+   "rows": 2,
+   "sql": "/workspace/repos/shorts-studio/state/autopilot/links_20261201-002030.sql",
+   "json": "/workspace/repos/shorts-studio/state/autopilot/links_20261201-002030.json",
+   "pushed": null
+  },
+  {
+   "stage": "publish",
+   "mode": "blocked",
+   "label": "대기",
+   "ok": true,
+   "detail": "발행 가능 채널 0개(OAuth 토큰·네이버 세션 없음) — 큐와 매니페스트만 생성 (manifest_20261201-002030.json)",
+   "channels": [
+    {
+     "channel": "youtube",
+     "state": "NEEDS_CONFIG",
+     "label": "YouTube 쇼츠",
+     "why": "Google OAuth가 없다(client_id, client_secret, refresh_token). `python publish_all.py auth google` → 1회 승인 후 state/tokens/google.json 생성. verified 여부와 무관하게 업로드는 되지만, 동의화면이 '테스트'면 refresh token이 7일 만료된다. 할당량은 기본 100편/일."
+    },
+    {
+     "channel": "threads",
+     "state": "NEEDS_CONFIG",
+     "label": "Threads",
+     "why": "Threads API 설정 없음(THREADS_USER_ID / THREADS_ACCESS_TOKEN). Meta 개발자 콘솔에서 Threads 유스케이스 앱 생성 → threads_basic·threads_content_publish 승인 → long-lived 토큰(60일) 발급."
+    },
+    {
+     "channel": "instagram",
+     "state": "NEEDS_CONFIG",
+     "label": "Instagram 릴스",
+     "why": "Instagram Graph API 설정 없음(IG_USER_ID / IG_ACCESS_TOKEN). 인스타 계정을 프로페셔널로 전환 → Facebook 페이지 연결 → Meta 앱에 instagram_basic·instagram_content_publish 권한(앱 검수) 필요."
+    },
+    {
+     "channel": "naver_clip",
+     "state": "NEEDS_SESSION",
+     "label": "네이버 클립",
+     "why": "NAVER_SESSION(저장 세션 JSON)이 없다. 로그인 상태를 export 한 파일 경로를 준다. `python publish_all.py session check --session <파일>` 로 유효성부터 확인."
+    },
+    {
+     "channel": "naver_blog",
+     "state": "NEEDS_SESSION",
+     "label": "네이버 블로그",
+     "why": "NAVER_SESSION(저장 세션 JSON)이 없다. 로그인 상태를 export 한 파일 경로를 준다. `python publish_all.py session check --session <파일>` 로 유효성부터 확인."
+    }
+   ],
+   "manifest": "/workspace/repos/shorts-studio/state/autopilot/manifest_20261201-002030.json",
+   "rendered": 0
+  },
+  {
+   "stage": "sync",
+   "mode": "auto",
+   "label": "자동",
+   "ok": true,
+   "detail": "J-Hub 데이터 갱신: blog/dash/data/pipeline_status.json, blog/dash/data/workstreams.json, blog/dash/data/sns_rules.json",
+   "detail_json": {
+    "ok": true,
+    "written": [
+     "blog/dash/data/pipeline_status.json",
+     "blog/dash/data/workstreams.json",
+     "blog/dash/data/sns_rules.json"
+    ],
+    "dry": false,
+    "stages": [
+     {
+      "id": "products",
+      "mode": "semi",
+      "ok": true
+     },
+     {
+      "id": "content",
+      "mode": "auto",
+      "ok": true
+     },
+     {
+      "id": "links",
+      "mode": "semi",
+      "ok": true
+     },
+     {
+      "id": "publish",
+      "mode": "blocked",
+      "ok": true
+     },
+     {
+      "id": "review",
+      "mode": "auto",
+      "ok": true
+     }
+    ],
+    "sns_rules": "10/18 강제",
+    "published_added": 0,
+    "totals": {
+     "items": 2,
+     "links": 2,
+     "ready": 2,
+     "hold": 0,
+     "auto": 2,
+     "semi": 2,
+     "blocked": 1
+    }
+   }
+  },
+  {
+   "stage": "review",
+   "mode": "auto",
+   "label": "자동",
+   "ok": true,
+   "detail": "경로 web · 응답 2건 · 주장 5개 판정",
+   "review": {
+    "engine": {
+     "configured": false
+    },
+    "path": "web",
+    "votes": [
+     {
+      "slot_id": "kori-dss",
+      "model": "gemini web (designssir · Pro · u/8)",
+      "data": {
+       "verdicts": [
+        {
+         "id": "G1",
+         "verdict": "TRUE",
+         "why": "원고 A와 B 모두 가격, 쿠팡 랭킹 순위, 수집일이 '근거' 줄과 정확히 일치하며 근거 줄에 없는 숫자를 만들지 않았습니다."
+        },
+        {
+         "id": "G2",
+         "verdict": "TRUE",
+         "why": "원고 A와 B 모두 총 길이가 28.0초로 25~32초 범위이고, 0.0~1.5초 훅 하위 구간에 제품명·카테고리명·가격이 없습니다."
+        },
+        {
+         "id": "G3",
+         "verdict": "TRUE",
+         "why": "원고 A와 B 모두 15.0s[review] 문장에 '아쉬운'과 숫자 '1'이 함께 포함되어 있습니다."
+        },
+        {
+         "id": "G4",
+         "verdict": "TRUE",
+         "why": "원고 A와 B 모두 구매 명령 표현이 없고 가격표, 품번, 프로필 링크 1번이라는 클릭 명분이 제시되어 있습니다."
+        },
+        {
+         "id": "G5",
+         "verdict": "TRUE",
+         "why": "원고 A와 B 모두 24.0s[cta] 구간에 '쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.' 문구가 포함되어 있습니다."
+        }
+       ],
+       "fixes": []
+      },
+      "surface": "web"
+     },
+     {
+      "slot_id": "claude-ultra",
+      "model": "claude-sonnet-4-5-20250929",
+      "data": {
+       "verdicts": [
+        {
+         "id": "G1",
+         "verdict": "TRUE",
+         "why": "두 원고 모두 가격(19,800원/19,700원), 순위(13위/25위), 수집일(2026-11-30)이 상품 DB 근거 줄과 정확히 일치하며, 근거에 없는 숫자를 만들지 않았다."
+        },
+        {
+         "id": "G2",
+         "verdict": "TRUE",
+         "why": "두 원고 모두 총 길이 28.0초이고, 0.0~1.5초 구간에 '이거 진짜 쓸 만할까?'만 있어 제품명·카테고리명·가격이 나오지 않는다."
+        },
+        {
+         "id": "G3",
+         "verdict": "TRUE",
+         "why": "두 원고 모두 15.0초 이후 review 구간에 '아쉬운 점은 1가지입니다' 문장이 있어 '아쉬운'과 숫자 '1'이 함께 존재한다."
+        },
+        {
+         "id": "G4",
+         "verdict": "TRUE",
+         "why": "두 원고 모두 구매 명령어가 없고, cta 구간에 '가격표와 품번은 프로필 링크 1번에 올려뒀습니다'라는 클릭 명분이 있다."
+        },
+        {
+         "id": "G5",
+         "verdict": "TRUE",
+         "why": "두 원고 모두 대본 cta와 릴스 캡션에 '쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다' 문구가 그대로 있다."
+        }
+       ],
+       "fixes": []
+      },
+      "surface": "web"
+     }
+    ],
+    "web_votes_file": "/workspace/repos/shorts-studio/state/autopilot/web_votes_20261201-002030.json",
+    "slot_report": [
+     {
+      "slot_id": "kori-dss",
+      "model": "gemini web (designssir · Pro · u/8)",
+      "surface": "web"
+     },
+     {
+      "slot_id": "claude-ultra",
+      "model": "claude-sonnet-4-5-20250929",
+      "surface": "web"
+     }
+    ],
+    "aggregate": {
+     "G1": {
+      "votes": {
+       "TRUE": 2
+      },
+      "n": 2,
+      "majority": "TRUE",
+      "tie": false,
+      "unanimous": true,
+      "dissent": []
+     },
+     "G2": {
+      "votes": {
+       "TRUE": 2
+      },
+      "n": 2,
+      "majority": "TRUE",
+      "tie": false,
+      "unanimous": true,
+      "dissent": []
+     },
+     "G3": {
+      "votes": {
+       "TRUE": 2
+      },
+      "n": 2,
+      "majority": "TRUE",
+      "tie": false,
+      "unanimous": true,
+      "dissent": []
+     },
+     "G4": {
+      "votes": {
+       "TRUE": 2
+      },
+      "n": 2,
+      "majority": "TRUE",
+      "tie": false,
+      "unanimous": true,
+      "dissent": []
+     },
+     "G5": {
+      "votes": {
+       "TRUE": 2
+      },
+      "n": 2,
+      "majority": "TRUE",
+      "tie": false,
+      "unanimous": true,
+      "dissent": []
+     }
+    },
+    "pool_status": {
+     "schema": "gemini_pool@1",
+     "generated_at": "2026-12-01T00:22:06+09:00",
+     "size": 8,
+     "ready": 6,
+     "ready_web": 2,
+     "ready_api": 5,
+     "logged_out": [
+      "kori-dss6",
+      "kori-dss7"
+     ],
+     "stale_web": [],
+     "by_state": {
+      "ready_web": 2,
+      "api_only": 4,
+      "logged_out": 2
+     },
+     "models": [
+      "gemini-flash-lite-latest",
+      "gemini-flash-latest",
+      "gemini-pro-latest",
+      "gemini-3-flash-preview"
+     ],
+     "rotation": "round-robin (slot × model), parallel fan-out",
+     "slots": [
+      {
+       "slot_id": "kori-dss",
+       "alias": "designssir",
+       "masked_email": "",
+       "plan": "pro",
+       "tier": "standard",
+       "surfaces": [
+        "web"
+       ],
+       "state": "ready_web",
+       "web": {
+        "state": "ready",
+        "surface": "gemini",
+        "url": "https://gemini.google.com/u/8/app",
+        "checked_at": "2026-12-01T00:10:51+09:00",
+        "note": "gemini 웹 Pro · 웹 검수 1회 수행"
+       },
+       "api": false
+      },
+      {
+       "slot_id": "kori-dss2",
+       "alias": "designssir2",
+       "masked_email": "de***@gmail.com",
+       "plan": "free",
+       "tier": "standard",
+       "surfaces": [
+        "api"
+       ],
+       "state": "api_only",
+       "web": {
+        "state": "unknown",
+        "surface": "",
+        "url": "https://aistudio.google.com/u/1/apps",
+        "checked_at": "2026-11-30T23:21:00+09:00",
+        "note": "브라우저 세션 없음(재로그인 필요 — 읽기 전용 좌석). Gemini API 키 정상: /v1beta/models 50개 조회 성공. 브라우저 표면(aistudio·gemini)은 비어 있음."
+       },
+       "api": true
+      },
+      {
+       "slot_id": "kori-dss3",
+       "alias": "designssir3",
+       "masked_email": "de***@gmail.com",
+       "plan": "free",
+       "tier": "standard",
+       "surfaces": [
+        "api"
+       ],
+       "state": "api_only",
+       "web": {
+        "state": "unknown",
+        "surface": "",
+        "url": "",
+        "checked_at": "2026-11-30T23:21:00+09:00",
+        "note": "API 키 정상(50개 모델). 브라우저 세션 없음."
+       },
+       "api": true
+      },
+      {
+       "slot_id": "kori-dss4",
+       "alias": "designssir4",
+       "masked_email": "de***@gmail.com",
+       "plan": "free",
+       "tier": "standard",
+       "surfaces": [
+        "api"
+       ],
+       "state": "api_only",
+       "web": {
+        "state": "unknown",
+        "surface": "",
+        "url": "",
+        "checked_at": "2026-11-30T23:21:00+09:00",
+        "note": "API 키 정상(50개 모델). 브라우저 세션 없음. 참고: 09:xx AI Studio My apps에 POS 도면관리 시스템 존재."
+       },
+       "api": true
+      },
+      {
+       "slot_id": "kori-dss5",
+       "alias": "designssir5",
+       "masked_email": "de***@gmail.com",
+       "plan": "free",
+       "tier": "standard",
+       "surfaces": [
+        "api"
+       ],
+       "state": "api_only",
+       "web": {
+        "state": "unknown",
+        "surface": "",
+        "url": "",
+        "checked_at": "2026-11-30T23:21:00+09:00",
+        "note": "API 키 정상(50개 모델). 브라우저 세션 없음."
+       },
+       "api": true
+      },
+      {
+       "slot_id": "kori-dss6",
+       "alias": "designssir6",
+       "masked_email": "",
+       "plan": "free",
+       "tier": "standard",
+       "surfaces": [],
+       "state": "logged_out",
+       "web": {
+        "state": "logged_out",
+        "surface": "gemini",
+        "url": "https://gemini.google.com/u/6/app",
+        "checked_at": "2026-12-01T00:10:51+09:00",
+        "note": "로그인 화면(재인증 필요) · API 키 없음"
+       },
+       "api": false
+      },
+      {
+       "slot_id": "kori-dss7",
+       "alias": "designssir7",
+       "masked_email": "",
+       "plan": "free",
+       "tier": "standard",
+       "surfaces": [],
+       "state": "logged_out",
+       "web": {
+        "state": "logged_out",
+        "surface": "gemini",
+        "url": "https://gemini.google.com/u/5/app",
+        "checked_at": "2026-12-01T00:10:51+09:00",
+        "note": "로그인 화면(재인증 필요) · API 키 없음"
+       },
+       "api": false
+      },
+      {
+       "slot_id": "kori-cstar",
+       "alias": "cstarfirst",
+       "masked_email": "cs***@gmail.com",
+       "plan": "pro",
+       "tier": "standard",
+       "surfaces": [
+        "web",
+        "api"
+       ],
+       "state": "ready_web",
+       "web": {
+        "state": "ready",
+        "surface": "gemini",
+        "url": "https://gemini.google.com/u/7/app",
+        "checked_at": "2026-12-01T00:10:51+09:00",
+        "note": "gemini 웹 Pro · 웹 검수 1회 수행"
+       },
+       "api": true
+      }
+     ]
+    },
+    "quorum": 2,
+    "ultra": {
+     "schema": "ultra_tier@1",
+     "configured": true,
+     "model": "claude-sonnet-4-5",
+     "source": "work/.secrets/anthropic-ultra.env",
+     "role": "최종 고급 검증(제미나이 풀 교차검수 뒤 게이트) — 없으면 생략"
+    },
+    "quorum_met": true
+   }
+  }
+ ],
+ "pool": {
+  "schema": "gemini_pool@1",
+  "generated_at": "2026-12-01T00:22:06+09:00",
+  "size": 8,
+  "ready": 6,
+  "ready_web": 2,
+  "ready_api": 5,
+  "logged_out": [
+   "kori-dss6",
+   "kori-dss7"
+  ],
+  "stale_web": [],
+  "by_state": {
+   "ready_web": 2,
+   "api_only": 4,
+   "logged_out": 2
+  },
+  "models": [
+   "gemini-flash-lite-latest",
+   "gemini-flash-latest",
+   "gemini-pro-latest",
+   "gemini-3-flash-preview"
+  ],
+  "rotation": "round-robin (slot × model), parallel fan-out",
+  "slots": [
+   {
+    "slot_id": "kori-dss",
+    "alias": "designssir",
+    "masked_email": "",
+    "plan": "pro",
+    "tier": "standard",
+    "surfaces": [
+     "web"
+    ],
+    "state": "ready_web",
+    "web": {
+     "state": "ready",
+     "surface": "gemini",
+     "url": "https://gemini.google.com/u/8/app",
+     "checked_at": "2026-12-01T00:10:51+09:00",
+     "note": "gemini 웹 Pro · 웹 검수 1회 수행"
+    },
+    "api": false
+   },
+   {
+    "slot_id": "kori-dss2",
+    "alias": "designssir2",
+    "masked_email": "de***@gmail.com",
+    "plan": "free",
+    "tier": "standard",
+    "surfaces": [
+     "api"
+    ],
+    "state": "api_only",
+    "web": {
+     "state": "unknown",
+     "surface": "",
+     "url": "https://aistudio.google.com/u/1/apps",
+     "checked_at": "2026-11-30T23:21:00+09:00",
+     "note": "브라우저 세션 없음(재로그인 필요 — 읽기 전용 좌석). Gemini API 키 정상: /v1beta/models 50개 조회 성공. 브라우저 표면(aistudio·gemini)은 비어 있음."
+    },
+    "api": true
+   },
+   {
+    "slot_id": "kori-dss3",
+    "alias": "designssir3",
+    "masked_email": "de***@gmail.com",
+    "plan": "free",
+    "tier": "standard",
+    "surfaces": [
+     "api"
+    ],
+    "state": "api_only",
+    "web": {
+     "state": "unknown",
+     "surface": "",
+     "url": "",
+     "checked_at": "2026-11-30T23:21:00+09:00",
+     "note": "API 키 정상(50개 모델). 브라우저 세션 없음."
+    },
+    "api": true
+   },
+   {
+    "slot_id": "kori-dss4",
+    "alias": "designssir4",
+    "masked_email": "de***@gmail.com",
+    "plan": "free",
+    "tier": "standard",
+    "surfaces": [
+     "api"
+    ],
+    "state": "api_only",
+    "web": {
+     "state": "unknown",
+     "surface": "",
+     "url": "",
+     "checked_at": "2026-11-30T23:21:00+09:00",
+     "note": "API 키 정상(50개 모델). 브라우저 세션 없음. 참고: 09:xx AI Studio My apps에 POS 도면관리 시스템 존재."
+    },
+    "api": true
+   },
+   {
+    "slot_id": "kori-dss5",
+    "alias": "designssir5",
+    "masked_email": "de***@gmail.com",
+    "plan": "free",
+    "tier": "standard",
+    "surfaces": [
+     "api"
+    ],
+    "state": "api_only",
+    "web": {
+     "state": "unknown",
+     "surface": "",
+     "url": "",
+     "checked_at": "2026-11-30T23:21:00+09:00",
+     "note": "API 키 정상(50개 모델). 브라우저 세션 없음."
+    },
+    "api": true
+   },
+   {
+    "slot_id": "kori-dss6",
+    "alias": "designssir6",
+    "masked_email": "",
+    "plan": "free",
+    "tier": "standard",
+    "surfaces": [],
+    "state": "logged_out",
+    "web": {
+     "state": "logged_out",
+     "surface": "gemini",
+     "url": "https://gemini.google.com/u/6/app",
+     "checked_at": "2026-12-01T00:10:51+09:00",
+     "note": "로그인 화면(재인증 필요) · API 키 없음"
+    },
+    "api": false
+   },
+   {
+    "slot_id": "kori-dss7",
+    "alias": "designssir7",
+    "masked_email": "",
+    "plan": "free",
+    "tier": "standard",
+    "surfaces": [],
+    "state": "logged_out",
+    "web": {
+     "state": "logged_out",
+     "surface": "gemini",
+     "url": "https://gemini.google.com/u/5/app",
+     "checked_at": "2026-12-01T00:10:51+09:00",
+     "note": "로그인 화면(재인증 필요) · API 키 없음"
+    },
+    "api": false
+   },
+   {
+    "slot_id": "kori-cstar",
+    "alias": "cstarfirst",
+    "masked_email": "cs***@gmail.com",
+    "plan": "pro",
+    "tier": "standard",
+    "surfaces": [
+     "web",
+     "api"
+    ],
+    "state": "ready_web",
+    "web": {
+     "state": "ready",
+     "surface": "gemini",
+     "url": "https://gemini.google.com/u/7/app",
+     "checked_at": "2026-12-01T00:10:51+09:00",
+     "note": "gemini 웹 Pro · 웹 검수 1회 수행"
+    },
+    "api": true
+   }
+  ]
+ },
+ "engine": {
+  "configured": false
+ },
+ "items": [
+  {
+   "item_id": "20261201-002030-01",
+   "product_id": "P0084",
+   "name": "얼티브 프로틴 밤맛, 250ml, 18개",
+   "price_krw": 19800,
+   "category": "건강·식품",
+   "status": "ready_to_publish",
+   "short_url": "https://go.codeb.app/cp-p0084-f32929",
+   "slug": "cp-p0084-f32929",
+   "blog_title": "건강·식품 3가지 추천 실사용 기준",
+   "seconds": 28.0,
+   "rules_ok": true,
+   "review": "passed"
+  },
+  {
+   "item_id": "20261201-002030-02",
+   "product_id": "P0083",
+   "name": "테크 베이킹소다 플러스 구연산 실내건조 액체세제...",
+   "price_krw": 19700,
+   "category": "생활용품",
+   "status": "ready_to_publish",
+   "short_url": "https://go.codeb.app/cp-p0083-4226dd",
+   "slug": "cp-p0083-4226dd",
+   "blog_title": "생활용품 3가지 추천 실사용 기준",
+   "seconds": 28.0,
+   "rules_ok": true,
+   "review": "passed"
+  }
+ ],
+ "totals": {
+  "products": 1059,
+  "items": 2,
+  "links": 2,
+  "ready": 2,
+  "hold": 0,
+  "rejected": 0,
+  "auto_stages": 2,
+  "blocked_stages": 3
+ },
+ "ok": true
+}

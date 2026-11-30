@@ -1,6 +1,9 @@
 # ── 비밀값: 어떤 형태로도 커밋하지 않는다 ─────────────────────────────
 .env
 .env.*
+*.env
+.secrets/
+*secrets*/
 !.env.example
 *.pem
 *.key

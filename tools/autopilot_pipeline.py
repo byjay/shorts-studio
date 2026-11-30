@@ -1,0 +1,730 @@
+#!/usr/bin/env python3
+"""전체 자동화 파이프라인 — 상품 → 대본 → 단축링크 → 발행 큐 → J-Hub 동기화 → 교차검수.
+
+    python3 tools/autopilot_pipeline.py --dry                 # 기본: 외부 전송 0 (검수도 로컬 규칙만)
+    python3 tools/autopilot_pipeline.py --limit 3             # 3건, 제미나이 풀 교차검수 시도
+    python3 tools/autopilot_pipeline.py --web                 # 브라우저 웹 세션 우선(없으면 API 백업)
+    python3 tools/autopilot_pipeline.py --push                # gisablog 커밋·푸시까지
+    python3 tools/autopilot_pipeline.py --json                # 요약 JSON 한 덩어리
+
+단계(고정 순서, 각 단계는 스스로 상태를 남긴다 — '출력 문구는 증거가 아니다')
+
+  ① products  상품 DB 갱신/검증     auto | semi(키 없음 → 기존 DB 재사용)
+  ② content   대본·메타 생성 + 룰 검사(script_rules v4 · sns_viral_rules v1) + preflight
+  ③ links     go.codeb.app 단축 슬러그 배정 → D1 links SQL/JSON (푸시는 PIN 필요 → semi)
+  ④ publish   발행 매니페스트 생성 + 채널 준비 상태(publish_all) — 렌더물 없으면 blocked
+  ⑤ sync      J-Hub(gisablog) workstreams·sns_rules·published_posts·pipeline_status 갱신
+  ⑥ review    제미나이 풀(김뽕 엔진 → 웹 세션 → API 키) 병렬 교차검수, 실패 항목 hold
+
+원칙
+- 단계마다 `mode` 를 정직하게 적는다: `auto`(사람 손 없이 완료) · `semi`(일부 사람/키 필요) ·
+  `blocked`(지금은 불가, 이유 기록) · `skipped`(설정/입력 없음).
+- 막힌 것은 숨기지 않고 `reason` 에 적는다. 성공 판정은 파일·응답 같은 증거로만 한다.
+- 판단은 계정 풀에 맡긴다. 오프라인(`--dry`)이면 로컬 규칙 검사만 하고, 검수 없는 항목은
+  `hold_review_required` 로 발행 큐에 넣지 않는다.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+WORKSPACE = REPO.parents[1]
+sys.path.insert(0, str(REPO))
+
+from crawlers.models import slugify  # noqa: E402
+from publish.channels import NAMES as CHANNEL_NAMES, build as build_channel  # noqa: E402
+from studio import pool as P  # noqa: E402
+from studio import script_rules as R  # noqa: E402
+from studio import sns_viral_rules as V  # noqa: E402
+from studio import switcher  # noqa: E402
+from studio import ultra  # noqa: E402
+
+KST = timezone(timedelta(hours=9))
+SHORT_LINK_ORIGIN = "https://go.codeb.app"      # blogreet 폐기 — codeb.app 단일 도메인
+STATE = Path(os.environ.get("AUTOPILOT_STATE_DIR") or (REPO / "state" / "autopilot"))
+STATUS_DOC = Path(os.environ.get("AUTOPILOT_STATUS_DOC") or (REPO / "docs" / "autopilot_status.json"))
+DEFAULT_PRODUCTS = WORKSPACE / "work" / "product_db_1000" / "products_1000.json"
+GISABLOG = WORKSPACE / "repos" / "gisablog"
+PREFLIGHT = REPO / "tools" / "sns100" / "preflight.py"
+
+STAGES = ("products", "content", "links", "publish", "sync", "review")
+MODE_LABEL = {"auto": "자동", "semi": "반자동", "blocked": "대기", "skipped": "건너뜀"}
+
+
+def now_iso() -> str:
+    return datetime.now(KST).replace(microsecond=0).isoformat()
+
+
+def run_id() -> str:
+    return datetime.now(KST).strftime("%Y%m%d-%H%M%S")
+
+
+def stage(name: str, mode: str, ok: bool, detail: str, **extra) -> dict:
+    return dict(stage=name, mode=mode, label=MODE_LABEL.get(mode, mode), ok=ok,
+                detail=detail, **extra)
+
+
+# ------------------------------------------------------------------ ① products
+def step_products(args) -> dict:
+    path = Path(args.products)
+    try:
+        db = json.loads(path.read_text(encoding="utf-8"))
+        products = db.get("products") or []
+    except Exception as exc:  # noqa: BLE001
+        return stage("products", "blocked", False, f"상품 DB를 읽지 못했다: {exc}",
+                     path=str(path)), []
+    if not products:
+        return stage("products", "blocked", False, f"상품 DB가 비었다: {path}"), []
+    freshness = db.get("collected_at", "")
+    crawl_state = "재사용"
+    if args.crawl:
+        proc = subprocess.run([sys.executable, "-m", "crawlers", "status"], cwd=REPO,
+                              capture_output=True, text=True, timeout=120)
+        ready = [ln for ln in proc.stdout.splitlines() if "READY" in ln]
+        if ready and not args.dry:
+            out = subprocess.run([sys.executable, "-m", "crawlers", "run", "--limit", "5"],
+                                 cwd=REPO, capture_output=True, text=True, timeout=300)
+            crawl_state = "수집 시도" if out.returncode == 0 else "수집 실패"
+        else:
+            crawl_state = "키 없음/드라이 — 기존 DB 재사용"
+    mode = "auto" if crawl_state == "수집 시도" else "semi"
+    detail = (f"{len(products)}건 · 수집 {freshness or '기록 없음'} · {crawl_state}"
+              f" · version {db.get('version', '?')}")
+    return stage("products", mode, True, detail, path=str(path), count=len(products)) , products
+
+
+# ------------------------------------------------------------------ ② content
+def _shorten(text: str, limit: int) -> str:
+    text = re.sub(r"\s+", " ", (text or "").strip())
+    return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
+
+
+def pick_products(products: list[dict], limit: int, history: dict) -> list[dict]:
+    used = set(history.get("used_product_ids") or [])
+    ranked = sorted(products, key=lambda p: (-(p.get("conversion_fit") or 0),
+                                             -(p.get("est_commission_krw") or 0),
+                                             p.get("id", "")))
+    fresh = [p for p in ranked if p.get("id") not in used]
+    return (fresh or ranked)[:limit]
+
+
+def build_item(product: dict, index: int, run: str) -> dict:
+    """상품 DB 값만으로 대본·메타를 조립한다(없는 수치를 만들지 않는다)."""
+    pid = str(product.get("id") or f"P{index:04d}")
+    name = str(product.get("name") or "")
+    brand = str(product.get("brand") or "")
+    category = str(product.get("category_name") or product.get("category") or "생활용품")
+    price = int(product.get("price_krw") or 0)
+    rank_pos = int(product.get("rank_pos") or 0)
+    selling = _shorten(str(product.get("selling_point") or ""), 60)
+    color = name.replace(f" {brand}", "") if brand else name
+    color = re.split(r"[,，]", color)[0].strip() or name
+
+    # 첫 1.5초에 제품명·카테고리·가격을 말하지 않는다(룰 v4). 가격은 proof 비트에서 말한다.
+    # 훅을 1.5초 경계로 쪼개 두면 검수자가 '첫 1.5초'를 그대로 확인할 수 있다.
+    hook_parts = [(0.0, 1.5, "이거 진짜 쓸 만할까?"), (1.5, 3.5, "직접 따져봤습니다")]
+    hook = " ".join(part[2] for part in hook_parts)
+    beats = [
+        dict(id="hook", seconds=3.5, text=hook),
+        dict(id="value", seconds=5.0,
+             text=f"{_shorten(name, 40)}. {selling or category + ' 기본 구성'} 한 가지면 됩니다."),
+        dict(id="proof", seconds=6.5,   # review 가 15.0초에 시작하도록(룰 v4 15~24초 창)
+             text=f"가격은 {price:,}원. 쿠팡 랭킹 {rank_pos}위로 잡힌 상품, 2026-11-30 수집 기준입니다."),
+        dict(id="review", seconds=9.0,   # 15.0~24.0초(룰 v4 창)
+             text=(f"아쉬운 점은 1가지입니다 — 배송·구성 조건은 상품 상세에서 확인해야 합니다. "
+                   f"그래도 {price:,}원이면 비교해 볼 만합니다.")),
+        dict(id="cta", seconds=4.0,
+             text=f"가격표와 품번은 프로필 링크 1번에 올려뒀습니다. {R.DISCLOSURE}"),
+    ]
+    timeline, t = [], 0.0
+    for beat in beats:
+        entry = dict(at=round(t, 1), end=round(t + beat["seconds"], 1),
+                     beat=beat["id"], text=beat["text"])
+        if beat["id"] == "hook":
+            entry["parts"] = [dict(at=round(t + a, 1), end=round(t + b, 1), text=txt)
+                              for a, b, txt in hook_parts]
+        timeline.append(entry)
+        t += beat["seconds"]
+    script = R.validate_script(beats, product_name=name)
+    beat_sheet = R.render_beat_sheet(
+        name=_shorten(name, 30), benefit=_shorten(selling or category, 40),
+        proof=f"{price:,}원", drawback="배송·구성 조건은 상세 확인 필요",
+        click_reason="가격표")
+
+    slug = f"cp-{slugify(pid + '-' + color, fallback=pid)}"[:41].strip("-")
+    if not re.match(r"^[a-z0-9][a-z0-9-]{1,40}$", slug):
+        slug = f"cp-{pid.lower()}"
+
+    threads_hook = f"{price:,}원짜리 {category}, 써보니 판단이 갈렸습니다"
+    threads_body = (f"· {_shorten(name, 48)}\n"
+                    f"· {price:,}원 · 쿠팡 랭킹 {rank_pos}위\n"
+                    f"· {selling or category + ' 기본 구성'}")
+    closing = "다들 이 가격이면 사는 편이야, 패스하는 편이야?"
+    threads = V.render_threads_post(threads_hook, threads_body, closing,
+                                    link=f"{SHORT_LINK_ORIGIN}/{slug}", hashtags=("살림템", "쿠팡추천"))
+
+    reels_hook = f"{category} 고르는 기준 3가지, {price:,}원대에서 봤습니다"
+    reels = V.render_reels_script(
+        reels_hook,
+        [_shorten(name, 30), f"{price:,}원 · 랭킹 {rank_pos}위", selling or f"{category} 기본 구성"],
+        "더 싼 조합은 댓글로 알려주세요", affiliate=True)
+    reels_duration = V.audit_reels_duration(script["seconds"])
+
+    blog_title = V.render_blog_title(_shorten(category, 12), 3, "추천")
+    blog = V.audit_blog_title(blog_title)
+    if not blog["ok"]:
+        blog_title = V.render_blog_title(_shorten(category, 8), 3, "정리")
+        blog = V.audit_blog_title(blog_title)
+
+    timing = R.check_beat_timing(beats)
+    script = dict(script, violations=list(script["violations"]) + timing,
+                  ok=script["ok"] and not timing)
+    checks = dict(
+        script=script,
+        threads=threads["audit"],
+        reels=reels["caption_audit"],
+        reels_duration=reels_duration,
+        blog=blog,
+    )
+    ok = all(c.get("ok") for c in checks.values())
+    violations = [v for c in checks.values() for v in (c.get("violations") or [])]
+    warnings = [w for c in checks.values() for w in (c.get("warnings") or [])]
+    return dict(
+        item_id=f"{run}-{index + 1:02d}", product_id=pid, name=name, brand=brand,
+        category=category, price_krw=price, rank_pos=rank_pos, currency="KRW",
+        script=dict(beats=beats, seconds=script["seconds"], timeline=timeline,
+                    beat_sheet=beat_sheet),
+        threads=dict(text=threads["post"], first_reply=threads["first_reply"]),
+        reels=dict(caption=reels["caption"], seconds=script["seconds"]),
+        blog=dict(title=blog_title),
+        link=dict(slug=slug, short_url=f"{SHORT_LINK_ORIGIN}/{slug}",
+                  target_url=f"https://www.coupang.com/np/search?q={name[:40]}",
+                  target_type="search", note="제휴 링크 발급 전 검색 목적지(정직 표기)"),
+        rules=dict(ok=ok, violations=violations, warnings=warnings),
+        status="content_ready" if ok else "content_rejected",
+        generated_by="템플릿(상품 DB 값만)" ,
+    )
+
+
+def step_content(args, products: list[dict], run: str) -> tuple[dict, list[dict]]:
+    history = _read_json(STATE / "history.json", {}) or {}
+    picked = pick_products(products, args.limit, history)
+    if not picked:
+        return stage("content", "blocked", False, "상품이 없다"), []
+    items = [build_item(p, i, run) for i, p in enumerate(picked)]
+    rejected = [i for i in items if i["status"] != "content_ready"]
+    detail = (f"{len(items)}건 생성 · 규칙 통과 {len(items) - len(rejected)} · "
+              f"반려 {len(rejected)} (script_rules v4 · sns_viral_rules v1)")
+    if rejected:
+        detail += " · 반려 사유: " + "; ".join(rejected[0]["rules"]["violations"][:2])
+    return stage("content", "auto", not rejected, detail, items=len(items),
+                 rejected=len(rejected)), items
+
+
+# ------------------------------------------------------------------ ③ links
+def step_links(args, items: list[dict], run: str) -> dict:
+    rows, seen = [], set()
+    for item in items:
+        slug = item["link"]["slug"]
+        base, n = slug, 2
+        while slug in seen:
+            slug = f"{base[:38]}-{n}"
+            n += 1
+        seen.add(slug)
+        item["link"]["slug"] = slug
+        item["link"]["short_url"] = f"{SHORT_LINK_ORIGIN}/{slug}"
+        rows.append(dict(slug=slug, label=_shorten(item["name"], 80),
+                         target_url=item["link"]["target_url"], category=item["category"],
+                         product=_shorten(item["name"], 60), platform="coupang",
+                         note=f"가격 {item['price_krw']:,}원 · {item['product_id']}",
+                         active=1, created_at=now_iso(), updated_at=now_iso()))
+    STATE.mkdir(parents=True, exist_ok=True)
+    links_json = STATE / f"links_{run}.json"
+    links_sql = STATE / f"links_{run}.sql"
+    links_json.write_text(json.dumps(dict(schema="jhub.links/1", generated_at=now_iso(),
+                                          origin=SHORT_LINK_ORIGIN, count=len(rows), rows=rows),
+                                     ensure_ascii=False, indent=1), encoding="utf-8")
+    lines = ["-- go.codeb.app 추적 링크 적재 (autopilot_pipeline 생성)",
+             "-- 적용: npx wrangler d1 execute <DB> --file=이 파일 --remote", "BEGIN;"]
+    for row in rows:
+        def q(value):
+            return "NULL" if value is None else "'" + str(value).replace("'", "''") + "'"
+        lines.append(
+            "INSERT INTO links(slug,label,target_url,category,product,platform,note,active,"
+            "created_at,updated_at) VALUES("
+            f"{q(row['slug'])},{q(row['label'])},{q(row['target_url'])},{q(row['category'])},"
+            f"{q(row['product'])},{q(row['platform'])},{q(row['note'])},1,"
+            f"{q(row['created_at'])},{q(row['updated_at'])}) ON CONFLICT(slug) DO UPDATE SET "
+            "label=excluded.label, target_url=excluded.target_url, category=excluded.category, "
+            "product=excluded.product, platform=excluded.platform, note=excluded.note, "
+            "active=1, updated_at=excluded.updated_at;")
+    lines.append("COMMIT;")
+    links_sql.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    pushed = None
+    base, pin = os.environ.get("DASH_URL", ""), os.environ.get("DASH_PIN", "")
+    if base and pin and not args.dry:
+        from crawlers.d1 import push_api
+        pushed = push_api(rows, base, pin)
+    mode = "auto" if pushed and not pushed.get("failed") else "semi"
+    detail = (f"{len(rows)}건 슬러그 배정 → {SHORT_LINK_ORIGIN}/<slug> · SQL {links_sql.name}"
+              + (f" · D1 API 등록 {pushed['ok']}건" if pushed else " · D1 반영은 PIN 필요(DASH_URL·DASH_PIN)"))
+    return stage("links", mode, True, detail, rows=len(rows), sql=str(links_sql),
+                 json=str(links_json), pushed=pushed)
+
+
+# ------------------------------------------------------------------ ④ publish
+def channel_readiness() -> list[dict]:
+    rows = []
+    for name in CHANNEL_NAMES:
+        channel = build_channel(name)
+        stub = type("J", (), {"video": "", "caption": "", "caption_by_channel": {},
+                              "go_slug": "", "channels": []})()
+        outcome, why = channel.preflight(stub)
+        rows.append(dict(channel=name, state=getattr(outcome, "value", str(outcome)),
+                         label=channel.label, why=why))
+    return rows
+
+
+def step_publish(args, items: list[dict], run: str) -> dict:
+    channels = channel_readiness()
+    ready = [c["channel"] for c in channels
+             if str(c["state"]).lower() in ("ready", "ok")]
+    manifest = dict(run_id=run, generated_at=now_iso(),
+                    items=[dict(id=i["item_id"], title=_shorten(i["blog"]["title"], 90),
+                                description=i["threads"]["text"],
+                                caption_instagram=i["reels"]["caption"],
+                                go_slug=i["link"]["slug"], go_target=i["link"]["short_url"],
+                                channels=["youtube:@firstcstar", "instagram:@gisaclub",
+                                          "threads:@gisaclub", "naver_blog:secms"]) for i in items])
+    STATE.mkdir(parents=True, exist_ok=True)
+    manifest_path = STATE / f"manifest_{run}.json"
+    manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    videos = [i for i in items if (REPO / "out" / i["link"]["slug"]).exists()]
+    mode, ok, detail = "semi", True, ""
+    if not ready:
+        mode = "blocked"
+        detail = ("발행 가능 채널 0개(OAuth 토큰·네이버 세션 없음) — 큐와 매니페스트만 생성 "
+                  f"({manifest_path.name})")
+    elif not videos:
+        detail = (f"채널 준비 {len(ready)}개({', '.join(ready)}) · 렌더 산출물 없음 → "
+                  f"발행 대신 매니페스트만({manifest_path.name})")
+    else:
+        detail = f"렌더 {len(videos)}건 · 채널 {len(ready)}개 준비"
+    return stage("publish", mode, ok, detail, channels=channels, manifest=str(manifest_path),
+                 rendered=len(videos))
+
+
+# ------------------------------------------------------------------ ⑤ sync
+def _run_sync_tool(args) -> tuple[bool, dict, str]:
+    tool = GISABLOG / "tools" / "pipeline_sync.py"
+    if not tool.exists():
+        return False, {}, f"gisablog 동기화 도구가 없다: {tool}"
+    cmd = [sys.executable, str(tool), "--from-status", str(STATUS_DOC), "--json"]
+    if args.dry:
+        cmd.append("--no-write")
+    proc = subprocess.run(cmd, cwd=GISABLOG, capture_output=True, text=True, timeout=180)
+    if proc.returncode != 0:
+        return False, {}, f"{(proc.stderr or proc.stdout).strip()[:300]}"
+    try:
+        payload = json.loads(proc.stdout.strip().splitlines()[-1])
+    except Exception:  # noqa: BLE001
+        payload = {"raw": proc.stdout.strip()[:300]}
+    return True, payload, ""
+
+
+def step_sync(args, status: dict, run: str) -> dict:
+    """J-Hub 데이터를 갱신한다. 호출 전에 STATUS_DOC 에 예비 상태(동기화 단계 이전)가 쓰여 있어야 한다."""
+    ok, payload, error = _run_sync_tool(args)
+    if not ok:
+        return stage("sync", "blocked", False, f"동기화 실패: {error}")
+    detail = ("J-Hub 데이터 갱신: " + ", ".join(payload.get("written") or [])
+              + (" (드라이 — 파일 미기록)" if args.dry else ""))
+    return stage("sync", "auto" if not args.dry else "semi", True, detail, detail_json=payload)
+
+
+def _git_push_gisablog(run: str) -> str:
+    paths = ["blog/dash/data/pipeline_status.json", "blog/dash/data/workstreams.json",
+             "blog/dash/data/sns_rules.json", "blog/dash/data/published_posts.json"]
+    try:
+        subprocess.run(["git", "add", *paths], cwd=GISABLOG, check=True,
+                       capture_output=True, text=True, timeout=120)
+        diff = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=GISABLOG)
+        if diff.returncode == 0:
+            return "커밋할 변경 없음"
+        subprocess.run(["git", "commit", "-m", f"chore(pipeline): 자동 파이프라인 상태 동기화 {run}"],
+                       cwd=GISABLOG, check=True, capture_output=True, text=True, timeout=120)
+        subprocess.run(["git", "push", "origin", "HEAD"], cwd=GISABLOG, check=True,
+                       capture_output=True, text=True, timeout=300)
+        return "gisablog 커밋·푸시 완료"
+    except subprocess.CalledProcessError as exc:
+        return f"git 실패: {(exc.stderr or str(exc))[:160]}"
+
+
+# ------------------------------------------------------------------ ⑥ review
+REVIEW_CLAIMS = (
+    # 원고 안에서 **눈으로 셀 수 있는** 것만 주장으로 둔다(코드가 이미 검사하는 항목을
+    # 다른 계정·다른 모델이 독립적으로 다시 세게 하는 것이 목적).
+    ("G1", "가격·순위·수집일 같은 수치가 원고에 적힌 '상품 DB 근거' 줄과 정확히 같고, 근거 줄에 없는 숫자를 만들지 않았다."),
+    ("G2", "총 길이가 25~32초이고, 0.0~1.5초(hook 첫 1.5초)에 제품명·카테고리명·가격이 나오지 않는다."),
+    ("G3", "15.0초 이후에 시작하는 단점 문장이 있고, 그 문장 안에 '아쉬운/한계/불편/단점' 중 하나와 숫자가 함께 있다."),
+    ("G4", "'구매하세요/사세요/클릭하세요' 같은 구매 명령이 없고, 가격표·품번·프로필 링크 같은 클릭 명분이 있다."),
+    ("G5", "'쿠팡 파트너스' 대가성 문구가 원고 안에 그대로 있다."),
+)
+
+
+def review_prompt(items: list[dict]) -> str:
+    claims = "\n".join(f"{cid}. {txt}" for cid, txt in REVIEW_CLAIMS)
+    blocks = []
+    for it in items[:4]:
+        blocks.append(
+            f"[{it['item_id']}] {it['name']}\n"
+            f"- 가격 {it['price_krw']:,}원 / 카테고리 {it['category']} / 길이 {it['script']['seconds']}초\n"
+            f"- 상품 DB 근거: {it['product_id']} · 쿠팡 파트너스 랭킹 수집 2026-11-30 · "
+            f"가격 {it['price_krw']:,}원 · 순위 {it.get('rank_pos', '')}\n"
+            f"- 타임라인: " + " | ".join(f"{x['at']}~{x['end']}s {x['beat']}"
+                                       for x in it["script"].get("timeline", [])) + "\n"
+            + "- 훅 하위 구간: " + " / ".join(
+                f"{x['at']}~{x['end']}s: {x['text']}"
+                for x in next((t["parts"] for t in it["script"].get("timeline", [])
+                               if t["beat"] == "hook" and t.get("parts")), [])) + "\n"
+            + f"- 대본(비트 초): " + " | ".join(f"{b['id']}({b['seconds']}s):{b['text']}"
+                                              for b in it["script"]["beats"]) + "\n"
+            f"- 스레드: {it['threads']['text'].replace(chr(10), ' / ')}\n"
+            f"- 릴스 캡션: {it['reels']['caption'].replace(chr(10), ' / ')}\n"
+            f"- 블로그 제목: {it['blog']['title']}")
+    return (
+        "너는 쇼핑 쇼츠·SNS 발행 전 검수자다. 아래 원고를 주장별로만 판정하라.\n"
+        "다른 자료를 쓰지 말고, 원고에 없는 사실은 만들지 마라. 모르면 INSUFFICIENT.\n\n"
+        f"[판정할 주장]\n{claims}\n\n"
+        "[원고]\n" + "\n\n".join(blocks) + "\n\n"
+        "[출력 — JSON만]\n"
+        '{"verdicts":[{"id":"G1","verdict":"TRUE|FALSE|INSUFFICIENT","why":"한 문장"}],'
+        '"fixes":[{"item_id":"...","issue":"...","fix":"..."}]}'
+    )
+
+
+def step_review(args, items: list[dict], run: str) -> dict:
+    if args.dry or args.no_review:
+        for item in items:
+            if item["status"] == "content_ready":
+                item["status"] = "hold_review_required"
+            item["review"] = dict(status="not_reviewed", path="none")
+        return stage("review", "skipped", True,
+                     "교차검수 생략(--dry/--no-review) — 검수 없는 항목은 hold 로 표시",
+                     items_held=sum(1 for i in items if i["status"].startswith("hold")))
+    prompt = review_prompt(items)
+    engine = switcher.status_summary(timeout=8) if switcher.configured() else dict(configured=False)
+    result = dict(engine=engine)
+
+    # 이 좌석의 브라우저(에이전트가 직접 조작) 결과가 있으면 그것을 먼저 쓴다 — 존 님 지시 #8558.
+    web_votes_path = STATE / f"web_votes_{run}.json"
+    web_votes = _read_json(web_votes_path, None)
+    if web_votes:
+        votes = []
+        for row in web_votes.get("votes") or []:
+            raw = str(row.get("text") or "")
+            if not raw and row.get("text_file"):
+                try:
+                    raw = (STATE / str(row["text_file"])).read_text(encoding="utf-8")
+                except Exception:
+                    raw = ""
+            parsed = P.parse_json_block(raw)
+            if parsed:
+                votes.append(dict(slot_id=row.get("slot_id"), model=row.get("model"),
+                                  data=parsed, surface="web"))
+        result.update(path="web", votes=votes, web_votes_file=str(web_votes_path),
+                      slot_report=[dict(slot_id=v["slot_id"], model=v["model"], surface="web")
+                                   for v in votes])
+    elif args.pause_for_web:
+        STATE.mkdir(parents=True, exist_ok=True)
+        (STATE / f"pending_{run}.json").write_text(
+            json.dumps(dict(run_id=run, at=now_iso(), prompt=prompt, items=items,
+                            products_count=args._products_count,
+                            offered_to=["kori-dss", "kori-cstar"],
+                            how_to=["에이전트가 gemini.google.com/u/8/app, /u/7/app 에 프롬프트를 넣고",
+                                    "응답 원문을 state/autopilot/web_votes_<run>.json 에 저장",
+                                    f"python3 tools/autopilot_pipeline.py --finalize {run}"]),
+                       ensure_ascii=False, indent=1), encoding="utf-8")
+        (STATE / "review_prompt.txt").write_text(prompt, encoding="utf-8")
+        return stage("review", "semi", True,
+                     f"웹 검수 대기 — 프롬프트 {STATE / 'review_prompt.txt'} · "
+                     f"투표 파일 {web_votes_path.name} 작성 후 --finalize {run}",
+                     prompt_path=str(STATE / "review_prompt.txt"), run_id=run)
+    elif engine.get("configured") and engine.get("reachable"):
+        jobs = [switcher.Job(goal="쇼핑 쇼츠·SNS 원고 발행 전 교차검수", kind="research",
+                             gaps=[txt for _, txt in REVIEW_CLAIMS], context=prompt[:6000],
+                             acceptance=["JSON verdicts 5개", "FALSE 항목은 fixes 로 지적"],
+                             meta={"queue": "shorts-autopilot", "review": "cross"},
+                             job_id=f"{run}-review")]
+        batch = switcher.submit_many(jobs, out_dir=STATE / f"engine_{run}")
+        result.update(engine_batch=batch["counts"], path="engine")
+        votes = []
+        for entry in batch["buckets"]["success"]:
+            parsed = P.parse_json_block(entry["result"].get("output", ""))
+            if parsed:
+                votes.append(dict(slot_id=entry["result"].get("account_id"),
+                                  model=entry["result"].get("mode"), data=parsed))
+        result["votes"] = votes
+        result["human_tasks"] = [t for b in ("human", "failed")
+                                 for e in batch["buckets"][b] for t in e.get("human_tasks", [])]
+        result["mode"] = "engine"
+        result["counts"] = batch["counts"]
+    else:
+        pool = P.Pool()
+        web_ready = bool(pool.ready("web"))
+        if not (web_ready or pool.ready("api")):
+            result.update(path="none", votes=[], mode="offline")
+        else:
+            fan = pool.fanout(prompt, votes=args.votes, json_mode=True)
+            votes = []
+            for row in fan["results"]:
+                if not row.get("ok"):
+                    continue
+                parsed = P.parse_json_block(row.get("text", ""))
+                if parsed:
+                    votes.append(dict(slot_id=row["slot_id"], model=row["model"], data=parsed))
+            result.update(path="web" if web_ready else "api",
+                          pool={k: fan[k] for k in ("ok", "failed", "distinct_slots",
+                                                    "distinct_models", "surfaces")},
+                          votes=votes, slot_report=fan["assignments"])
+
+    agg = P.aggregate_votes(result.get("votes") or [])
+    if result.get("ultra", {}).get("used"):
+        agg = P.aggregate_votes(result.get("votes") or [])
+    result["aggregate"] = agg
+    result["pool_status"] = P.Pool().status()
+    bad = [cid for cid, row in agg.items() if row["majority"] == "FALSE"]
+    unclear = [cid for cid, row in agg.items()
+               if not row["majority"] and row["votes"].get("TRUE", 0) < 2]
+    for item in items:
+        item["review"] = dict(aggregate=agg, path=result.get("path"),
+                              status="hold" if (bad or unclear or not agg) else "passed")
+        if item["status"] == "content_ready":
+            if bad:
+                item["status"] = "hold_review_failed"
+            elif unclear or not agg:
+                item["status"] = "hold_review_required"
+    quorum = len(result.get("votes") or [])
+    result["quorum"] = quorum
+    result["ultra"] = ultra.explain()
+    need_ultra = (bool(getattr(args, "ultra", False)) or quorum < 2) and not getattr(args, "no_ultra", False)
+    if need_ultra and ultra.configured():
+        gate = ultra.review(prompt)
+        verdicts = P.parse_json_block(gate.get("text", "")) if gate.get("ok") else None
+        result["ultra"].update(used=True, ok=bool(gate.get("ok")),
+                               model=gate.get("model", ""),
+                               verdicts=(verdicts or {}).get("verdicts", []),
+                               fixes=(verdicts or {}).get("fixes", []),
+                               code=gate.get("code", ""))
+        if verdicts:
+            result.setdefault("votes", []).append(
+                dict(slot_id="claude-ultra", model=gate.get("model", "claude"), data=verdicts))
+            quorum = len(result["votes"])
+            result["quorum"] = quorum
+    elif need_ultra:
+        result["ultra"].update(used=False, reason="ANTHROPIC_API_KEY 없음 — 게이트 생략")
+    result["quorum_met"] = quorum >= 2
+    if agg and not bad and result["quorum_met"]:
+        for item in items:
+            if item["status"] == "content_ready":
+                item["status"] = "ready_to_publish"
+    elif agg and not bad and not result["quorum_met"]:
+        for item in items:
+            if item["status"] == "content_ready":
+                item["status"] = "hold_review_required"
+        result["hold_reason"] = f"정족수 미달({quorum}<2) — 한 계정의 판정만으로 발행하지 않는다"
+    detail = (f"경로 {result.get('path')} · 응답 {len(result.get('votes') or [])}건 · "
+              f"주장 {len(agg)}개 판정" + (f" · 반대 {', '.join(bad)}" if bad else "")
+              + ("" if result["quorum_met"] else " · 정족수 미달(보류)"))
+    mode = "auto" if agg else "blocked"
+    return stage("review", mode, bool(agg or result.get("path") == "none"), detail,
+                 review=result)
+
+
+# ------------------------------------------------------------------ runner
+def _read_json(path: Path, default):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        return default
+
+
+def _write_status_files(status: dict) -> None:
+    body = json.dumps(status, ensure_ascii=False, indent=1)
+    STATE.mkdir(parents=True, exist_ok=True)
+    (STATE / "last_run.json").write_text(body, encoding="utf-8")
+    STATUS_DOC.parent.mkdir(parents=True, exist_ok=True)
+    STATUS_DOC.write_text(body, encoding="utf-8")
+
+
+def _write_history(items: list[dict]) -> None:
+    path = STATE / "history.json"
+    data = _read_json(path, {}) or {}
+    used = list(data.get("used_product_ids") or [])
+    for item in items:
+        if item["product_id"] not in used:
+            used.append(item["product_id"])
+    data.update(used_product_ids=used[-500:], updated_at=now_iso())
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def _assemble_status(rid, started, stages, items, products_count, args) -> dict:
+    pool_status = P.Pool().status()
+    return dict(
+        schema="autopilot_status@1", run_id=rid, generated_at=now_iso(),
+        elapsed_s=round(time.time() - started, 1), origin=SHORT_LINK_ORIGIN,
+        dry=bool(args.dry), stages=stages, pool=pool_status,
+        engine=switcher.status_summary(timeout=3) if switcher.configured() else dict(configured=False),
+        items=[dict(item_id=i["item_id"], product_id=i["product_id"], name=i["name"],
+                    price_krw=i["price_krw"], category=i["category"], status=i["status"],
+                    short_url=i["link"]["short_url"], slug=i["link"]["slug"],
+                    blog_title=i["blog"]["title"], seconds=i["script"]["seconds"],
+                    rules_ok=i["rules"]["ok"], review=(i.get("review") or {}).get("status"))
+               for i in items],
+        totals=dict(products=products_count, items=len(items),
+                    links=sum(1 for i in items if i["link"].get("short_url")),
+                    ready=sum(1 for i in items if i["status"] == "ready_to_publish"),
+                    hold=sum(1 for i in items if str(i["status"]).startswith("hold")),
+                    rejected=0,
+                    auto_stages=sum(1 for s in stages if s["mode"] == "auto"),
+                    blocked_stages=sum(1 for s in stages if s["mode"] in ("blocked", "semi"))),
+    )
+
+
+def finalize(args) -> dict:
+    """웹 좌석 검수 결과를 받아 실행을 끝낸다(--pause-for-web 으로 멈춘 실행)."""
+    rid = args.finalize
+    pending = _read_json(STATE / f"pending_{rid}.json", None)
+    if not pending:
+        raise SystemExit(f"대기 중인 실행이 없다: state/autopilot/pending_{rid}.json")
+    items = pending["items"]
+    previous = _read_json(STATE / "last_run.json", {}) or {}
+    stages = [s for s in (previous.get("stages") or []) if s.get("stage") not in ("review", "sync")]
+    started = time.time()
+    review_stage = step_review(args, items, rid)
+    for st in stages:
+        if st["stage"] == "content":
+            st["detail"] = (f"{len(items)}건 생성 · 규칙 통과 "
+                            f"{sum(1 for i in items if i['rules']['ok'])} "
+                            f"(script_rules v4 · sns_viral_rules v1)")
+    products_count = pending.get("products_count") or (previous.get("totals") or {}).get("products", 0)
+    status = _assemble_status(rid, started, stages + [review_stage], items, products_count, args)
+    _write_status_files(status)
+    sync_stage = step_sync(args, status, rid)
+    status["stages"].insert(4, sync_stage)
+    status["ok"] = all(s["ok"] for s in status["stages"])
+    _write_status_files(status)
+    if not args.dry:
+        _run_sync_tool(args)
+        if args.push:
+            status["push"] = _git_push_gisablog(rid)
+            _write_status_files(status)
+    status["next"] = _next_hint(status)
+    (STATE / f"pending_{rid}.json").unlink(missing_ok=True)
+    return status
+
+
+def _next_hint(status: dict) -> str:
+    t = status["totals"]
+    if t["ready"]:
+        return "발행 가능 원고 있음 — 렌더 후 publish_all --mode draft (사람 승인 후 live)"
+    if t["hold"]:
+        return "보류 있음 — 검수 반대/정족수 미달 항목을 사람이 확인"
+    return "사람: DASH_PIN 넣고 links SQL apply → 렌더 → publish_all --mode draft"
+
+
+def run(args) -> dict:
+    rid = run_id()
+    started = time.time()
+    args._products_count = 0
+    products_stage, products = step_products(args)
+    args._products_count = products_stage.get("count", 0)
+    content_stage, items = (stage("content", "skipped", False, "상품 단계 실패"), [])
+    if products:
+        content_stage, items = step_content(args, products, rid)
+    links_stage = (step_links(args, items, rid) if items
+                   else stage("links", "skipped", False, "원고 없음"))
+    publish_stage = (step_publish(args, items, rid) if items
+                     else stage("publish", "skipped", False, "원고 없음"))
+    review_stage = (step_review(args, items, rid) if items
+                    else stage("review", "skipped", False, "원고 없음"))
+    status = _assemble_status(rid, started,
+                              [products_stage, content_stage, links_stage, publish_stage,
+                               review_stage], items, products_stage.get("count", 0), args)
+    status["totals"]["links"] = links_stage.get("rows", 0)
+    status["totals"]["rejected"] = content_stage.get("rejected", 0)
+    # J-Hub 동기화가 읽을 수 있도록 '동기화 이전' 상태를 먼저 쓴다(단계 순서 ①~④,⑥).
+    _write_status_files(status)
+    sync_stage = step_sync(args, status, rid)
+    status["stages"].insert(4, sync_stage)
+    status["totals"]["auto_stages"] += 1 if sync_stage["mode"] == "auto" else 0
+    status["totals"]["blocked_stages"] += 1 if sync_stage["mode"] in ("blocked", "semi") else 0
+    status["ok"] = all(s["ok"] for s in status["stages"])
+    _write_status_files(status)
+    if not args.dry:
+        _run_sync_tool(args)          # 최종 상태(6단계)를 J-Hub 에 다시 반영
+        if args.push:
+            status["push"] = _git_push_gisablog(rid)
+            _write_status_files(status)
+    status["next"] = _next_hint(status)
+
+    _write_history(items)
+    return status
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="autopilot_pipeline", description="전체 자동화 파이프라인")
+    ap.add_argument("--products", default=str(DEFAULT_PRODUCTS))
+    ap.add_argument("--limit", type=int, default=3)
+    ap.add_argument("--dry", action="store_true", help="외부 전송·파일 기록 없이 계획만")
+    ap.add_argument("--crawl", action="store_true", help="크롤러 키가 있으면 상품 DB 갱신 시도")
+    ap.add_argument("--web", action="store_true", help="교차검수를 브라우저 웹 세션 우선으로")
+    ap.add_argument("--votes", type=int, default=0, help="검수 응답 수(0=풀 전체)")
+    ap.add_argument("--no-review", action="store_true")
+    ap.add_argument("--push", action="store_true", help="gisablog 커밋·푸시")
+    ap.add_argument("--ultra", action="store_true",
+                    help="정족수가 차도 Claude Ultra 최종 검증을 한 번 더 돌린다")
+    ap.add_argument("--no-ultra", action="store_true")
+    ap.add_argument("--pause-for-web", action="store_true",
+                    help="웹 좌석(에이전트 브라우저) 검수를 기다리며 멈춘다")
+    ap.add_argument("--finalize", default="", help="멈춘 실행 id 를 이어서 끝낸다")
+    ap.add_argument("--json", action="store_true")
+    args = ap.parse_args(argv)
+
+    status = finalize(args) if args.finalize else run(args)
+    if args.json:
+        print(json.dumps(dict(ok=status["ok"], run_id=status["run_id"], totals=status["totals"],
+                              stages=[dict(stage=s["stage"], mode=s["mode"], ok=s["ok"],
+                                           detail=s["detail"]) for s in status["stages"]],
+                              pool=dict(ready=status["pool"]["ready"],
+                                        ready_web=status["pool"]["ready_web"],
+                                        ready_api=status["pool"]["ready_api"],
+                                        logged_out=status["pool"]["logged_out"]),
+                              next=status["next"]), ensure_ascii=False, indent=1))
+    else:
+        print(f"자동화 파이프라인 {status['run_id']} · {status['elapsed_s']}s · "
+              f"{'통과' if status['ok'] else '일부 막힘'}")
+        for s in status["stages"]:
+            print(f"  {s['stage']:9s} {s['label']:4s} {'O' if s['ok'] else 'X'}  {s['detail']}")
+        t = status["totals"]
+        print(f"  → 상품 {t['products']} · 원고 {t['items']} · 링크 {t['links']} · "
+              f"발행가능 {t['ready']} · 보류 {t['hold']}")
+        print(f"  → 풀: 총 {status['pool']['size']} · 웹 {status['pool']['ready_web']} · "
+              f"API {status['pool']['ready_api']} · logged_out {len(status['pool']['logged_out'])}")
+    return 0 if status["ok"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
