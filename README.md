@@ -305,7 +305,7 @@ python3 -c "from studio import presets, hooks; print(presets.formats_by_auto(85)
 
 ## 11. 대본·연출 룰 v4 (2026-11-30 딥리서치)
 
-쿠팡 파트너스 쇼핑 쇼츠를 **실제로 수집**(영상 327편·쇼츠 987편·채널 52개)하고 NotebookLM·Gemini Deep Research로 교차분석한 결과를 코드로 고정했습니다. 전체 근거·표·출처 등급은 [`docs/DEEP_RESEARCH_100.md`](docs/DEEP_RESEARCH_100.md), 원자료는 `docs/deep100/`.
+쿠팡 파트너스 쇼핑 쇼츠를 **실제로 수집**(영상 327편·쇼츠 987편·채널 53개)하고 NotebookLM·Gemini Deep Research로 교차분석한 결과를 코드로 고정했습니다. 전체 근거·표·출처 등급은 [`docs/DEEP_RESEARCH_100.md`](docs/DEEP_RESEARCH_100.md), 원자료는 `docs/deep100/`.
 
 `studio/script_rules.py` 가 강제하는 것(테스트 13개, 전체 152개 통과):
 

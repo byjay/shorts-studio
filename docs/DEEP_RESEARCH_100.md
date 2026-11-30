@@ -6,7 +6,7 @@
 - 부속 파일
   - `deep100/ref_video_OSjDgYWSDWU.md` — 존 님 레퍼런스 영상 자막 전문·훅 5단·링크 퍼널
   - `deep100/notebooklm_answer.md` — NotebookLM 교차분석 답변 원문
-  - `deep100/videos_raw.json`(327편) · `shorts_all.json`(987편) · `channel_bench.json`(채널 52개) · `digest_sources.txt`(NotebookLM 입력 데이터)
+  - `deep100/videos_raw.json`(327편) · `shorts_all.json`(987편) · `channel_bench.json`(채널 53개) · `digest_sources.txt`(NotebookLM 입력 데이터)
   - 레퍼런스 영상 화면: `browser/gemini-deep-research-partial-*.pdf`
 
 ---
@@ -27,7 +27,7 @@
 |---|---|---|
 | 검색 수집 | YouTube InnerTube `search` (WEB, hl=en/ko) — 키워드 10개 × 3페이지 | **고유 영상 327개**(제목·채널·조회수·게시시점·길이) |
 | 채널 발굴 | `search` + 채널 필터(`params=EgIQAg%3D%3D`) — "쿠팡 추천템/꿀템/쇼핑쇼츠" | **쇼핑 쇼츠 채널 168개** |
-| 채널 실측 | ① 채널 RSS `feeds/videos.xml`(최근 15편, **정확한 업로드 시각·설명란 전문**) ② 쇼츠 탭 InnerTube browse(최대 48편 조회수) | **52개 채널**, 그중 쇼츠 보유 41개, **쇼츠 987편** |
+| 채널 실측 | ① 채널 RSS `feeds/videos.xml`(최근 15편, **정확한 업로드 시각·설명란 전문**) ② 쇼츠 탭 InnerTube browse(최대 48편 조회수) | **53개 채널**, 그중 쇼츠 보유 41개, **쇼츠 987편** |
 | 레퍼런스 | 브라우저로 유튜브 시청 페이지 → **스크립트 패널** 열어 자동 자막 전문 | 17:25 전문 확보(부속 파일) |
 | 교차분석 | NotebookLM(소스 15개) + Gemini Deep Research 2회 | §6·§7 |
 
