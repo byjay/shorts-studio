@@ -46,9 +46,33 @@ v3(1080p/H.264 Constrained Baseline/JPEG 중간압축)를 **2160×3840 60fps / H
 |---|---|---|---|
 | SSIM(구조 일치) | — | (아래 표) | HQ를 1080으로 줄여 비교 |
 | Laplacian(샤프니스) | 486~687 | 4K 원본 168~280 / **1080 환산 498~705** | 해상도가 다르면 원본 수치 비교 불가 → 1080 환산으로 비교 |
-| 에지 선명도(상위 1% 그래디언트) | | | |
 
-> 수치는 `out/compare_01/metrics.json`에 원본 그대로 있다. 이 문서 작성 시점의 렌더 진행 상황에 맞춰 채운다.
+
+**실측(캡슐세제 v3 0~9.4초 구간, 13프레임 표본)** — `out/compare_01_frames.json`
+
+| 지표 | v3 (1080p) | HQ | 차이 |
+|---|---:|---:|---|
+| SSIM(구조 일치, HQ를 1080으로 축소 비교) | — | **0.9732** | 같은 그림 확인(대본·레이아웃 동일) |
+| PSNR | — | 31.33 dB | 인코딩·업스케일 차이 |
+| Laplacian(샤프니스) | **522.9** | 1,080 환산 **606.3** | **+15.9%** |
+| Laplacian 4K 원본 | — | 229.6 | 해상도가 달라 직접 비교 불가 |
+| 비트레이트 | 11.4 Mbps | 28.9 Mbps(01 4K 구간) / 16.5 Mbps(02) | 4배 픽셀 |
+| 프로파일 | Constrained Baseline | **High** | B프레임·CABAC |
+
+1:1 크롭 비교: `work/shorts_hq/out/preview_compare.png` (왼쪽 v3, 오른쪽 HQ).
+
+**영상 대 영상 비교(9.13초 샘플, `out/compare_01/metrics.json`)**: SSIM 0.970 · PSNR 33.24 dB ·
+Laplacian 538.7 → 569.9(1080 환산, +5.8%) · 비트레이트 11.4 → 38.1 Mbps(3.27배) · 해상도 4배.
+
+## 4-1. 산출물 파일
+
+| 파일 | 내용 |
+|---|---|
+| `work/shorts_hq/out/02-qcy-t13-directed-4k.mp4` | **36.4초 / 2160×3840 / 60fps / H.264 High / 76MB** — 디렉터 11장면·8컷 |
+| `work/shorts_hq/out/01-clean-drop-4k-9s.mp4` | 캡슐세제 4K60 9.4초 샘플(562프레임) |
+| `work/shorts_hq/out/preview_compare.png` | v3 vs HQ 1:1 크롭 |
+| `work/shorts_hq/out/director/02-qcy-t13/director.json` / `.md` | 렌더러 계약 / 사람 검수용 연출표 |
+| `work/shorts_hq/out/qa/02-qcy-t13.json` | QA 게이트 결과 |
 
 ## 5. 디렉터(연출) — `docs/DIRECTOR.md`
 
@@ -70,6 +94,18 @@ v3(1080p/H.264 Constrained Baseline/JPEG 중간압축)를 **2160×3840 60fps / H
 
 `docs/CODEB_APP.md` — 실측 DNS 상태, 목표 레코드, 대시보드/API 절차, 검증 스크립트.
 **DNS 변경은 미실행**(Cloudflare 토큰 없음). `scripts/connect_codeb_domain.sh`, `scripts/verify_codeb_domain.py` 포함.
+
+## 7-1. QA 게이트 결과 (2026-12-01 00:3x 기준)
+
+`python3 qa_gate.py 02-qcy-t13` — **FAIL (voice)**, 사진·리뷰는 PASS.
+
+| 검사 | 결과 | 근거 |
+|---|---|---|
+| 존 님 목소리 | **FAIL → 폴백 플래그로만 통과** | 렌더 음성 = edge-tts. 복제 엔진은 24자 285초 초과로 30초 대본 불가 |
+| 실물 사진 5컷 | **PASS (7컷)** | 11장면 중 10장면 프레임의 사진 영역 ↔ 원본 사진 NCC 0.72~0.95 |
+| 리뷰 요약 | **PASS** | 리뷰 장면 + "42,202개·84%" 나레이션 근거 |
+
+→ 이번 결과물은 **2/3 통과**. 목소리 축은 GPU/HTTP 복제 엔진 또는 서버 모드가 필요하다(§6).
 
 ## 8. 남은 일
 

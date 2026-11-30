@@ -108,10 +108,11 @@ def main(base: Path, cand: Path, out_dir: Path, label: str = ''):
     pb, pc = probe(base), probe(cand)
     rows = []
     shots = []
-    for t in TIMES:
+    limit = min(pb.get('duration_s', 1e9), pc.get('duration_s', 1e9)) - 0.4
+    for t in [x for x in TIMES if x < limit]:
         try:
             fb, fc = grab(base, t), grab(cand, t)
-        except SystemExit:
+        except Exception:  # noqa: BLE001
             continue
         # 기준(1080폭)으로 후보를 내려 같은 크기에서 비교
         target_w = fb.shape[1]
@@ -156,9 +157,9 @@ def main(base: Path, cand: Path, out_dir: Path, label: str = ''):
     # 같은 지점 1:1 크롭 비교 이미지 (텍스트 영역 + 상품 영역)
     if shots:
         t, fb, fc = shots[len(shots) // 2]
-        crop_w, crop_h = 540, 960
+        crop_w, crop_h = 540, 700
         x = fb.shape[1] // 2 - crop_w // 2
-        y = int(fb.shape[0] * 0.62)
+        y = min(int(fb.shape[0] * 0.60), fb.shape[0] - crop_h)
         a = fb[y:y + crop_h, x:x + crop_w]
         k = fc.shape[1] / fb.shape[1]
         b = cv2.resize(fc, (fb.shape[1], fb.shape[0]), interpolation=cv2.INTER_AREA)
