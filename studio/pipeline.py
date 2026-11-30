@@ -54,6 +54,22 @@ def ffmpeg() -> str:
 
 
 # ------------------------------------------------------------------- narration
+# [voice-clone] SHORTS_VOICE_PROFILE=voices/john 이면 등록된 목소리로 합성하고,
+# 설정이 없으면 기존 edge-tts 경로를 그대로 쓴다. 자세한 건 docs/VOICE_CLONE.md.
+VOICE_PROFILE_DIR = os.environ.get("SHORTS_VOICE_PROFILE", "").strip()
+_VOICE_CACHE = None
+
+
+def _voice():
+    global _VOICE_CACHE
+    if _VOICE_CACHE is None:
+        from studio import voice as V
+
+        prof = V.profile.VoiceProfile.load(VOICE_PROFILE_DIR)
+        _VOICE_CACHE = (prof, V.engines.pick_engine(prof))
+    return _VOICE_CACHE
+
+
 async def _tts(text: str) -> bytes:
     comm = edge_tts.Communicate(text, VOICE, rate=RATE)
     buf = bytearray()
@@ -67,6 +83,16 @@ def synth(text: str, wdir: str, idx: int) -> tuple[np.ndarray, float]:
     wav = os.path.join(wdir, f"v{idx:02d}.wav")
     meta = os.path.join(wdir, f"v{idx:02d}.json")
     if not (os.path.exists(wav) and os.path.exists(meta)):
+        if VOICE_PROFILE_DIR:
+            prof, engine = _voice()
+            res = engine.synthesize(prof, text=text, tone="explain", out_path=wav)
+            dur = res["duration_s"]
+            json.dump({"text": text, "voice": res.get("model"), "provider": res["provider"],
+                       "ref": res.get("ref"), "dur": dur},
+                      open(meta, "w", encoding="utf-8"), ensure_ascii=False)
+            with wave.open(wav) as w:
+                pcm = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32) / 32768.0
+                return pcm, w.getnframes() / w.getframerate()
         mp3 = os.path.join(wdir, f"v{idx:02d}.mp3")
         data = asyncio.run(_tts(text))
         with open(mp3, "wb") as f:

@@ -1,0 +1,270 @@
+"""합성 엔진.
+
+세 갈래를 같은 인터페이스로 감싼다:
+
+  LocalCrispASR  -- 로컬 CPU에서 CrispASR(ggml) 바이너리 + CosyVoice3 0.5B(Apache-2.0)
+                    존 님 목소리 레퍼런스(음성+대본)로 제로샷 복제. 이 서버(4GB/2코어)에서도 돈다.
+  HttpEngine     -- 같은 CrispASR 서버를 GPU(Colab T4 등)에 띄워 OpenAI 호환 API로 호출.
+                    대역폭만 있으면 Qwen3-TTS 1.7B 등 더 큰 모델로 같은 프로필을 그대로 쓴다.
+  EdgeEngine     -- 마지막 폴백(ko-KR 신경망 음성). 목소리 복제 아님.
+
+엔진 선택 우선순위 (profile.engine == "auto"):
+  1) SHORTS_TTS_URL 이 있으면 HttpEngine
+  2) CrispASR 바이너리가 있으면 LocalCrispASR
+  3) 그 외 EdgeEngine
+"""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import time
+import urllib.error
+import urllib.request
+
+from . import preprocess
+
+#: 음성 복제는 "본인 목소리"만 등록한다는 전제. CrispASR은 이 확인 없이는 복제를 거부한다.
+CONSENT_FLAG = "--i-have-rights"
+
+
+class EngineError(RuntimeError):
+    pass
+
+
+def _env_path(*cands: str) -> str | None:
+    for c in cands:
+        if c and os.path.exists(c):
+            return c
+    return None
+
+
+def find_crispasr() -> str | None:
+    """CrispASR 실행 파일 탐색."""
+    env = os.environ.get("CRISPASR_BIN")
+    if env:
+        return env if os.path.exists(env) else None
+    here = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    return _env_path(
+        os.path.join(here, "models", "crispasr", "crispasr"),
+        os.path.expanduser("~/.crispasr/bin/crispasr"),
+        os.path.expanduser("~/.local/bin/crispasr"),
+        shutil.which("crispasr") or "",
+    )
+
+
+def find_models_dir() -> str | None:
+    env = os.environ.get("CRISPASR_MODELS")
+    if env:
+        return env
+    here = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    for c in (os.path.join(here, "models", "tts"), os.path.expanduser("~/.crispasr/models")):
+        if os.path.isdir(c):
+            return c
+    return None
+
+
+class Engine:
+    name = "base"
+
+    def synthesize(self, prof, text: str, tone: str = "explain", out_path: str = "out.wav") -> dict:
+        raise NotImplementedError
+
+    # 후처리: 무음 트림 + 쇼츠 기준(-16 LUFS) 라우드니스
+    def _post(self, path: str, loudnorm: bool = True) -> float:
+        tmp = path + ".tmp.wav"
+        af = "highpass=f=70,loudnorm=I=-16:TP=-1.5:LRA=11" if loudnorm else "anull"
+        preprocess.run([preprocess.ffmpeg_bin(), "-y", "-v", "error", "-i", path,
+                        "-af", af, "-ac", "1", "-ar", "24000", tmp])
+        os.replace(tmp, path)
+        x, sr = preprocess.read_wav(path)
+        return round(len(x) / sr, 2)
+
+
+class LocalCrispASR(Engine):
+    """로컬 CPU 추론. CosyVoice3 0.5B(Apache-2.0) 기본, Qwen3-TTS 0.6B 선택 가능."""
+    name = "crispasr-local"
+
+    def __init__(self, backend: str = "cosyvoice3-tts", threads: int = 1,
+                 binary: str | None = None, models_dir: str | None = None,
+                 timeout: int = 900):
+        self.backend = backend
+        self.threads = threads
+        self.binary = binary or find_crispasr()
+        self.models_dir = models_dir or find_models_dir()
+        self.timeout = timeout
+
+    def available(self) -> bool:
+        return bool(self.binary and os.path.exists(self.binary))
+
+    def build_cmd(self, ref_wav: str, ref_text: str, text: str, out_path: str,
+                  language: str = "ko") -> list[str]:
+        cmd = [self.binary, "--backend", self.backend, "-m", self._model_arg()]
+        codec = self._codec_arg()
+        if codec:
+            cmd += ["--codec-model", codec]
+        cmd += [
+            "-t", str(self.threads),
+            "-tl", language,
+            "--voice", ref_wav,
+            "--ref-text", ref_text,
+            CONSENT_FLAG,
+            "--no-spoken-disclaimer",
+            "--accept-marking-responsibility",
+            "--tts", text,
+            "--tts-output", out_path,
+        ]
+        return cmd
+
+    def _model_arg(self) -> str:
+        # 모델 파일이 있으면 그걸, 없으면 `auto`(해당 백엔드 기본 모델을 받아서 씀)
+        if self.models_dir:
+            for fn in ("cosyvoice3-llm-q4_k.gguf", "qwen3-tts-12hz-0.6b-base-q4_k.gguf"):
+                p = os.path.join(self.models_dir, fn)
+                if os.path.exists(p) and self.backend.split("-")[0] in fn:
+                    return p
+        return "auto"
+
+    def _codec_arg(self) -> str | None:
+        if self.models_dir:
+            p = os.path.join(self.models_dir, "qwen3-tts-tokenizer-12hz.gguf")
+            if os.path.exists(p) and "qwen3" in self.backend:
+                return p
+        return None
+
+    def synthesize(self, prof, text: str, tone: str = "explain",
+                   out_path: str = "out.wav", loudnorm: bool = True) -> dict:
+        if not self.available():
+            raise EngineError("CrispASR 바이너리를 찾지 못했습니다(CRISPASR_BIN).")
+        ref = prof.ref_for(tone)
+        ref_wav = prof.abs(ref.wav)
+        os.makedirs(os.path.dirname(os.path.abspath(out_path)) or ".", exist_ok=True)
+        t0 = time.time()
+        last_err = ""
+        for attempt in range(2):  # 2코어 4GB 환경은 간헐적 OOM이 있어 1회 재시도
+            if os.path.exists(out_path):
+                os.remove(out_path)
+            cmd = self.build_cmd(ref_wav, ref.text, text, out_path, prof.language)
+            p = subprocess.run(cmd, capture_output=True, timeout=self.timeout)
+            err = p.stderr.decode("utf-8", "ignore")
+            if p.returncode == 0 and os.path.exists(out_path) and os.path.getsize(out_path) > 4096:
+                dur = self._post(out_path, loudnorm=loudnorm)
+                return {
+                    "ok": True, "provider": self.name, "backend": self.backend,
+                    "model": os.path.basename(self._model_arg()), "tone": tone,
+                    "ref": ref.wav, "out": out_path, "duration_s": dur,
+                    "elapsed_s": round(time.time() - t0, 1),
+                    "rtf": round((time.time() - t0) / max(dur, 0.01), 1),
+                    "attempts": attempt + 1, "log_tail": err[-600:],
+                }
+            last_err = err
+            low = err.lower()
+            if not any(k in low for k in ("bad_alloc", "insufficient memory", "alloc_graph failed",
+                                          "resource temporarily unavailable")):
+                break  # 메모리 문제가 아니면 재시도 무의미
+            time.sleep(2)
+        raise EngineError(
+            "로컬 합성 실패(2회 시도). 마지막 로그 끝부분:\n" + last_err[-1200:]
+        )
+
+
+class HttpEngine(Engine):
+    """원격 CrispASR 서버(OpenAI 호환 `/v1/audio/speech`)."""
+    name = "crispasr-http"
+
+    def __init__(self, base_url: str, backend: str = "cosyvoice3-tts",
+                 api_key: str | None = None, timeout: int = 600):
+        self.base_url = base_url.rstrip("/")
+        self.backend = backend
+        self.api_key = api_key or os.environ.get("SHORTS_TTS_KEY", "")
+        self.timeout = timeout
+
+    def synthesize(self, prof, text: str, tone: str = "explain",
+                   out_path: str = "out.wav", loudnorm: bool = True) -> dict:
+        ref = prof.ref_for(tone)
+        # 서버 규약: --voice-dir 안의 <이름>.wav + <이름>.txt 를 그대로 쓴다.
+        voice = os.path.splitext(ref.wav)[0]
+        body = {
+            "model": self.backend,
+            "input": text,
+            "voice": voice,
+            "language": prof.language,
+            "response_format": "wav",
+            "consent_attestation": "본인(화자) 목소리, 화자 동의 확인함 — shorts-studio enroll",
+        }
+        data = json.dumps(body).encode()
+        req = urllib.request.Request(
+            self.base_url + "/v1/audio/speech", data=data,
+            headers={"Content-Type": "application/json",
+                     **({"Authorization": f"Bearer {self.api_key}"} if self.api_key else {})},
+        )
+        t0 = time.time()
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                payload = r.read()
+        except urllib.error.HTTPError as e:
+            raise EngineError(f"원격 TTS {e.code}: {e.read()[:400]!r}") from None
+        except urllib.error.URLError as e:
+            raise EngineError(f"원격 TTS 연결 실패({self.base_url}): {e.reason}") from None
+        with open(out_path, "wb") as f:
+            f.write(payload)
+        dur = self._post(out_path, loudnorm=loudnorm)
+        return {"ok": True, "provider": self.name, "backend": self.backend,
+                "model": self.backend, "tone": tone, "ref": ref.wav, "out": out_path,
+                "duration_s": dur, "elapsed_s": round(time.time() - t0, 1),
+                "rtf": round((time.time() - t0) / max(dur, 0.01), 1)}
+
+
+class EdgeEngine(Engine):
+    """폴백: edge-tts. 목소리 복제가 아니라 최후 수단."""
+    name = "edge-tts"
+
+    def __init__(self, voice: str = "ko-KR-InJoonNeural", rate: str = "+8%"):
+        self.voice = voice
+        self.rate = rate
+
+    def synthesize(self, prof, text: str, tone: str = "explain",
+                   out_path: str = "out.wav", loudnorm: bool = True) -> dict:
+        import asyncio
+
+        import edge_tts
+
+        t0 = time.time()
+        mp3 = out_path + ".mp3"
+
+        async def _go():
+            await edge_tts.Communicate(text, self.voice, rate=self.rate).save(mp3)
+
+        asyncio.run(_go())
+        preprocess.run([preprocess.ffmpeg_bin(), "-y", "-v", "error", "-i", mp3,
+                        "-ac", "1", "-ar", "24000", out_path])
+        os.remove(mp3)
+        dur = self._post(out_path, loudnorm=loudnorm)
+        return {"ok": True, "provider": self.name, "backend": "edge",
+                "model": self.voice, "tone": tone, "ref": None, "out": out_path,
+                "duration_s": dur, "elapsed_s": round(time.time() - t0, 1),
+                "rtf": 0.0, "cloned": False}
+
+
+def pick_engine(prof) -> Engine:
+    """프로필/환경설정에 따라 엔진 선택."""
+    want = (getattr(prof, "engine", "auto") or "auto").lower()
+    url = os.environ.get("SHORTS_TTS_URL", "").strip()
+
+    if want in ("http", "remote") and url:
+        return HttpEngine(url, backend=os.environ.get("SHORTS_TTS_BACKEND", "cosyvoice3-tts"))
+    if want == "edge":
+        return EdgeEngine()
+    if want in ("local", "crispasr", "auto"):
+        if want == "auto" and url:
+            return HttpEngine(url, backend=os.environ.get("SHORTS_TTS_BACKEND", "cosyvoice3-tts"))
+        local = LocalCrispASR(
+            backend=os.environ.get("SHORTS_TTS_BACKEND", "cosyvoice3-tts"),
+            threads=int(os.environ.get("SHORTS_TTS_THREADS", "1")),
+        )
+        if local.available():
+            return local
+        if url:
+            return HttpEngine(url)
+    return EdgeEngine()

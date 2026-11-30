@@ -127,9 +127,34 @@ python3 -m json.tool out/gisa-01-commute/funnel.json | head -20
 주의할 점:
 
 - `--upload-r2` 는 **명시적으로 붙일 때만** 동작합니다. 자격증명이 없으면 `studio/r2.py` 가 스스로 건너뜁니다(업로드 실패가 렌더 실패가 되지 않게).
-- 나레이션은 키가 필요 없는 `edge-tts` 경로를 씁니다. 오프라인 환경이면 1)의 `render_demo.py` 로 파이프라인 자체를 확인하세요.
+- 나레이션은 기본이 키가 필요 없는 `edge-tts` 경로입니다. **내 목소리 복제**로 렌더하려면 아래 3-2를 보세요.
+- 오프라인 환경이면 1)의 `render_demo.py` 로 파이프라인 자체를 확인하세요.
 - 인코더는 저메모리 프로파일(`veryfast`, `-threads 1`, `rc-lookahead=2`)이 기본입니다. 느린 러너에서도 1.4GB OOM 없이 끝나도록 잡아둔 값이고, 화질을 조금 올리려면 `SHORTS_X264_PRESET=medium` 으로 올리면 됩니다.
 - R2 를 나중에 열 때는 `wrangler r2 bucket create shorts-studio` 한 줄과 GitHub 시크릿 3개만 추가하면 되고, 코드는 그대로입니다.
+
+
+## 3-2. 내 목소리 복제 나레이션 (보이스 클로닝)
+
+`edge-tts` 대신 **등록한 실사람 목소리**(예: 대표님 본인)로 나레이션을 뽑습니다.
+무료·오픈소스만 씁니다: 로컬 CPU는 CosyVoice3 0.5B(Apache-2.0),
+GPU(무료 Colab T4)는 Qwen3-TTS 1.7B(Apache-2.0). 자세한 조사·제약은 [`docs/VOICE_CLONE.md`](docs/VOICE_CLONE.md).
+
+```bash
+bash tools/fetch_tts_models.sh                     # 실행 파일 + 모델(약 1.2GB), GPU 불필요
+python3 voice_clone.py scripts                     # 녹음할 3톤 대본(후킹/설명/CTA) 출력
+python3 voice_clone.py enroll --audio ~/rec.m4a --profile voices/main
+python3 voice_clone.py say --profile voices/main --text "이거 진짜 물건이다 아이가" --tone hook --check
+
+SHORTS_VOICE_PROFILE=voices/main python3 studio/pipeline.py --short gisa-01-commute
+```
+
+- `SHORTS_VOICE_PROFILE` 이 없으면 기존 `edge-tts` 로 렌더합니다(기존 동작 보존).
+- 녹음은 **3문장, 문장 사이 1초 침묵, 15초 내외**가 가장 잘 붙습니다. 사투리 억양은
+  사투리로 읽은 레퍼런스 + 정확한 표기 대본이 있어야 보존됩니다.
+- GPU 서버(무료 Colab): `tools/colab_tts_server.ipynb` → 나온 URL을 `SHORTS_TTS_URL` 에 넣으면
+  같은 프로필로 더 큰 모델을 씁니다.
+- 합성 음성은 AI 생성물입니다. 업로드 시 플랫폼의 **AI 생성 콘텐츠 표시**를 켜고,
+  오디오 워터마크는 켜 둡니다(말로 하는 고지문만 끔 — 운영자가 고지 책임을 짐).
 
 ## 4. API
 
@@ -196,7 +221,7 @@ curl -s -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/
 | 항목 | 경로 | 비용 |
 |---|---|---|
 | 대본 | Gemini 3.1 Flash-Lite 무료 티어 | 0 |
-| 나레이션 | edge-tts(키 불필요) / Gemini TTS 무료 | 0 |
+| 나레이션 | edge-tts(키 불필요) / Gemini TTS 무료 / **내 목소리 복제(CosyVoice3·Qwen3-TTS, 오픈소스)** | 0 |
 | 이미지 | Workers AI flux-1-schnell, 10,000 뉴런/일 (1024² 4스텝 ≈ 57.6) | 0 |
 | 렌더 | GitHub Actions 공개 저장소 표준 러너 | 0 |
 | 저장 | D1 5GB / R2 10GB·송신료 무료 | 0 |
