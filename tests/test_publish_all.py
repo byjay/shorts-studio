@@ -38,7 +38,7 @@ _VIDEO = (_VIDEO_FILE.name,)
 
 
 def make_job(**kwargs) -> PublishJob:
-    base = dict(id="job1", video=_VIDEO[0], caption=f"{DISCLOSURE}\n선크림 15,900원\nhttps://gisablog.pages.dev/go/v3-sun",
+    base = dict(id="job1", video=_VIDEO[0], caption=f"{DISCLOSURE}\n선크림 15,900원\nhttps://go.blogreet.com/v3-sun",
                 go_slug="v3-sun", title="선크림, 1ml 단가부터", channels=["youtube"])
     base.update(kwargs)
     return PublishJob(**base)
@@ -108,7 +108,7 @@ class FakePage:
 
 class TestGate(unittest.TestCase):
     def test_affiliate_link_without_disclosure_is_blocked(self):
-        job = make_job(caption="선크림 15,900원\nhttps://gisablog.pages.dev/go/v3-sun")
+        job = make_job(caption="선크림 15,900원\nhttps://go.blogreet.com/v3-sun")
         result = gate_check(job)
         self.assertFalse(result["ok"])
         self.assertTrue(any("대가성" in b for b in result["blockers"]))
@@ -374,7 +374,7 @@ class TestManifest(unittest.TestCase):
             self.assertEqual(job.go_slug, "v3-clean-drop")
             self.assertIn("인스타", job.caption_for("instagram"))
             self.assertEqual(job.scheduled_at, "2026-12-02 09:00")
-            self.assertEqual(job.link, "https://gisablog.pages.dev/go/v3-clean-drop")
+            self.assertEqual(job.link, "https://go.blogreet.com/v3-clean-drop")
             # 매니페스트의 'youtube:@firstcstar' 는 채널 이름만 남긴다
             self.assertEqual(job.channels, ["youtube"])
 
