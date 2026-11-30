@@ -110,7 +110,7 @@ SHORTS_VOICE_PROFILE=voices/john python3 studio/pipeline.py --short gisa-01-comm
 | GPU | 없음 (`/dev/nvidia*` 없음) | CUDA 경로 불가 |
 | 프로세스당 데이터 | **2GiB** (RLIMIT_DATA) | 큰 모델은 `std::bad_alloc` |
 | 파일 1개 최대 | **512MiB** (RLIMIT_FSIZE) | 986MB Q8 모델은 저장 자체가 안 됨 |
-| 프로세스당 CPU 시간 | **300초** | 3.7초 오디오 ≈ 116초 → 한 줄 4초 내외가 한계 |
+| 프로세스당 CPU 시간 | **300초** | 3.8초 오디오 ≈ 116초, 34자(≈7초)는 300초 초과 |
 
 그래서 로컬 기본 모델은 **CosyVoice3 0.5B(Q4_K)** 입니다(파일 3개 합계 ~745MB, 각 512MiB 이하).
 
@@ -144,13 +144,20 @@ Qwen3-TTS(Apache) · CosyVoice3(Apache) · OpenVoice v2(MIT) · Zonos3(Apache)�
 
 ---
 
+### 긴 대본은 자동으로 쪼갠다
+
+로컬 CPU는 프로세스당 CPU 300초 제한이 있어 7초짜리 한 문장이 이미 한도를 넘습니다.
+그래서 `LocalCrispASR`은 글자 수 22자(≈3.5초)를 넘으면 **문장 → 절 → 글자** 순으로 나눠
+따로 합성하고 120ms 쉼으로 이어 붙입니다. 실측: 2조각(1.8s + 1.24s) → 3.16s 결과,
+총 239초. 한 줄이 길어도 실패하지 않지만, 20편 양산은 GPU 경로가 맞습니다.
+
 ## 5. 제약과 우회
 
 | 제약 | 로컬(CPU) | Colab T4(무료 GPU) |
 |---|---|---|
 | 모델 | CosyVoice3 0.5B | Qwen3-TTS 1.7B Base / VoxCPM2 |
 | 속도 | RTF 15~30 (4초 오디오 ≈ 1~2분) | RTF 0.1 이하 |
-| 한 줄 길이 | 4초 내외(300초 CPU 한도) | 제한 없음 |
+| 한 줄 길이 | **22자 단위로 자동 분할**(`SHORTS_TTS_MAX_CHARS`) 후 이어 붙임 | 제한 없음 |
 | 비용 | 0원 | 0원(무료 티어) |
 
 무료 Colab T4에서 CrispASR 서버를 띄우는 노트북: **`tools/colab_tts_server.ipynb`**

@@ -28,6 +28,47 @@ from . import preprocess
 #: 음성 복제는 "본인 목소리"만 등록한다는 전제. CrispASR은 이 확인 없이는 복제를 거부한다.
 CONSENT_FLAG = "--i-have-rights"
 
+#: 로컬 CPU에서 한 프로세스가 감당할 수 있는 글자 수.
+#: 실측: 21자(3.8초 오디오) = 116초, 34자 = 300초 초과(프로세스 CPU 한도).
+#: 안전하게 22자(≈3.5초)로 잡고, 넘으면 문장/절 단위로 나눠 합성 후 이어 붙인다.
+LOCAL_MAX_CHARS = int(os.environ.get("SHORTS_TTS_MAX_CHARS", "22"))
+
+
+def split_text(text: str, max_chars: int = LOCAL_MAX_CHARS) -> list[str]:
+    """문장 → 절 순서로 잘게 나눠 max_chars 이하 조각으로 묶는다."""
+    import re
+
+    text = text.strip()
+    if len(text) <= max_chars:
+        return [text] if text else []
+    # 1차: 문장 단위
+    parts = re.split(r"(?<=[.!?。？！])\s*", text)
+    # 2차: 아직 길면 쉼표 단위
+    out: list[str] = []
+    for p in parts:
+        if len(p) <= max_chars:
+            out.append(p)
+            continue
+        for q in re.split(r"(?<=[,،、])\s*", p):
+            out.append(q)
+    # 3차: 그래도 길면 글자 수로 강제 분할
+    chunks: list[str] = []
+    for p in out:
+        p = p.strip()
+        while len(p) > max_chars:
+            chunks.append(p[:max_chars])
+            p = p[max_chars:]
+        if p:
+            chunks.append(p)
+    # 짧은 조각은 앞뒤와 합쳐 호출 횟수를 줄인다
+    merged: list[str] = []
+    for c in chunks:
+        if merged and len(merged[-1]) + len(c) + 1 <= max_chars:
+            merged[-1] = merged[-1] + " " + c
+        else:
+            merged.append(c)
+    return merged
+
 
 class EngineError(RuntimeError):
     pass
@@ -137,6 +178,43 @@ class LocalCrispASR(Engine):
                    out_path: str = "out.wav", loudnorm: bool = True) -> dict:
         if not self.available():
             raise EngineError("CrispASR 바이너리를 찾지 못했습니다(CRISPASR_BIN).")
+        chunks = split_text(text)
+        if len(chunks) > 1:
+            return self._synthesize_chunked(prof, chunks, tone, out_path, loudnorm)
+        return self._synthesize_one(prof, text, tone, out_path, loudnorm)
+
+    def _synthesize_chunked(self, prof, chunks, tone, out_path, loudnorm: bool) -> dict:
+        """긴 대본을 조각내어 하나씩 합성하고 120ms 쉼으로 이어 붙임."""
+        import tempfile
+
+        import numpy as np
+
+        t0 = time.time()
+        pieces, metas, gap = [], [], np.zeros(int(24000 * 0.12), dtype=np.float32)
+        with tempfile.TemporaryDirectory() as td:
+            for i, c in enumerate(chunks):
+                tmp = os.path.join(td, f"c{i:02d}.wav")
+                res = self._synthesize_one(prof, c, tone, tmp, loudnorm=False)
+                metas.append(res)
+                x, sr = preprocess.read_wav(tmp)
+                pieces.append(x.astype(np.float32))
+                if i != len(chunks) - 1:
+                    pieces.append(gap)
+        merged = np.concatenate(pieces)
+        os.makedirs(os.path.dirname(os.path.abspath(out_path)) or ".", exist_ok=True)
+        preprocess.write_wav(out_path, merged, 24000)
+        dur = self._post(out_path, loudnorm=loudnorm)
+        return {
+            "ok": True, "provider": self.name, "backend": self.backend,
+            "model": metas[0].get("model"), "tone": tone,
+            "ref": metas[0].get("ref"), "out": out_path, "duration_s": dur,
+            "elapsed_s": round(time.time() - t0, 1),
+            "rtf": round((time.time() - t0) / max(dur, 0.01), 1),
+            "chunks": [{"text": c, "duration_s": m["duration_s"]} for c, m in zip(chunks, metas)],
+        }
+
+    def _synthesize_one(self, prof, text: str, tone: str = "explain",
+                        out_path: str = "out.wav", loudnorm: bool = True) -> dict:
         ref = prof.ref_for(tone)
         ref_wav = prof.abs(ref.wav)
         os.makedirs(os.path.dirname(os.path.abspath(out_path)) or ".", exist_ok=True)

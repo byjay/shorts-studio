@@ -146,6 +146,18 @@ class TestEngines(unittest.TestCase):
             cmd = e.build_cmd("r.wav", "t", "x", "o.wav")
             self.assertIn("--codec-model", cmd)
 
+    def test_split_text_keeps_chunks_short(self):
+        long = ("이거 뭐꼬? 이거 진짜 써 보고 깜짝 놀랬다 아이가. "
+                "자세한 건 프로필 링크 일 번, 거기서 확인하고 질러 버리이소.")
+        chunks = engines.split_text(long, max_chars=22)
+        self.assertGreater(len(chunks), 1)
+        for c in chunks:
+            self.assertLessEqual(len(c), 22)
+        self.assertEqual("".join(chunks).replace(" ", ""), long.replace(" ", ""))
+
+    def test_split_text_short_passthrough(self):
+        self.assertEqual(engines.split_text("짧은 문장", 22), ["짧은 문장"])
+
     def test_pick_engine_falls_back_to_edge(self):
         old = {k: os.environ.get(k) for k in ("SHORTS_TTS_URL", "CRISPASR_BIN")}
         os.environ.pop("SHORTS_TTS_URL", None)
