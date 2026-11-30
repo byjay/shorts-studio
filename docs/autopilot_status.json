@@ -685,5 +685,6 @@
   "auto_stages": 2,
   "blocked_stages": 3
  },
- "ok": true
+ "ok": true,
+ "next": "발행 가능 원고 있음 — 렌더 후 publish_all --mode draft (사람 승인 후 live)"
 }

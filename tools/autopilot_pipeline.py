@@ -625,13 +625,13 @@ def finalize(args) -> dict:
     sync_stage = step_sync(args, status, rid)
     status["stages"].insert(4, sync_stage)
     status["ok"] = all(s["ok"] for s in status["stages"])
+    status["next"] = _next_hint(status)
     _write_status_files(status)
     if not args.dry:
         _run_sync_tool(args)
         if args.push:
             status["push"] = _git_push_gisablog(rid)
             _write_status_files(status)
-    status["next"] = _next_hint(status)
     (STATE / f"pending_{rid}.json").unlink(missing_ok=True)
     return status
 
@@ -672,13 +672,13 @@ def run(args) -> dict:
     status["totals"]["auto_stages"] += 1 if sync_stage["mode"] == "auto" else 0
     status["totals"]["blocked_stages"] += 1 if sync_stage["mode"] in ("blocked", "semi") else 0
     status["ok"] = all(s["ok"] for s in status["stages"])
+    status["next"] = _next_hint(status)
     _write_status_files(status)
     if not args.dry:
         _run_sync_tool(args)          # 최종 상태(6단계)를 J-Hub 에 다시 반영
         if args.push:
             status["push"] = _git_push_gisablog(rid)
             _write_status_files(status)
-    status["next"] = _next_hint(status)
 
     _write_history(items)
     return status
