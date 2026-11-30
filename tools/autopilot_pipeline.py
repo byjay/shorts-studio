@@ -451,6 +451,7 @@ def step_publish(args, items: list[dict], run: str) -> dict:
 
     # 채널 준비 상태에서 사람이 풀어야 하는 것(세션·설정·checkpoint)을 채널당 하나씩 남긴다.
     from publish import policy
+    human_tasks.compact()
     if items:
         for row in channels:
             rule = policy.checkpoint(row["channel"])

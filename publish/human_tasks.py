@@ -83,6 +83,34 @@ def add(channel: str, kind: str, detail: str, *, job: str = "", title: str = "",
     return task
 
 
+# 채널 단위로 하나만 남겨야 하는 종류(항목마다 쌓이면 큐가 소음이 된다).
+CHANNEL_LEVEL = ("session", "config", "checkpoint")
+
+
+def compact() -> int:
+    """채널 단위 일(session/config/checkpoint)은 최신 1건만 남기고 나머지를 닫는다."""
+    tasks = load_open()
+    seen: dict[tuple[str, str], str] = {}
+    closed = 0
+    for task in sorted([t for t in tasks if t.get("status") == "open"],
+                       key=lambda t: t.get("created_at", ""), reverse=True):
+        if task.get("kind") not in CHANNEL_LEVEL:
+            continue
+        key = (task.get("channel", ""), task.get("kind", ""))
+        if key in seen:
+            task.update(status="done", resolved_at=_now(), resolution="중복 정리")
+            closed += 1
+        else:
+            seen[key] = task.get("id", "")
+    if closed:
+        _write_open(tasks)
+        _ensure()
+        with open(QUEUE, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(dict(event="compact", closed=closed, at=_now()),
+                                ensure_ascii=False) + "\n")
+    return closed
+
+
 def resolve(key: str, note: str = "") -> bool:
     tasks = load_open()
     hit = False
