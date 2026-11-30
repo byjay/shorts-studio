@@ -284,6 +284,7 @@ def produce(product: dict, index: int, run: str, root: Path) -> dict:
     return dict(id=item["link"]["slug"], item_id=item["item_id"], product_id=item["product_id"],
                 title=item["blog"]["title"], name=item["name"], price_krw=item["price_krw"],
                 category=item["category"], short_url=item["link"]["short_url"],
+                target_url=item["link"]["target_url"],
                 caption=item["threads"]["text"], caption_clip=item["reels"]["caption"],
                 tags=["살림템", "쿠팡추천", item["category"]],
                 blog_body="\n\n".join(x for x in (
@@ -351,6 +352,25 @@ def publish_row(row: dict, mode: str, channels: list[str] | None = None) -> dict
     return dict(ok=payload["summary"]["ok"], summary=payload["summary"], path=payload.get("path", ""))
 
 
+# ---------------------------------------------------------------- 링크 등록
+def register_links(rows: list[dict]) -> dict:
+    """공장이 만든 단축링크를 go.codeb.app 에 등록한다(D1 PIN 있으면 API, 없으면 스냅샷)."""
+    from publish import links_sync
+
+    link_rows = []
+    for row in rows:
+        if not row.get("target_url"):
+            continue
+        link_rows.append(dict(slug=row["id"], label=row["name"][:80],
+                              target_url=row["target_url"], category=row["category"],
+                              product=row["name"][:60], platform="coupang",
+                              note=f"가격 {row['price_krw']:,}원 · 공장 {row.get('run_id', '')}",
+                              target_type="search"))
+    if not link_rows:
+        return dict(method="none", applied=0, note="등록할 링크 없음")
+    return links_sync.apply(link_rows, dry=False)
+
+
 # ---------------------------------------------------------------- 큐
 def queue_local(rows: list[dict]) -> Path:
     path = STATE / "queue.json"
@@ -400,6 +420,7 @@ def run(limit: int = 1, *, dry: bool = False, report: bool = False,
                     note="계획만 — 다운로드·합성·렌더 없음")
     root = STATE / "runs" / run_id
     rows = [produce(p, i, run_id, root) for i, p in enumerate(picked)]
+    links = register_links(rows)
     for row in rows:
         row["storage"] = store(row) if row.get("qa_passed") else dict(store="none", key="", note="QA 미통과")
     if publish_mode and publish_mode != "none":
@@ -418,7 +439,7 @@ def run(limit: int = 1, *, dry: bool = False, report: bool = False,
                            os.environ.get("ADMIN_TOKEN", "")) if report else dict(posted=0, note="--report 없음")
     ok_rows = [r for r in rows if r["qa_passed"]]
     return dict(ok=len(ok_rows) == len(rows), run_id=run_id, planned=len(rows),
-                rendered=len(ok_rows), queue=str(queue_path), report=posted,
+                rendered=len(ok_rows), links=links, queue=str(queue_path), report=posted,
                 items=[dict(id=r["id"], qa=r["qa_passed"], video=r["video"], error=r["error"],
                             script=r["script_source"], voice=r["voice_engine"],
                             photo=r["photo_source"], bgm=r["bgm"],

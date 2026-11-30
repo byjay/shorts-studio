@@ -62,7 +62,7 @@ R2/창고 저장 ──⑤──> 채널 발행(매크로) ──⑥──> J-Hu
 | 항목 | 결과 |
 |---|---|
 | 파이프라인 7단계 | `products→content→render→links→publish→sync→review`, J-Hub에 7단계·3층 엔진·발행 채널 9개·사람 할 일 표시 확인 |
-| 링크 무인 반영 | D1 PIN 없음 → `snapshot.json` 병합 2건(추가) → gisablog 커밋·푸시(라이브 `/go/cp-…` 배포 후) |
+| 링크 무인 반영 | D1 PIN 없음 → `snapshot.json` 병합(파이프라인 2건 + 공장 2건) → gisablog 커밋·푸시 → `/go/cp-…` 302 확인 |
 | Claude 대본 | `tier=primary`, 룰 v4 교정 후 통과(28초) |
 | 더빙 | `EdgeEngine` (복제 엔진 미설치 → 폴백, 필드에 표기) |
 | BGM | `studio.audio_bed` 자동 믹싱(음성 덕킹, -14 LUFS) |
