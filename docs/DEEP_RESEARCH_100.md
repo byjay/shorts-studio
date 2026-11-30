@@ -2,7 +2,7 @@
 
 - 작성: 2026-11-30 (KST) · 작성자: 백그라운드 리서처(존 님 지시 #7332 · #7359 · #7449 · #7651)
 - 대상: 유튜브 쿠팡 파트너스·쇼핑 쇼츠 100편+ 실측 벤치마크, 전환 맹점, 우리 파이프라인 반영안
-- **실행 도구(실제 사용)**: ① 브라우저에서 `gemini.google.com` **Gemini Pro(designssir@gmail.com) 로그인 → '심층 분석(Deep Research)' 모드로 2회 실행**, ② `notebook.google.com`(Gemini Notebook)에 **소스 15개로 노트북을 만들어** 교차분석 실행, ③ YouTube 실측 수집(InnerTube 검색 API·채널 RSS·채널 쇼츠 탭), ④ 레퍼런스 영상 자막 전문 역분석
+- **실행 도구(실제 사용)**: ① 브라우저에서 `gemini.google.com` **Gemini Pro(designssir@gmail.com) 로그인 → '심층 분석(Deep Research)' 모드로 3회 시도(부분 1회 + 완료 1회)**, ② `notebook.google.com`(Gemini Notebook)에 **소스 15개로 노트북을 만들어** 교차분석 실행, ③ YouTube 실측 수집(InnerTube 검색 API·채널 RSS·채널 쇼츠 탭), ④ 레퍼런스 영상 자막 전문 역분석
 - 부속 파일
   - `deep100/ref_video_OSjDgYWSDWU.md` — 존 님 레퍼런스 영상 자막 전문·훅 5단·링크 퍼널
   - `deep100/notebooklm_answer.md` — NotebookLM 교차분석 답변 원문
@@ -29,7 +29,7 @@
 | 채널 발굴 | `search` + 채널 필터(`params=EgIQAg%3D%3D`) — "쿠팡 추천템/꿀템/쇼핑쇼츠" | **쇼핑 쇼츠 채널 168개** |
 | 채널 실측 | ① 채널 RSS `feeds/videos.xml`(최근 15편, **정확한 업로드 시각·설명란 전문**) ② 쇼츠 탭 InnerTube browse(최대 48편 조회수) | **53개 채널**, 그중 쇼츠 보유 41개, **쇼츠 987편** |
 | 레퍼런스 | 브라우저로 유튜브 시청 페이지 → **스크립트 패널** 열어 자동 자막 전문 | 17:25 전문 확보(부속 파일) |
-| 교차분석 | NotebookLM(소스 15개) + Gemini Deep Research 2회 | §6·§7 |
+| 교차분석 | NotebookLM(소스 15개) + Gemini Deep Research 3회 시도(1차 부분·2차 유실·3차 완료) | §5·§7 |
 
 - `yt-dlp`(2026.11.23)는 이 환경에서 **"Sign in to confirm you're not a bot"**으로 전 영상이 막혀(클라이언트 5종 모두 실패) 대체 경로를 썼다. 위 InnerTube/RSS 값은 로그인 없이 받은 공개 응답이고, 조회수는 검색결과 표기값(반올림 포함)이다.
 - 정확한 구독자 수는 채널 헤더 파싱이 비어 있어 **이번 리포트에서 쓰지 않았다**(추정 금지).
