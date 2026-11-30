@@ -160,6 +160,12 @@ Qwen3-TTS(Apache) · CosyVoice3(Apache) · OpenVoice v2(MIT) · Zonos3(Apache)�
 | 한 줄 길이 | **22자 단위로 자동 분할**(`SHORTS_TTS_MAX_CHARS`) 후 이어 붙임 | 제한 없음 |
 | 비용 | 0원 | 0원(무료 티어) |
 
+**이 서버에서 HTTP 서버 모드는 확인했지만 합성은 실패**했습니다: 서버가 LLM+flow+HiFT+s3tok를
+모두 상주시켜 프로세스당 2GiB 한도를 넘습니다(`init_s3tok: load_weights failed`).
+반면 `--voice-dir` 규약(우리 `voices/<이름>/` 폴더를 그대로 인식: `GET /v1/voices` →
+`{"voices":[{"name":"default","format":"wav"}]}`)은 확인됐고, 클라이언트 오류 처리도 동작합니다.
+즉 **로컬은 CLI(요청마다 프로세스 종료로 메모리 해제), 서버 모드는 GPU(Colab)** 가 맞습니다.
+
 무료 Colab T4에서 CrispASR 서버를 띄우는 노트북: **`tools/colab_tts_server.ipynb`**
 (같은 `voices/<이름>/` 폴더를 올리고 `--voice-dir`로 서빙, cloudflared 터널로 URL 발급).
 클라이언트는 `SHORTS_TTS_URL`만 바꾸면 됩니다.
