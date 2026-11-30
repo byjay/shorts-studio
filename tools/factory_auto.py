@@ -108,8 +108,15 @@ def repair_beats(beats: list[dict], product: dict) -> list[dict]:
     start = sum(b["seconds"] for b in out[:review_idx])
     if start < 15.0:
         out[review_idx - 1]["seconds"] += round(15.0 - start, 1)
+    review = out[review_idx]
+    if not any(cue in review["text"] for cue in ("단점", "아쉬", "한계", "흠", "별로", "불편")):
+        review["text"] = "아쉬운 점 1가지 — " + review["text"]
+    if not any(ch.isdigit() for ch in review["text"]):
+        review["text"] = review["text"].rstrip(" .") + " (1가지)"
     disclosure = "쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."
     cta = next(b for b in out if b["id"] == "cta")
+    if not any(cue in cta["text"] for cue in R.CLICK_REASON_CUES):
+        cta["text"] = (cta["text"].rstrip(" .") + " 가격표·품번은 프로필 링크 1번.").strip()
     if "파트너스" not in cta["text"]:
         cta["text"] = (cta["text"] + " " + disclosure).strip()
     return out

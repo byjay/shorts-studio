@@ -38,7 +38,11 @@ class RepairBeatsTest(unittest.TestCase):
         fixed = F.repair_beats(beats, self.product())
         start = sum(b["seconds"] for b in fixed[:3])
         self.assertGreaterEqual(start, 15.0)
+        review = next(b for b in fixed if b["id"] == "review")["text"]
+        self.assertTrue(any(cue in review for cue in ("단점", "아쉬", "한계", "불편")))
+        self.assertTrue(any(ch.isdigit() for ch in review))
         self.assertIn("파트너스", fixed[-1]["text"])
+        self.assertTrue(any(cue in fixed[-1]["text"] for cue in ("가격", "품번", "최저가")))
 
 
 class TiersTest(unittest.TestCase):
