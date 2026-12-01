@@ -159,6 +159,11 @@ def _run(cmd: list[str], timeout: int = 2400) -> dict | None:
         print(f"factory: {type(exc).__name__}: {exc}", file=sys.stderr)
         return None
     text = proc.stdout or ""
+    tail = "\n".join([*(proc.stderr or "").strip().splitlines()[-12:]])
+    if tail:
+        print("factory(stderr): " + tail.replace("\n", " | ")[:1200], file=sys.stderr, flush=True)
+    if proc.returncode != 0:
+        print(f"factory: rc={proc.returncode}", file=sys.stderr)
     start = text.find("{")
     if start < 0:
         print(f"factory: 출력에 JSON 이 없다 rc={proc.returncode} {(proc.stderr or '')[-300:]}",
@@ -220,7 +225,8 @@ def main(argv: list[str] | None = None) -> int:
                 result = dict(short_id=short_id, passed=bool(r.get("qa")), out=r.get("video"),
                               duration_s=None, r2_key=(r.get("storage") or {}).get("key"),
                               photo=r.get("photo"), script=r.get("script"), voice=r.get("voice"),
-                              error=r.get("error") or "")
+                              error=r.get("error") or "", seconds=r.get("seconds"),
+                              publish=r.get("publish") or {})
             else:
                 result = dict(short_id=short_id, passed=False,
                               error="factory: 사진 게이트·렌더에서 이 편이 나오지 않았다")
