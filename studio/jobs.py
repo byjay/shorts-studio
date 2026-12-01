@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import argparse
 import collections
+import glob
 import json
 import os
 import re
@@ -380,6 +381,37 @@ def quality_card(result: dict) -> dict:
     return card
 
 
+def _prune_ci_duplicates(result: dict, keep: dict) -> dict:
+    """CI 러너에서는 한 편에 한 벌만 남긴다 — 아티팩트 크기 한도(2026-12-01: HTTP 413).
+
+    out/<short_id>/ 로 복사한 뒤 원본 mp4·구간 파일·창고 사본을 지운다. 정보 손실은
+    없다(같은 영상이다). 2편 배치가 구간·창고·원본까지 다 남겨 400MB 를 넘겨,
+    `gh run download` 조차 안 되는 상태를 실측으로 확인했다.
+    """
+    if os.environ.get("GITHUB_ACTIONS") != "true":
+        return {"pruned": []}
+    keep_abs = {os.path.abspath(p) for p in keep.values() if p}
+    src = result.get("video") or ""
+    cands = [src] if src else []
+    if src:
+        cands += glob.glob(os.path.join(os.path.dirname(src), "seg_*.mp4"))
+    wh = (result.get("storage") or {}).get("key") or ""
+    if wh.lower().endswith(".mp4"):
+        cands.append(wh)
+    pruned = []
+    for path in cands:
+        if not path or not os.path.exists(path):
+            continue
+        if os.path.abspath(path) in keep_abs:
+            continue
+        try:
+            os.remove(path)
+            pruned.append(os.path.basename(path))
+        except OSError:
+            pass
+    return {"pruned": pruned}
+
+
 def collect_artifacts(result: dict, short_id: str) -> dict:
     """렌더 산출물을 `out/<short_id>/` 로 모은다 — 아티팩트 업로드가 이 경로를 집는다.
 
@@ -407,6 +439,9 @@ def collect_artifacts(result: dict, short_id: str) -> dict:
                           ensure_ascii=False, indent=2)
         except OSError:
             pass
+        pruned = _prune_ci_duplicates(result, out)
+        if pruned.get("pruned"):
+            _say(f"중복 사본 정리 {short_id}: {', '.join(pruned['pruned'][:6])}")
     return out
 
 
@@ -427,7 +462,9 @@ def _factory_result(episode: dict, item: dict | None, payload: dict | None,
                   passed=bool(item.get("qa")), status="rendered" if item.get("qa") else "failed",
                   video=item.get("video") or "", srt=item.get("srt") or "",
                   duration_s=item.get("duration_s"), size_bytes=item.get("size_bytes") or 0,
-                  r2_key=(item.get("storage") or {}).get("key") or None,
+                  r2_key=(item.get("storage") or {}).get("key") if
+                  (item.get("storage") or {}).get("store") == "r2" else None,
+                  storage=item.get("storage") or {},
                   checks=checks, error=item.get("error") or "",
                   photo=item.get("photo"), voice=item.get("voice"),
                   script=item.get("script"),

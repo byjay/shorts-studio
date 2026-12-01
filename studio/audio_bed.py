@@ -226,7 +226,12 @@ def duck(bed: np.ndarray, voice: np.ndarray, amount: float = 0.45) -> np.ndarray
     v = np.abs(voice[:n]).astype(np.float32)
     win = int(0.12 * SR)
     env = _moving_average(v, win)
-    env = np.clip(env / (np.percentile(env[env > 1e-4], 80) + 1e-6), 0, 1)
+    # 내레이션이 없는 편(무음 voice)에서 np.percentile 빈 배열은 IndexError 로 죽는다.
+    # 2026-12-01 CI: 병렬 렌더가 음성 없이 mix 를 만들려다 여기서 죽고 순차로 되돌아갔다.
+    loud = env[env > 1e-4]
+    if loud.size == 0:
+        return bed.copy()
+    env = np.clip(env / (np.percentile(loud, 80) + 1e-6), 0, 1)
     gain = 1 - amount * env
     out = bed.copy()
     out[:n] *= gain

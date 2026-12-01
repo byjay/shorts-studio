@@ -604,6 +604,37 @@ def render_fast(episode: dict, out_dir: Path, *, seg: int | None = None,
         return None
 
 
+def _synth_narration(beats: list[dict], out_dir: Path) -> tuple[list[dict], str]:
+    """프로필 없는 환경의 내레이션 — 비트별 edge-tts WAV 를 렌더 전에 만든다.
+
+    `voice_scenes()`(복제 목소리)가 빈 목록을 돌려줄 때만 쓰인다. 반환하는 engine
+    문자열은 ‘복제가 아니라 edge’ 라는 사실을 그대로 적는다.
+    """
+    from studio import pipeline as SP
+
+    try:
+        out_dir.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        return [], f"edge:error:{type(exc).__name__}"
+    rows, failed = [], 0
+    for i, beat in enumerate(beats):
+        text = str(beat.get("text") or "").strip()
+        if not text:
+            continue
+        try:
+            SP.synth(text, str(out_dir), i)
+        except Exception as exc:  # noqa: BLE001 — 다음 비트로, 실패는 셈한다
+            failed += 1
+            _say(f"내레이션 합성 실패 비트 {i}: {type(exc).__name__}: {str(exc)[:120]}")
+            continue
+        wav = out_dir / f"v{i:02d}.wav"
+        if wav.exists() and wav.stat().st_size > 1000:
+            rows.append(dict(index=i, audio=str(wav), engine="edge"))
+    if not rows:
+        return [], "edge:error:empty"
+    return rows, (f"edge(prep)" + (f":failed{failed}" if failed else ""))
+
+
 def _render_meta(video: str, result: dict | None = None) -> dict:
     """렌더 산출물의 사실값 — 자막 경로·크기·길이·QA 항목(없으면 잰다).
 
@@ -703,10 +734,17 @@ def produce(product: dict, index: int, run: str, root: Path,
             return dict(skipped="no_voice_clone", product_id=product.get("id"), voice_engine=voice_engine,
                         name=product.get("name"),
                         reason="복제 엔진(서버/상용 API) 없음 — AI 음성으로 대체하지 않는다")
+        if not audios:
+            # 목소리 프로필이 없는 환경(CI) — **렌더 전에** edge-tts 로 내레이션을 만들어 둔다.
+            # 2026-12-01 실측: 안 만들면 구간 병렬 렌더가 음성 없는 mix 를 만들려다
+            # duck() 의 numpy percentile 이 IndexError 로 죽고, 결국 순차 렌더로 되돌아가
+            # 편당 10분(실측 594s)을 썼다. 미리 만들면 병렬 경로가 그대로 산다.
+            audios, voice_engine = _synth_narration(item["script"]["beats"],
+                                                   root / "voice" / item["link"]["slug"])
         if audios:
             audios = fit_audio_to_beats(audios, item["script"]["beats"])
         if not audios:
-            # 프로필이 없는 CI: 렌더러가 edge-tts 로 문장별 합성한다(복제 아님, 사실대로 표기).
+            # 그래도 없으면 렌더러가 합성한다(구간 병렬 불가). 사실대로 표기.
             voice_engine = "edge(pipeline-fallback)"
         episode = episode_for(item, photo, audios, root, product=product, intel=intel)
         prep_s = round(time.time() - t0, 1)

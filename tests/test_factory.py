@@ -114,3 +114,52 @@ class EpisodeTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SilentVoiceTest(unittest.TestCase):
+    """내레이션이 없는 편에서 믹서가 죽지 않는다 — 2026-12-01 CI IndexError 재발 방지."""
+
+    def test_duck_survives_without_narration(self):
+        import numpy as np
+
+        from studio import audio_bed as B
+
+        bed = np.ones(B.SR, dtype=np.float32) * 0.2
+        voice = np.zeros(B.SR, dtype=np.float32)
+        out = B.duck(bed, voice, amount=0.5)
+        self.assertEqual(out.shape, bed.shape)
+        self.assertTrue(np.allclose(out, bed))
+
+
+class PrepNarrationTest(unittest.TestCase):
+    """프로필 없는 환경에서도 내레이션은 **렌더 전에** 만들어진다(구간 병렬의 전제)."""
+
+    def test_narration_is_written_before_render(self):
+        import wave
+        from unittest import mock
+
+        beats = [dict(id="hook", text="첫 문장"), dict(id="pros", text="둘째 문장")]
+
+        def fake_synth(text, wdir, idx):
+            os.makedirs(wdir, exist_ok=True)
+            p = os.path.join(wdir, f"v{idx:02d}.wav")
+            with wave.open(p, "wb") as w:
+                w.setnchannels(1)
+                w.setsampwidth(2)
+                w.setframerate(24000)
+                w.writeframes(b"\x00\x10" * 2400)
+
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch("studio.pipeline.synth", side_effect=fake_synth):
+            rows, engine = F._synth_narration(beats, Path(tmp) / "voice")
+            self.assertEqual([r["index"] for r in rows], [0, 1])
+            self.assertTrue(all(os.path.exists(r["audio"]) for r in rows))
+            self.assertTrue(engine.startswith("edge"), engine)
+
+
+class DisclosureDedupTest(unittest.TestCase):
+    def test_cta_line_drops_disclosure_sentence(self):
+        disc = "쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."
+        cleaned = F._without_disclosure(f"가격표와 품번은 프로필 링크 1번에 정리해 뒀어요. {disc}", disc)
+        self.assertEqual(cleaned, "가격표와 품번은 프로필 링크 1번에 정리해 뒀어요.")
+        self.assertEqual(F._without_disclosure(disc, disc), "")
