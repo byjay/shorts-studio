@@ -323,8 +323,14 @@ def voice_scenes(beats: list[dict], out_dir: Path, preset: dict | None = None) -
     if not (VOICE_PROFILE / "profile.json").exists():
         return [], "no_profile"
     prof = vprofile.VoiceProfile.load(str(VOICE_PROFILE))
-    engine = engines.pick_engine(prof)
+    require_clone = os.environ.get("SHORTS_VOICE_REQUIRED", "") in ("1", "true", "True", "yes")
+    try:
+        engine = engines.pick_engine(prof)
+    except Exception as exc:  # noqa: BLE001 — 복제 엔진이 없으면 AI 음성으로 덮지 않고 멈춘다
+        return [], f"no_voice_clone:{type(exc).__name__}"
     name = type(engine).__name__
+    if require_clone and name == "EdgeEngine":
+        return [], "no_voice_clone:edge_blocked"
     out_dir.mkdir(parents=True, exist_ok=True)
     rows = []
     recovered = 0
@@ -338,6 +344,9 @@ def voice_scenes(beats: list[dict], out_dir: Path, preset: dict | None = None) -
             if not wav.exists() or wav.stat().st_size < 1000:
                 raise RuntimeError("empty_audio")
         except Exception as exc:  # noqa: BLE001 — 한 줄 실패로 편 전체를 버리지 않는다
+            if require_clone:
+                # 복제 엔진이 실패했다 — AI 음성으로 덮으면 "존 님 목소리"라고 잘못 보고하게 된다.
+                return rows, f"{name}:clone_failed:{type(exc).__name__}"
             from studio.voice.engines import EdgeEngine
 
             try:                      # 같은 문장을 기본 속도·음높이 AI 음성으로 한 번 더
@@ -686,6 +695,12 @@ def produce(product: dict, index: int, run: str, root: Path,
             else voice_presets.for_review_types(intel, product))
         audios, voice_engine = voice_scenes(item["script"]["beats"], root / "voice" / item["link"]["slug"],
                                             voice_preset)
+        if os.environ.get("SHORTS_VOICE_REQUIRED", "") in ("1", "true", "True", "yes") \
+                and not audios and str(voice_engine).startswith("no_voice_clone"):
+            _say(f"건너뜀 {product.get('id')} — 목소리 복제 엔진 없음({voice_engine})")
+            return dict(skipped="no_voice_clone", product_id=product.get("id"), voice_engine=voice_engine,
+                        name=product.get("name"),
+                        reason="복제 엔진(서버/상용 API) 없음 — AI 음성으로 대체하지 않는다")
         if audios:
             audios = fit_audio_to_beats(audios, item["script"]["beats"])
         if not audios:

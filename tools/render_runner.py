@@ -48,6 +48,9 @@ def api(path: str, body: dict | None = None) -> dict:
 def render(job: dict) -> dict:
     """factory_auto 로 한 편 렌더. 사진이 없으면 그 상품은 건너뛰고 결과를 그대로 보고한다."""
     env = dict(os.environ, FACTORY_REQUIRE_PHOTO="1", FACTORY_RENDER_PARALLEL="1")
+    # 목소리: 복제 엔진(서버/상용 API)이 없으면 AI 음성으로 덮지 않고 그 상품을 건너뛴다.
+    env.setdefault("SHORTS_VOICE_REQUIRED", "1")
+    env.setdefault("SHORTS_VOICE_PROFILE", str(REPO / "voices" / "john"))
     cmd = [sys.executable, "tools/factory_auto.py", "--limit", "1",
            "--ids", str(job["product_id"]), "--json", "--publish-mode", "none"]
     p = subprocess.run(cmd, cwd=str(REPO), env=env, capture_output=True, text=True, timeout=1200)
@@ -80,7 +83,8 @@ def one() -> bool:
         return True
     path = row.get("out") or row.get("mp4") or row.get("path") or ""
     api("/api/jobs/complete", {"id": job["id"], "path": path, "duration_s": row.get("duration_s"),
-                               "qa_score": (row.get("qa") or {}).get("score") if isinstance(row.get("qa"), dict) else row.get("qa_score")})
+                               "qa_score": (row.get("qa") or {}).get("score") if isinstance(row.get("qa"), dict) else row.get("qa_score"),
+                               "voice_provider": row.get("voice_engine") or row.get("voice") or ""})
     print("완료 보고:", job["id"], path)
     return True
 

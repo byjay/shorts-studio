@@ -294,6 +294,94 @@ class HttpEngine(Engine):
                 "rtf": round((time.time() - t0) / max(dur, 0.01), 1)}
 
 
+class ElevenLabsEngine(Engine):
+    """상용 보이스 클론 — ElevenLabs. 존 님 목소리를 한 번 등록(voice_id)해 두고 그대로 합성한다.
+
+    필요한 것(이 환경에는 아직 없음)
+      ELEVENLABS_API_KEY   xi-api-key
+      ELEVENLABS_VOICE_ID  등록된 존 님 목소리 id (clone 등록은 대시보드/API 로 1회)
+    비용: 캐릭터(글자) 과금. 쇼츠 1편 대본 ≈ 700~1,200자.
+    """
+    name = "elevenlabs-clone"
+
+    def __init__(self, api_key: str | None = None, voice_id: str | None = None,
+                 model: str = "eleven_multilingual_v2", timeout: int = 300):
+        self.api_key = api_key or os.environ.get("ELEVENLABS_API_KEY", "")
+        self.voice_id = voice_id or os.environ.get("ELEVENLABS_VOICE_ID", "")
+        self.model = model
+        self.timeout = timeout
+
+    def available(self) -> bool:
+        return bool(self.api_key and self.voice_id)
+
+    def synthesize(self, prof, text: str, tone: str = "explain",
+                   out_path: str = "out.wav", loudnorm: bool = True) -> dict:
+        if not self.available():
+            raise EngineError("ElevenLabs 키/보이스 ID 없음(ELEVENLABS_API_KEY, ELEVENLABS_VOICE_ID).")
+        style = {"hook": 0.45, "cta": 0.35}.get(tone, 0.25)
+        body = json.dumps({
+            "text": text,
+            "model_id": self.model,
+            "voice_settings": {"stability": 0.45, "similarity_boost": 0.85, "style": style,
+                               "use_speaker_boost": True},
+        }).encode()
+        req = urllib.request.Request(
+            f"https://api.elevenlabs.io/v1/text-to-speech/{self.voice_id}?output_format=mp3_44100_128",
+            data=body, headers={"xi-api-key": self.api_key, "Content-Type": "application/json"})
+        t0 = time.time()
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                payload = r.read()
+        except urllib.error.HTTPError as e:
+            raise EngineError(f"ElevenLabs {e.code}: {e.read()[:300]!r}") from None
+        mp3 = out_path + ".mp3"
+        with open(mp3, "wb") as f:
+            f.write(payload)
+        preprocess.run([preprocess.ffmpeg_bin(), "-y", "-v", "error", "-i", mp3,
+                        "-ac", "1", "-ar", "24000", out_path])
+        dur = self._post(out_path, loudnorm=loudnorm)
+        return {"ok": True, "provider": self.name, "backend": self.model, "model": self.model,
+                "tone": tone, "out": out_path, "duration_s": dur,
+                "elapsed_s": round(time.time() - t0, 1)}
+
+
+class FishAudioEngine(Engine):
+    """상용 보이스 클론 — Fish Audio(reference_id 로 존 님 목소리 사용).
+
+    필요한 것: FISH_AUDIO_API_KEY, FISH_AUDIO_REFERENCE_ID (또는 모델 id)
+    """
+    name = "fishaudio-clone"
+
+    def __init__(self, api_key: str | None = None, reference_id: str | None = None, timeout: int = 300):
+        self.api_key = api_key or os.environ.get("FISH_AUDIO_API_KEY", "")
+        self.reference_id = reference_id or os.environ.get("FISH_AUDIO_REFERENCE_ID", "")
+        self.timeout = timeout
+
+    def available(self) -> bool:
+        return bool(self.api_key and self.reference_id)
+
+    def synthesize(self, prof, text: str, tone: str = "explain",
+                   out_path: str = "out.wav", loudnorm: bool = True) -> dict:
+        if not self.available():
+            raise EngineError("Fish Audio 키/레퍼런스 없음(FISH_AUDIO_API_KEY, FISH_AUDIO_REFERENCE_ID).")
+        body = json.dumps({"text": text, "reference_id": self.reference_id,
+                           "format": "wav", "latency": "normal"}).encode()
+        req = urllib.request.Request("https://api.fish.audio/v1/tts", data=body,
+                                     headers={"Authorization": f"Bearer {self.api_key}",
+                                              "Content-Type": "application/json"})
+        t0 = time.time()
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                payload = r.read()
+        except urllib.error.HTTPError as e:
+            raise EngineError(f"Fish Audio {e.code}: {e.read()[:300]!r}") from None
+        with open(out_path, "wb") as f:
+            f.write(payload)
+        dur = self._post(out_path, loudnorm=loudnorm)
+        return {"ok": True, "provider": self.name, "backend": "fish-audio", "tone": tone,
+                "out": out_path, "duration_s": dur, "elapsed_s": round(time.time() - t0, 1)}
+
+
 class EdgeEngine(Engine):
     """폴백: edge-tts. 목소리 복제가 아니라 최후 수단.
 
@@ -341,11 +429,20 @@ def pick_engine(prof) -> Engine:
 
     if want in ("http", "remote") and url:
         return HttpEngine(url, backend=os.environ.get("SHORTS_TTS_BACKEND", "cosyvoice3-tts"))
+    if want in ("elevenlabs", "eleven"):
+        return ElevenLabsEngine()
+    if want in ("fish", "fishaudio"):
+        return FishAudioEngine()
     if want == "edge":
-        return EdgeEngine()
+        return _guard_edge(EdgeEngine())
     if want in ("local", "crispasr", "auto"):
         if want == "auto" and url:
             return HttpEngine(url, backend=os.environ.get("SHORTS_TTS_BACKEND", "cosyvoice3-tts"))
+        if want == "auto":
+            if ElevenLabsEngine().available():
+                return ElevenLabsEngine()
+            if FishAudioEngine().available():
+                return FishAudioEngine()
         local = LocalCrispASR(
             backend=os.environ.get("SHORTS_TTS_BACKEND", "cosyvoice3-tts"),
             threads=int(os.environ.get("SHORTS_TTS_THREADS", "1")),
@@ -354,4 +451,18 @@ def pick_engine(prof) -> Engine:
             return local
         if url:
             return HttpEngine(url)
-    return EdgeEngine()
+    return _guard_edge(EdgeEngine())
+
+
+def _guard_edge(engine: Engine) -> Engine:
+    """목소리 복제가 필수인 생산 라인에서 AI 음성으로 조용히 대체되는 것을 막는다.
+
+    SHORTS_VOICE_REQUIRED=1 이면 edge-tts(복제 아님) 를 쓰지 않고 예외로 멈춘다.
+    이렇게 해야 "존 님 목소리 적용"이라고 잘못 보고하는 일이 생기지 않는다.
+    """
+    if os.environ.get("SHORTS_VOICE_REQUIRED", "") in ("1", "true", "True", "yes"):
+        raise EngineError(
+            "목소리 복제가 필요한데 사용할 복제 엔진이 없다 — SHORTS_TTS_URL(복제 서버) 또는 "
+            "ELEVENLABS_API_KEY/ELEVENLABS_VOICE_ID, FISH_AUDIO_API_KEY/FISH_AUDIO_REFERENCE_ID 중 하나를 설정해야 한다. "
+            "edge-tts 로 대체하지 않는다.")
+    return engine
