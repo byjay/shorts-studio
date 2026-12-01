@@ -426,6 +426,19 @@ def rule_plan(product: dict) -> dict:
         core_use=core, product_head=short_head,
         basis_note="리뷰 원문 미수집 — 상품 정보 기준",
     )
+    # 리뷰 원문이 실제로 있으면 규칙 경로에서도 basis 를 reviews 로 올린다(없으면 info 그대로).
+    blob = str(product.get("reviews") or product.get("review_summary") or "").strip()
+    if len(blob) >= 40:
+        hits = classify(blob)
+        if hits:
+            seen = {r["id"] for r in rows}
+            extra = [h for h in hits if h["id"] not in seen][:2]
+            out["review_types"] = select_types(infer_types(product) + extra) if extra else rows
+            quotes = [q.strip() for q in re.split(r"[.\n]", blob) if len(q.strip()) >= 12][:3]
+            out["reviews_pros"] = [sanitize_claim(_fit(q, 44)) for q in quotes] + out["reviews_pros"][:1]
+            out["reviews_pros"] = out["reviews_pros"][:3]
+            out["review_basis"] = "reviews"
+            out["basis_note"] = "리뷰 원문 사용(수집분) — 지어낸 인용 없음"
     out["review_keywords"] = review_keywords(out)
     return out
 

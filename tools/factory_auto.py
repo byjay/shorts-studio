@@ -146,6 +146,8 @@ def _normalize(p: dict) -> dict:
         price_krw=int(o.get("price_krw") or 0), rank_pos=0,
         selling_point=(f"{disc}% 할인" if disc else "") or (o.get("category") or "기본 구성"),
         keyword=p.get("keyword") or "",
+        reviews=(p.get("reviews") or o.get("reviews") or ""),
+        review_count=int(p.get("review_count") or o.get("review_count") or 0),
         image_url=large_image_url(str(o.get("image_url") or "")),
         affiliate_url=o.get("affiliate_url") or "", product_url=o.get("url") or "",
         commission_rate=o.get("commission_rate"), discount_pct=disc,
