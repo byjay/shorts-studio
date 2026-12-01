@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>무한 생산 관제 · Shorts Studio</title>
+<link rel="stylesheet" href="/factory.css">
+</head>
+<body>
+<header>
+  <h1>🏭 무한 생산 관제</h1>
+  <p class="sub">Cloudflare Worker 크론이 스스로 글 초안·쇼츠 대본·쿠팡 링크를 생산합니다. 외부 예약 호출 없음.</p>
+</header>
+
+<main>
+  <section class="panel" id="authPanel">
+    <h2>관리자 토큰</h2>
+    <p class="hint">ADMIN_TOKEN 을 넣으면 이 브라우저에만 저장됩니다(localStorage).</p>
+    <div class="row">
+      <input id="token" type="password" placeholder="ADMIN_TOKEN" autocomplete="off">
+      <button id="saveToken">연결</button>
+    </div>
+    <p class="err" id="authErr" hidden></p>
+  </section>
+
+  <section class="panel" id="statusPanel" hidden>
+    <div class="kpis" id="kpis"></div>
+    <p class="meta" id="meta"></p>
+  </section>
+
+  <section class="panel" id="settingsPanel" hidden>
+    <h2>설정</h2>
+    <form id="settings" class="grid">
+      <label>생산 <select name="enabled"><option value="1">켜짐</option><option value="0">꺼짐</option></select></label>
+      <label>틱당 글 <input name="per_tick_posts" type="number" min="1" max="6"></label>
+      <label>틱당 쇼츠 <input name="per_tick_shorts" type="number" min="1" max="6"></label>
+      <label>틱당 링크 <input name="per_tick_links" type="number" min="1" max="6"></label>
+      <label>카테고리 <input name="category" type="text" placeholder="비우면 전체"></label>
+      <label>최소 전환적합도 <input name="min_conversion_fit" type="number" min="0" max="100"></label>
+      <label>J-Hub 큐 적재 <select name="queue_hub"><option value="1">함</option><option value="0">안 함</option></select></label>
+      <label>GitHub Actions <select name="dispatch_github"><option value="0">안 씀</option><option value="1">씀</option></select></label>
+      <label>하루 틱 상한 <input name="max_products_per_day" type="number" min="24" max="400"></label>
+      <div class="row span2">
+        <button type="submit">저장</button>
+        <button type="button" id="tickNow">지금 1틱 생산</button>
+      </div>
+    </form>
+    <p class="ok" id="saveMsg" hidden></p>
+  </section>
+
+  <section class="panel" id="recentPanel" hidden>
+    <h2>최근 생산</h2>
+    <ul id="recent" class="list"></ul>
+    <h2>최근 틱</h2>
+    <ul id="runs" class="list"></ul>
+  </section>
+</main>
+<script src="/factory.js"></script>
+</body>
+</html>

@@ -26,7 +26,9 @@
 name = "shorts-studio"
 main = "worker.js"
 compatibility_date = "2026-09-01"
-workers_dev = false
+# 공개 API 를 workers.dev 로도 열어 둔다(모든 /api/* 는 ADMIN_TOKEN Bearer 필요).
+# 커스텀 도메인은 Pages(shorts.codeb.app) 와 충돌하지 않도록 라우트를 걸지 않는다.
+workers_dev = true
 
 # 정적 UI. 바인딩 이름은 WEB — R2 버킷이 ASSETS 다(둘을 같은 이름으로 두면 충돌).
 [assets]
@@ -36,26 +38,33 @@ binding = "WEB"
 [observability]
 enabled = true
 
-# 실행 로그·편성·비용·자산 원장 (db/schema.sql)
+# 실행 로그·편성·비용·자산 원장 (db/schema.sql) + 자체 생산 공장 (db/factory.sql)
 [[d1_databases]]
 binding = "DB"
 database_name = "shorts-studio"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "7c3c643c-2654-481b-a7dc-683b9d4f5955"
+
+# J-Hub(gisablog) D1 공유 — 생산한 링크를 links 테이블에 바로 넣으면
+# go.codeb.app/<slug> 가 Pages 재배포 없이 즉시 열린다(같은 계정·같은 D1).
+[[d1_databases]]
+binding = "HUB_DB"
+database_name = "gisablog-dash"
+database_id = "4b14eaa6-25cf-4604-859b-93215548b3bc"
 
 # 마스터 MP4 / 캡처 / 생성 이미지. 송신료 무료.
-# 보류 중: 버킷을 만들지 않아도 Worker 는 뜬다(업로드·서빙만 비활성).
+# 실제 버킷은 shorts-media(2026-11-30 생성).
 [[r2_buckets]]
 binding = "ASSETS"
-bucket_name = "shorts-studio"
+bucket_name = "shorts-media"
 
 # Workers AI — flux-1-schnell (무료 10,000 뉴런/일)
 [ai]
 binding = "AI"
 
-# 10분마다: 멈춘 런(running/queued 2시간 초과)을 incident 로 올리고,
-# AUTO_DISPATCH=true 이면 승인된 에피소드를 배치 크기만큼 Actions 로 넘긴다.
+# 15분마다: 공장 자체 생산(글 초안·쇼츠 대본·쿠팡 링크 → J-Hub links) → 멈춘 런 정리
+#            → (선택) GitHub Actions 디스패치. 외부 예약 호출에 의존하지 않는다.
 [triggers]
-crons = ["*/10 * * * *"]
+crons = ["*/15 * * * *"]
 
 [vars]
 BRAND_LABEL = "기사클럽"
@@ -66,8 +75,8 @@ GITHUB_REF = "main"
 # 승인 게이트를 자동화할 때만 true (첫 10편은 false 권장)
 AUTO_DISPATCH = "false"
 BATCH_LIMIT = "2"
-# 쇼츠 공장 무인 순환 — true 면 크론이 scripted 큐가 빈 것을 보고 factory.yml 을 깨운다.
-AUTO_FACTORY = "false"
+# 쇼츠 공장 무인 순환 — Worker 크론이 lib/factory.js 로 직접 생산한다(AUTO_FACTORY 는 보조 스위치).
+AUTO_FACTORY = "true"
 FACTORY_BATCH = "1"
 
 # 비밀값은 여기에 쓰지 않는다 (wrangler secret 으로만):

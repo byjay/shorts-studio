@@ -21,7 +21,10 @@
  *   * 비밀값은 secret 으로만 받는다. vars 에는 토큰·PAT 를 절대 두지 않는다.
  */
 
-const VERSION = "1.0.0";
+import { factoryTick, factoryStatus, getSettings, patchSettings } from "./lib/factory.js";
+
+const VERSION = "1.1.0";
+const CRONS = ["*/15 * * * *"];
 const WORKFLOW_FILE = "render-shorts.yml";
 const FACTORY_WORKFLOW = "factory.yml";
 const IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell";
@@ -1114,6 +1117,25 @@ async function handleApi(request, env, url) {
   if (method === "GET" && path === "/api/dashboard") return json(await buildDashboard(env));
   if (method === "GET" && path === "/api/presets") return json({ presets: PRESETS });
   if (method === "GET" && path === "/api/factory/queue") return json(await factoryQueue(env, url));
+  if (method === "GET" && path === "/api/factory/status") {
+    return json(await factoryStatus(env, { cron: CRONS.join(","), recent: int(url.searchParams.get("recent"), 12, 1, 50) }));
+  }
+  if (method === "GET" && path === "/api/factory/settings") {
+    return json({ ok: true, settings: await getSettings(env) });
+  }
+  if (method === "POST" && path === "/api/factory/settings") {
+    let body = {};
+    try { body = (await request.json()) || {}; } catch (e) { return fail("bad_json", "", 400); }
+    const applied = await patchSettings(env, body);
+    await step(env, { agent: "factory", action: "settings_patch", detail: applied });
+    return json({ ok: true, applied, settings: await getSettings(env) });
+  }
+  if (method === "POST" && path === "/api/factory/tick") {
+    let body = {};
+    try { body = (await request.json()) || {}; } catch (e) { body = {}; }
+    const result = await factoryTick(env, { force: true, posts: body.posts, shorts: body.shorts, links: body.links });
+    return json(result, result.ok ? 200 : 502);
+  }
   if (method === "POST" && path === "/api/factory/episodes") {
     let body = {};
     try { body = (await request.json()) || {}; } catch (e) { return fail("bad_json", "", 400); }
@@ -1193,9 +1215,51 @@ async function handleApi(request, env, url) {
   return fail("not_found", path, 404);
 }
 
+/* J-Hub(정적 Pages)에서 토큰 없이 읽을 수 있는 공개 요약. 개수·상태만 공개한다. */
+const PUBLIC_ORIGINS = new Set([
+  "https://gisablog.pages.dev",
+  "https://go.codeb.app",
+  "https://go.blogreet.com",
+  "https://shorts.codeb.app",
+]);
+
+function corsHeaders(request) {
+  const origin = request.headers.get("Origin") || "";
+  const headers = {};
+  if (PUBLIC_ORIGINS.has(origin)) {
+    headers["Access-Control-Allow-Origin"] = origin;
+    headers["Vary"] = "Origin";
+    headers["Access-Control-Allow-Methods"] = "GET, OPTIONS";
+    headers["Access-Control-Allow-Headers"] = "Content-Type";
+    headers["Access-Control-Max-Age"] = "600";
+  }
+  return headers;
+}
+
+async function publicStatus(env, request) {
+  if (request.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: { ...corsHeaders(request), ...SECURITY_HEADERS } });
+  }
+  let body;
+  try {
+    body = await factoryStatus(env, { public: true, cron: CRONS.join(",") });
+  } catch (err) {
+    body = { ok: false, error: "status_failed", detail: String(err && err.message ? err.message : err) };
+  }
+  return new Response(JSON.stringify(body), {
+    status: 200,
+    headers: { "Content-Type": "application/json; charset=utf-8", ...SECURITY_HEADERS, ...corsHeaders(request) },
+  });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    if (url.pathname === "/api/public/status") {
+      const res = await publicStatus(env, request);
+      return res;
+    }
 
     if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
       if (!env.ADMIN_TOKEN) {
@@ -1224,10 +1288,19 @@ export default {
     });
   },
 
-  /** 하루 2편 자동화: 승인된 에피소드를 디스패치하고, 멈춘 런을 incident 로 올린다. */
+  /**
+   * 크론(15분 간격): (1) 공장 자체 생산(외부 호출 없음) → (2) 멈춘 런 정리 → (3) 승인분 디스패치.
+   * 생산은 lib/factory.js 가 D1 안에서 끝낸다. GitHub Actions 는 렌더가 필요할 때만 선택적으로 깨운다.
+   */
   async scheduled(event, env, ctx) {
     const work = (async () => {
       if (!env.DB) return;
+      try {
+        await factoryTick(env, {});
+      } catch (err) {
+        await incident(env, "factory_tick_failed",
+          String(err && err.message ? err.message : err), "error", null);
+      }
       const stale = await all(env,
         "SELECT id FROM runs WHERE status IN ('running','queued')" +
         " AND started_at < datetime('now','-2 hours')");
@@ -1236,7 +1309,9 @@ export default {
           [nowIso(), row.id]);
         await incident(env, "run_stale", `run ${row.id} 2시간 초과`, "warn", row.id);
       }
-      if (String(env.AUTO_FACTORY || "false") === "true") {
+      // GitHub Actions 공장은 이제 보조 경로다. 기본값(dispatch_github=0)에서는 부르지 않는다.
+      const settings = await getSettings(env);
+      if (settings.dispatch_github === "1" && env.GITHUB_PAT) {
         const fresh = await all(env, "SELECT COUNT(*) AS n FROM shorts WHERE status='scripted'");
         if (int(fresh[0] && fresh[0].n, 0) === 0) {
           await dispatchFactory(env, { limit: int(env.FACTORY_BATCH, 1, 1, 3) }).catch(() => null);
