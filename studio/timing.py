@@ -164,6 +164,9 @@ class Profile:
 PROFILES = {
     # 타입 리빌: 2프레임 타법, 헤드라인이 다 올라온 뒤 3프레임 정지
     "type": Profile(rate=2, holds=((0.55, 0.65),), smear_gain=1.5, overlap_s=2 / 30),
+    # 훅(첫 컷): 3프레임 타법 + 중간 정지 — "한 장을 세 프레임 보여준다"는 셀 리듬.
+    # 30fps 에서 초당 10장으로 찍히므로 정지 이미지가 아니라 **그려진 카드**로 읽힌다.
+    "hook": Profile(rate=3, holds=((0.42, 0.56),), smear_gain=1.8, overlap_s=3 / 30),
     # 카메라: 1프레임(부드럽게) — 카메라는 끊으면 어지럽다
     "camera": Profile(rate=1, holds=(), smear_gain=1.0, overlap_s=0.0),
     # 카드/아이콘: 3프레임 타법으로 더 '찍힌' 느낌

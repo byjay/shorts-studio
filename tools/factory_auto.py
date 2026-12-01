@@ -332,10 +332,16 @@ def voice_scenes(beats: list[dict], out_dir: Path) -> tuple[list[dict], str]:
 LOOK_BY_BEAT = {"hook": "product_studio", "value": "product_studio", "proof": "product_studio",
                 "review": "product_studio", "cta": "product_studio"}
 #: 카메라 무빙도 비트마다 — 같은 카드가 5번 반복되지 않게.
-MOTION_BY_BEAT = {"hook": "snap_push", "value": "dolly_zoom", "proof": "push_in",
-                  "review": "pull_out", "cta": "dolly_zoom"}
+#: 2026-12-01: 2D 프리셋 대신 **3D 카메라 무진**(cam3d.MOVES3D)을 쓴다 — 카드에는
+#: 진짜 원근이 생기고 배경은 1/3 속도로 패럴랙스한다.
+MOTION_BY_BEAT = {"hook": "orbit_card", "value": "float_push", "proof": "dolly_zoom",
+                  "review": "tilt_reveal", "cta": "crane_up"}
+#: 2D 폴백(planes 없이 옛 경로로 렌더될 때만 쓰인다)
+MOTION2D_BY_BEAT = {"hook": "snap_push", "value": "dolly_zoom", "proof": "push_in",
+                    "review": "pull_out", "cta": "dolly_zoom"}
 #: 헤드라인은 대본이 아니라 '라벨'이다 — 자막(대본 전문)과 겹쳐 두 번 읽히지 않게.
-#: 훅은 라벨을 비우고 자막을 크게(76 px) 써서 "한 문장이 화면을 지배"하게 한다.
+#: 훅은 라벨을 비우고 자막을 크게 쓴다. 다만 2026-12-01 황금비 재조정 뒤로는
+#: '크게'가 48 px 이다(자막 상한 44~50 px, 제품 카드가 화면의 주인공).
 HEADLINE = {"hook": "", "value": "한 가지면 됩니다", "proof": "가격 근거",
             "review": "아쉬운 점 1가지", "cta": "프로필 링크 1번"}
 
@@ -379,10 +385,14 @@ def episode_for(item: dict, photo: Path | None, audios: list[dict], out_root: Pa
         # 글자는 플레이트에 굽지 않는다 — 카메라가 잘라내면 끝이 잘린 글자가 남는다.
         # 대신 비트마다 그림만 다른 플레이트(훅은 큰 히어로 카드)를 만들고,
         # 텍스트는 파이프라인 타입 레이어가 80 px 여백을 지켜 그린다.
-        plate = RI.make_plate(plates / f"{i:02d}.png", photo=photo, accent=accent,
+        # 카드와 배경은 **다른 깊이의 두 레이어**로 넘겨 cam3d 가 3D 로 찍게 한다.
+        planes = RI.make_planes(plates / f"{i:02d}.png", photo=photo, accent=accent,
+                                hero=(i == 0))
+        plate = RI.make_plate(plates / f"{i:02d}_flat.png", photo=photo, accent=accent,
                               hero=(i == 0))
-        scenes.append(dict(kind="still", asset=str(plate),
-                           motion=MOTION_BY_BEAT.get(beat_id, RI.MOTION[i % len(RI.MOTION)]),
+        scenes.append(dict(kind="still", asset=str(plate), planes=planes,
+                           motion3d=MOTION_BY_BEAT.get(beat_id),
+                           motion=MOTION2D_BY_BEAT.get(beat_id, RI.MOTION[i % len(RI.MOTION)]),
                            look=LOOK_BY_BEAT.get(beat_id), accent=accent,
                            transition="flash_punch" if i == 1 else "",
                            line=beat.get("text", ""),
@@ -390,7 +400,7 @@ def episode_for(item: dict, photo: Path | None, audios: list[dict], out_root: Pa
                            kicker=f"{item.get('category', '')} · {i + 1}/{len(beats)}".strip(" ·"),
                            badge=f"{item['price_krw']:,}원" if beat_id == "proof" and item.get("price_krw") else "",
                            footer=disclosure if beat_id == "cta" else "",
-                           caption_size=76 if beat_id == "hook" else 0,
+                           caption_size=48 if beat_id == "hook" else 0,
                            sfx=RI.SFX[i % len(RI.SFX)], audio=audio_by_index.get(i, "")))
     return dict(id=item["link"]["slug"], title=item.get("blog", {}).get("title") or item.get("name", ""),
                 angle="factory-v4", hook=beats[0].get("text", "") if beats else "",

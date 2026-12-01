@@ -179,25 +179,40 @@ def type_plan(sc: dict, lk: dict, captions: bool) -> dict:
 
     핵심: 헤드라인 줄 수는 **소스 문자열이 아니라 줄바꿈 후 줄 수**다. 소스 줄 수로
     자리를 계산하면 두 줄로 접힌 헤드라인이 자막 밴드 아래로 밀려 가려졌다(2026-12-01).
+
+    황금비 존(2026-12-01 재조정): 룩이 `type_zone="top"` 이면 헤드라인은 상단 존
+    (motion.TOP_ZONE)에만 살고 2줄을 넘지 않는다. 자막도 룩의 상한(`caption_max`)·
+    줄 수(`caption_lines`)·고정 y(`caption_y`)를 따르고, 중앙 제품 존은 비워 둔다.
     """
     head = [h for h in str(sc.get("onscreen", "")).split(" · ") if h] or [""]
     head_size = int(lk.get("head_size", 92))
     line = (sc.get("line") or "").strip()
+    zone = str(lk.get("type_zone") or "bottom")
+    cap_lines = int(lk.get("caption_lines") or (2 if zone == "top" else 3))
+    # 장면이 caption_size 를 크게 지정해도 룩의 상한을 넘지 못한다(황금비 계약).
     cap_size = int(sc.get("caption_size") or lk.get("caption_size") or 60)
+    cap_size = min(cap_size, int(lk.get("caption_max") or cap_size))
     cap_y, cap_n = None, 0
     if captions and line:
-        cap_ls, cs, _f = M.caption_layout(line, cap_size)
+        cap_ls, cs, _f = M.caption_layout(line, cap_size, max_lines=cap_lines)
         cap_n = len(cap_ls)                     # cap_lines 는 **줄 수(int)** 로 돌려준다
-        cap_y = P.caption_y(cap_size, lines=max(1, cap_n))
-    room = (cap_y - 40 if cap_y else P.safe_bottom("universal")) - 940
-    max_lines = max(1, min(3, int(room / (head_size * M.LINE_H))))
-    lines, hs, _fh = M.head_layout(head, head_size, M.W - M.MARGIN * 2, max_lines=max_lines)
-    ty = P.type_y(lk, lines=max(1, len(lines)))
-    if cap_y:
-        # 헤드라인 블록 + 액센트 바(26 px) + 간격(30 px)이 자막 밴드 위에 들어간다
-        ty = min(ty, cap_y - int(hs * M.LINE_H) * max(1, len(lines)) - 56)
+        cap_y = int(lk["caption_y"]) if lk.get("caption_y") else P.caption_y(
+            cap_size, lines=max(1, cap_n))
+    if zone == "top":
+        max_lines = cap_lines                   # 상단 존 헤드라인도 2줄 이내
+        lines, hs, _fh = M.head_layout(head, head_size, M.W - M.MARGIN * 2, max_lines=max_lines)
+        ty = P.type_y(lk, lines=max(1, len(lines)))
+    else:
+        max_lines = 3
+        room = (cap_y - 40 if cap_y else P.safe_bottom("universal")) - 940
+        max_lines = max(1, min(3, int(room / (head_size * M.LINE_H))))
+        lines, hs, _fh = M.head_layout(head, head_size, M.W - M.MARGIN * 2, max_lines=max_lines)
+        ty = P.type_y(lk, lines=max(1, len(lines)))
+        if cap_y:
+            # 헤드라인 블록 + 액센트 바(26 px) + 간격(30 px)이 자막 밴드 위에 들어간다
+            ty = min(ty, cap_y - int(hs * M.LINE_H) * max(1, len(lines)) - 56)
     return dict(head=head, head_size=hs, lines=len(lines), ty=ty, cap_y=cap_y,
-                cap_lines=cap_n, cap_size=cap_size,
+                cap_lines=cap_n, cap_size=cap_size, zone=zone, max_lines=max_lines,
                 kicker=str(sc.get("kicker", "") or ""), badge=str(sc.get("badge", "") or ""),
                 footer=str(sc.get("footer", "") or ""))
 
@@ -228,16 +243,19 @@ def compose_frame(now: float, timeline, cams, scenes, staged, looks,
     # 2프레임 타법(f//2)은 한 장을 2프레임 보여주는 셀 애니메이션 리듬을 만든다.
     # `hand_drawn: false` 를 장면/look 에 두면 끈다. 자막은 가독성 때문에 그대로 둔다.
     hand = sc.get("hand_drawn", lk.get("hand_drawn", True)) is not False
-    pp_type = T.profile("type").p(pp, max(1, int(round(timeline[idx][2] * FPS)))) if hand else pp
+    prof = T.profile("hook" if idx == 0 else "type")
+    pp_type = prof.p(pp, max(1, int(round(timeline[idx][2] * FPS)))) if hand else pp
     layer = M.kinetic_type(plan["kicker"], plan["head"], pp_type, y=plan["ty"],
                            head_size=int(lk.get("head_size", 92)),
                            kicker_size=int(lk.get("kicker_size", 40)),
                            accent=accent, bottom=plan["cap_y"], badge=plan["badge"],
-                           footer=plan["footer"])
+                           footer=plan["footer"], zone=plan["zone"],
+                           max_lines=plan["max_lines"])
     im = Image.alpha_composite(im.convert("RGBA"), layer).convert("RGB")
     if plan["cap_y"]:
         band = M.caption_band((sc.get("line") or "").strip(), pp, accent=accent,
-                              y=plan["cap_y"], size=plan["cap_size"])
+                              y=plan["cap_y"], size=plan["cap_size"],
+                              max_lines=plan["max_lines"])
         im = Image.alpha_composite(im.convert("RGBA"), band).convert("RGB")
     if safe_platform:
         im = Image.alpha_composite(im.convert("RGBA"),
@@ -271,20 +289,63 @@ def _screen_safe(preset: str, is_cap: bool) -> str:
     return preset
 
 
+#: 세로 팬·회전이 있는 무빙 — 제품 카드 편(상단 타입 존)에서는 쓰지 않는다.
+#: tilt_up/parallax_u 는 카드를 상하로 70~180 px 밀어, 확대와 겹치면 카드가 상단
+#: 헤드라인 존이나 하단 자막 존으로 미끄러져 들어간다(2026-12-01 황금비 재조정).
+_VPAN_MOVES = ("tilt_up", "parallax_u", "sway_left", "handheld")
+
+
+def _card_safe(preset: str) -> str:
+    return "push_in" if preset in _VPAN_MOVES else preset
+
+
+def _card_camera(sc: dict, lk: dict, i: int):
+    """제품 카드 편의 3D 카메라 — 배경과 카드를 다른 깊이에 세우고 호모그래피로 찍는다.
+
+    카메라가 살짝 돌면 카드에는 진짜 원근(사다리꼴)이 생기고 배경은 1/3 속도로 따라온다.
+    2D 확대·이동과 눈에 보이는 차이가 바로 이것이다(2026-12-01 존 님 지시: cam3d).
+    """
+    from studio import cam3d
+
+    pl = sc["planes"]
+    bg = Image.open(pl["bg"]).convert("RGBA")
+    planes = [(bg, dict(center=(M.W / 2, M.H / 2), size=(M.W * 1.18, M.H * 1.18),
+                        z=cam3d.BG_Z, blur=float(pl.get("bg_blur") or 3.0)))]
+    if pl.get("card") and pl.get("rect"):
+        card = Image.open(pl["card"]).convert("RGBA")
+        x, y, w, h = pl["rect"]
+        planes.append((card, dict(center=(x + w / 2, y + h / 2), size=(w, h),
+                                  z=cam3d.CARD_Z)))
+    move = sc.get("motion3d") or lk.get("camera3d") or "orbit_card"
+    return cam3d.CardCamera(planes, move=move, seed=i)
+
+
 def mount(scenes: list[dict]):
     """장면 → (플레이트, 룩, 카메라). 렌더와 프레임 미리보기가 같은 것을 쓴다."""
     staged = [stage(sc) for sc in scenes]
     looks = [scene_look(sc) for sc in scenes]
-    cams = [M.Camera(im, _screen_safe(sc.get("motion") or lk.get("camera") or "push_in", is_cap), i,
-                     overscan=1.02 if is_cap else (1.03 if sc.get("kind") == "still" else 1.14),
-                     max_zoom=1.06 if sc.get("kind") == "still" else None)
-            for i, ((im, is_cap), sc, lk) in enumerate(zip(staged, scenes, looks))]
+    cams = []
+    for i, ((im, is_cap), sc, lk) in enumerate(zip(staged, scenes, looks)):
+        if sc.get("planes") and lk.get("camera3d"):
+            cams.append(_card_camera(sc, lk, i))
+            continue
+        preset = sc.get("motion") or lk.get("camera") or "push_in"
+        if str(lk.get("type_zone") or "") == "top":
+            # 제품 카드 편: 카드가 글자 존으로 들어가지 않는 무빙만 허용한다.
+            preset = _card_safe(preset)
+        preset = _screen_safe(preset, is_cap)
+        cams.append(M.Camera(im, preset, i,
+                             overscan=1.02 if is_cap else (1.03 if sc.get("kind") == "still" else 1.14),
+                             max_zoom=1.06 if sc.get("kind") == "still" else None))
     return staged, looks, cams
 
 
-def render(short: dict, wdir: str, out_path: str, ledger: Ledger, run_id: str) -> dict:
-    scenes = short["scenes"]
-    # 1) voice + timeline
+def timeline_for(scenes: list[dict], wdir: str | None = None):
+    """장상 → (타임라인, 총 길이, 목소리 PCM). 렌더와 구간 렌더가 **같은 값**을 쓰게 모아 둔다.
+
+    `wdir` 가 있으면 없는 내레이션을 합성한다(단일 프로세스 렌더). 구간 병렬 렌더는
+    이미 만들어진 WAV 만 읽으므로 wdir=None 으로 호출한다.
+    """
     timeline, t, voices = [], 0.0, []
     for i, sc in enumerate(scenes):
         line = (sc.get("line") or "").strip()
@@ -292,7 +353,7 @@ def render(short: dict, wdir: str, out_path: str, ledger: Ledger, run_id: str) -
         if line and audio and os.path.exists(audio):
             # 복제 목소리 등 미리 합성한 내레이션을 그대로 쓴다(엔진·대본은 호출자 책임).
             pcm, dur = load_audio(audio)
-        elif line:
+        elif line and wdir:
             pcm, dur = synth(line, wdir, i)
         else:
             pcm, dur = np.zeros(int(0.9 * SR), dtype=np.float32), 0.9
@@ -309,8 +370,11 @@ def render(short: dict, wdir: str, out_path: str, ledger: Ledger, run_id: str) -
         extra = MIN_TOTAL - total
         timeline[-1] = (s0, s1 + extra, d + extra)
         total = MIN_TOTAL
+    return timeline, total, voices
 
-    # 2) mix: bed ducked by voice, then master to -14 LUFS at encode
+
+def build_mix(short: dict, scenes: list[dict], timeline, total: float, voices, wdir: str) -> str:
+    """BGM + 더킹 + SFX → 스테레오 WAV. 렌더와 구간 병렬 렌더가 공유한다."""
     bpm = float(short.get("bpm") or 94)
     bed = bed_kit.make_bed(total, seed=11, bpm=bpm)
     voice = np.zeros(int(total * SR) + SR, dtype=np.float32)
@@ -328,7 +392,6 @@ def render(short: dict, wdir: str, out_path: str, ledger: Ledger, run_id: str) -
     mix = mixer.mix_tracks(voice, total, music=bed, sfx=sfx_cues,
                            music_gain=0.85, voice_gain=0.95, depth=0.6)  # [upgrade]
     # 한 프레임만큼 오디오를 더 길게 둔다: -shortest 가 비디오 끝에서 멈추도록.
-    # (오디오가 반올림으로 먼저 끝나면 인코더가 마지막 프레임 전에 stdin 을 닫는다)
     n += int(SR / FPS)
     mix = np.pad(mix, (0, max(0, n - len(mix))))
     stereo = np.repeat(mix[:n, None], 2, axis=1)
@@ -338,19 +401,84 @@ def render(short: dict, wdir: str, out_path: str, ledger: Ledger, run_id: str) -
         w.setsampwidth(2)
         w.setframerate(SR)
         w.writeframes((stereo * 32767).astype(np.int16).tobytes())
+    return wav_path
+
+
+_ENC = ["-c:v", "libx264", "-preset", None, "-crf", "20", "-profile:v", "high", "-threads", "1",
+        "-x264-params", "rc-lookahead=2:ref=1:bframes=0", "-pix_fmt", "yuv420p"]
+
+
+def _enc_opts() -> list[str]:
+    # medium 기본. 느린 러너/로컬 확인에서만 SHORTS_X264_PRESET=veryfast
+    # [upgrade] 1080x1920 x264 peaked at 1.4 GB RSS and was OOM-killed;
+    # veryfast + 1 thread holds ~230 MB with no visible loss at crf 20.
+    opts = list(_ENC)
+    opts[3] = os.environ.get("SHORTS_X264_PRESET", "veryfast")
+    return opts
+
+
+def render_segment(short: dict, frames: tuple[int, int], out_path: str) -> dict:
+    """프레임 구간 [f0, f1) 만 비디오로 인코딩한다(오디오 없음).
+
+    2코어 박스에서 30초 편은 한 프로세스로 300초를 넘긴다. 프레임은 `f`의 순수 함수라
+    구간으로 잘라 병렬로 그린 뒤 이어붙이면 결과가 같다(2026-12-01, 렌더 시간 단축).
+    """
+    scenes = short["scenes"]
+    timeline, total, _voices = timeline_for(scenes, None)
+    staged, looks, cams = mount(scenes)
+    f0, f1 = int(frames[0]), int(frames[1])
+    cmd = [ffmpeg(), "-y", "-loglevel", "error",
+           "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{M.W}x{M.H}",
+           "-r", str(FPS), "-i", "-", *_enc_opts(), "-movflags", "+faststart", out_path]
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    captions = short.get("captions", True) is not False
+    overlay = os.environ.get("SHORTS_SAFE_OVERLAY") or None
+    try:
+        for f in range(f0, f1):
+            proc.stdin.write(compose_frame(f / FPS, timeline, cams, scenes, staged, looks,
+                                           captions=captions, safe_platform=overlay).tobytes())
+    except BrokenPipeError:
+        pass
+    finally:
+        try:
+            proc.stdin.close()
+        except BrokenPipeError:
+            pass
+    rc = proc.wait()
+    if rc != 0:
+        raise RuntimeError(f"ffmpeg rc={rc} (segment {f0}-{f1})")
+    return dict(out=out_path, frames=[f0, f1], n_frames=f1 - f0)
+
+
+def concat_segments(segments: list[str], wav_path: str, out_path: str) -> str:
+    """구간 MP4 들을 이어붙이고 오디오를 붙여 납품 MP4 를 만든다."""
+    lst = os.path.join(os.path.dirname(out_path), "segments.txt")
+    with open(lst, "w", encoding="utf-8") as f:
+        for p in segments:
+            f.write(f"file '{os.path.abspath(p)}'\n")
+    cmd = [ffmpeg(), "-y", "-loglevel", "error",
+           "-f", "concat", "-safe", "0", "-i", lst, "-i", wav_path,
+           "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-ac", "2",
+           "-af", "loudnorm=I=-14:TP=-1.0:LRA=11", "-movflags", "+faststart",
+           "-shortest", out_path]
+    subprocess.run(cmd, check=True)
+    return out_path
+
+
+def render(short: dict, wdir: str, out_path: str, ledger: Ledger, run_id: str) -> dict:
+    scenes = short["scenes"]
+    # 1) voice + timeline
+    timeline, total, voices = timeline_for(scenes, wdir)
+    # 2) mix: bed ducked by voice, then master to -14 LUFS at encode
+    wav_path = build_mix(short, scenes, timeline, total, voices, wdir)
 
     # 3) frames
     staged, looks, cams = mount(scenes)  # [upgrade]
     cmd = [ffmpeg(), "-y", "-loglevel", "error",
            "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{M.W}x{M.H}",
            "-r", str(FPS), "-i", "-", "-i", wav_path,
-           # medium 기본. 느린 러너/로컬 확인에서만 SHORTS_X264_PRESET=veryfast
-           # [upgrade] 1080x1920 x264 peaked at 1.4 GB RSS and was OOM-killed;
-           # veryfast + 1 thread holds ~230 MB with no visible loss at crf 20.
-           "-c:v", "libx264", "-preset", os.environ.get("SHORTS_X264_PRESET", "veryfast"),
-           "-crf", "20", "-profile:v", "high", "-threads", "1",
-           "-x264-params", "rc-lookahead=2:ref=1:bframes=0",
-           "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-ac", "2",
+           *_enc_opts(),
+           "-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-ac", "2",
            "-af", "loudnorm=I=-14:TP=-1.0:LRA=11", "-movflags", "+faststart",
            "-shortest", out_path]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)

@@ -116,11 +116,18 @@ LOOKS: dict[str, dict] = {
     ),
     # 2026-12-01: 쿠팡 제휴 제품 편 — 실물 사진 카드 + 타이포. 플레이트가 이미 어두운
     # 스튜디오 배경이라 스크림은 약하게, 전환은 '컷'으로 리텐션을 만든다.
+    #
+    # 2026-12-01 황금비 재조정(존 님: "글자가 너무 비율이 안 맞다") — 헤드라인은
+    # 중앙 카드 위(1100)가 아니라 **상단 존**(type_zone="top", 252)으로 올리고 88→58 px,
+    # 키커 34→32 px, 자막은 76→46 px·2줄 · 1338 에 고정한다. 중앙 제품 존(430~1330)은
+    # 카드만 쓰고 글자는 한 글자도 얹지 않는다(motion.TOP_ZONE/PRODUCT_ZONE 참고).
     "product_studio": dict(
         label="제품 스튜디오 카드 (실물 사진 + 타이포)",
         camera="dolly_zoom", transition="cut",
-        head_size=88, kicker_size=34, type_y=1100, accent=(255, 205, 60),
-        scrim=(0.46, 0.34), capture=False,
+        head_size=58, kicker_size=32, type_y=252, type_zone="top",
+        caption_size=46, caption_max=46, caption_y=1360, caption_lines=2,
+        camera3d="orbit_card",
+        accent=(255, 205, 60), scrim=(0.46, 0.34), capture=False,
     ),
 }
 
@@ -294,9 +301,17 @@ def type_y(look_def: dict, lines: int = 2, platform: str = "universal") -> int:
     `lines` 는 **줄바꿈 후 실제 줄 수**여야 한다(motion.head_layout 결과). 소스
     문장 수를 넣으면 두 줄로 접힌 헤드라인이 자막 밴드에 가려진다(2026-12-01 실사고).
     행간은 motion.LINE_H(1.18)와 같은 값을 쓴다.
+
+    `type_zone="top"` 룩(제품 카드 편)은 자막이 아니라 **상단 존**이 기준이다:
+    블록(+액센트 바 26 px)이 motion.TOP_ZONE[1] 위에서 끝나도록 y 를 당긴다.
     """
     head = int(look_def.get("head_size") or 92)
     want = int(look_def.get("type_y") or 1180)
+    if str(look_def.get("type_zone") or "bottom") == "top":
+        from studio import motion as M                     # 순환 import 회피(지연 import)
+
+        lo, hi = M.TOP_ZONE
+        return max(lo, min(want, hi - int(head * 1.18 * max(1, lines)) - 26))
     room = safe_bottom(platform) - int(head * 1.18 * max(1, lines)) - 34
     return max(900, min(want, room))
 
@@ -427,13 +442,24 @@ def validate() -> list[str]:
             errs.append(f"{name}: unknown camera {cam}")
         if p.get("transition") not in TRANSITIONS:
             errs.append(f"{name}: unknown transition {p.get('transition')}")
-        if not (60 <= int(p.get("head_size") or 0) <= 140):
-            errs.append(f"{name}: head_size out of range")
+        zone = str(p.get("type_zone") or "bottom")
+        if zone == "top":
+            # 황금비 상단 존 룩(제품 카드 편): 헤드라인은 콤팩트(44~72 px), y 도 상단 존,
+            # 자막은 44~50 px 상한. 중앙 제품 카드를 글자가 덮지 않는다는 계약을 숫자로 건다.
+            if not (44 <= int(p.get("head_size") or 0) <= 72):
+                errs.append(f"{name}: head_size out of range for top zone")
+            if not (motion.TOP_ZONE[0] <= int(p.get("type_y") or 0) <= motion.TOP_ZONE[1]):
+                errs.append(f"{name}: type_y outside top zone")
+            if int(p.get("caption_max") or 0) > 50:
+                errs.append(f"{name}: caption_max over 50 px for top zone")
+        else:
+            if not (60 <= int(p.get("head_size") or 0) <= 140):
+                errs.append(f"{name}: head_size out of range")
+            if int(p.get("type_y") or 0) < 900 or int(p.get("type_y") or 0) > 1500:
+                errs.append(f"{name}: type_y outside lower third")
         b, s = p.get("scrim") or (0, 0)
         if not (0 <= b <= 1 and 0 <= s <= 1 and s <= 1):
             errs.append(f"{name}: bad scrim")
-        if int(p.get("type_y") or 0) < 900 or int(p.get("type_y") or 0) > 1500:
-            errs.append(f"{name}: type_y outside lower third")
     missing = set(TRANSITIONS) - {"cut", "crossfade", "whip_left", "zoom_punch",
                                   "luma_wipe", "glitch_cut", "fade_black", "flash_punch"}
     if missing:

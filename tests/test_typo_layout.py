@@ -87,3 +87,115 @@ def test_plate_has_no_text_and_keeps_photo_pixels(tmp_path=None):
     # 플레이트 상단 헤더 존(0~260 px)에는 글자가 없다 — 배경만 있어야 한다
     top = np.asarray(plate.convert("L"))[:260]
     assert float(top.std()) < 30.0, "header zone should be plain background"
+
+
+# ------------------------------------------------- 황금비 존(2026-12-01 재조정)
+# 존 님 지적: "글자가 너무 비율이 안 맞다 쇼츠". 계약은 세 가지다.
+#   1. 헤드라인은 상단 존(110~412)에서 끝난다 — 2줄·54~64 px.
+#   2. 자막은 44~50 px·2줄, 1360 에서 시작한다(쇼츠/릴스 UI 위).
+#   3. 제품 카드는 중앙 존(430~1330)에만 살고 글자가 1 px 도 덮지 않는다(카메라 끝까지).
+from studio import presets as PR  # noqa: E402
+
+
+def _head_block_bottom(plan: dict) -> int:
+    return plan["ty"] + int(plan["head_size"] * M.LINE_H) * max(1, plan["lines"]) + 26
+
+
+def test_top_zone_headline_stays_in_top_zone():
+    lk = PR.look("product_studio")
+    for sc in ({"onscreen": "가격 근거", "kicker": "뷰티 · 3/5", "badge": "11,700원"},
+               {"onscreen": "AHC 아쿠아 리치 선크림 51% 할인 한 가지면 됩니다", "kicker": "뷰티 · 2/5"},
+               {"onscreen": "가격 근거: 11,700원 (2026-12-01 쿠팡 판매 기준)", "kicker": "뷰티 · 3/5"}):
+        plan = P.type_plan(sc, lk, True)
+        assert plan["zone"] == "top"
+        assert plan["ty"] >= M.TOP_ZONE[0], plan
+        assert _head_block_bottom(plan) <= M.TOP_ZONE[1], plan
+        assert plan["head_size"] <= 64, plan
+        assert plan["lines"] <= 2, plan
+
+
+def test_caption_zone_size_and_position():
+    lk = PR.look("product_studio")
+    for line in ("이거 진짜 쓸 만할까? 직접 따져봤습니다",
+                 "아쉬운 점은 1가지입니다 — 배송·구성 조건은 상품 상세에서 확인해야 합니다. "
+                 "그래도 11,700원이면 비교해 볼 만합니다."):
+        plan = P.type_plan({"onscreen": "가격 근거", "line": line, "caption_size": 76},
+                           lk, True)
+        assert plan["cap_size"] <= 50, plan          # 장면이 76 을 요구해도 룩 상한이 이긴다
+        assert plan["cap_lines"] <= 2, plan
+        assert plan["cap_y"] >= 1340, plan
+        bottom = plan["cap_y"] + int(plan["cap_size"] * M.LINE_H) * max(1, plan["cap_lines"])
+        assert bottom <= PR.safe_bottom("reels"), (bottom, PR.safe_bottom("reels"))
+
+
+def test_no_text_layer_pixels_over_product_zone():
+    """상단 존 타입과 자막 밴드를 합쳐도 412~1340 구간에는 알파가 없어야 한다."""
+    lk = PR.look("product_studio")
+    sc = {"onscreen": "가격 근거", "line": "가격은 11,700원. 쿠팡 판매 상품, 2026-12-01 확인 기준입니다.",
+          "kicker": "뷰티 · 3/5", "badge": "11,700원"}
+    plan = P.type_plan(sc, lk, True)
+    head = M.kinetic_type(plan["kicker"], plan["head"], 1.0, y=plan["ty"],
+                          head_size=lk["head_size"], kicker_size=lk["kicker_size"],
+                          accent=lk["accent"], badge=plan["badge"], zone="top",
+                          max_lines=plan["max_lines"])
+    band = M.caption_band(sc["line"], 1.0, accent=lk["accent"], y=plan["cap_y"],
+                          size=plan["cap_size"], max_lines=plan["max_lines"])
+    both = Image.alpha_composite(head, band)
+    zone = np.asarray(both)[M.PRODUCT_ZONE[0]:M.PRODUCT_ZONE[1], :, 3]
+    assert int(zone.max()) == 0, int(zone.max())
+
+
+def _frame_y(cam, plate_y: float, p: float) -> float:
+    """플레이트 좌표 → 프레임 좌표 (카메라 어파인 역산, 회전 없는 무빙 전용)."""
+    _a, _b, _c, _d, e, f = cam._affine(p)
+    return (plate_y * cam.scale - f) / e
+
+
+def test_product_card_never_enters_text_zones_while_camera_moves():
+    from tools import render_items as RI
+
+    top, bottom = RI.CARD_ZONE
+    caption_pill_top = PR.look("product_studio")["caption_y"] - 12
+    for preset in ("snap_push", "dolly_zoom", "push_in", "pull_out", "dolly_right"):
+        cam = M.Camera(Image.new("RGB", (M.W, M.H)), preset, 0, overscan=1.03, max_zoom=1.06)
+        for i in range(21):
+            p = i / 20
+            assert _frame_y(cam, top, p) >= M.TOP_ZONE[1], (preset, p, _frame_y(cam, top, p))
+            assert _frame_y(cam, bottom, p) <= caption_pill_top, (preset, p, _frame_y(cam, bottom, p))
+
+
+def test_vertical_pan_moves_are_replaced_for_card_looks():
+    assert P._card_safe("tilt_up") == "push_in"
+    assert P._card_safe("parallax_u") == "push_in"
+    assert P._card_safe("dolly_zoom") == "dolly_zoom"
+
+
+def test_cam3d_moves_keep_card_inside_text_free_zone():
+    """3D 무빙(호모그래피 원근)에서도 제품 카드는 글자 존 밖에만 있어야 한다."""
+    from studio import cam3d as C
+
+    card = (150, 490, 780, 780)                     # 플레이트 안 카드 사각형(px)
+    pad = 70                                        # 카드 레이어의 그림자 여백
+    lx, ly = card[0] - pad, card[1] - pad
+    lw, lh = card[2] + pad * 2, card[3] + pad * 2
+    center, size = (lx + lw / 2, ly + lh / 2), (lw, lh)
+    pill_top = PR.look("product_studio")["caption_y"] - 12
+    corners = ((pad, pad), (pad + card[2], pad), (pad, pad + card[3]),
+               (pad + card[2], pad + card[3]))
+    for move, spec in C.MOVES3D.items():
+        tops, bottoms = [], []
+        for i in range(21):
+            e = C._ease(i / 20, "inout")
+            at = lambda v: v[0] + (v[1] - v[0]) * e            # noqa: E731
+            cam = C.Camera3D().pose(eye=(at(spec["eye_x"]), at(spec["eye_y"]), at(spec["eye_z"])),
+                                    yaw=at(spec["yaw"]), pitch=at(spec["pitch"]),
+                                    roll=at(spec["roll"]))
+            Hm = cam.H_plane(center, size, C.CARD_Z)
+            for u, v in corners:
+                q = Hm @ np.array([u / lw, v / lh, 1.0])
+                q = q / q[2]
+                tops.append(float(q[1]))
+                bottoms.append(float(q[1]))
+                assert 70 <= q[0] <= M.W - 70, (move, i, float(q[0]))
+        assert min(tops) >= M.TOP_ZONE[1], (move, "card rose into headline zone", min(tops))
+        assert max(bottoms) <= pill_top, (move, "card entered caption zone", max(bottoms))

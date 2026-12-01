@@ -232,7 +232,9 @@ def test_pipeline_type_reveal_is_quantized():
     scene = {"onscreen": "테스트 문장", "line": "", "kind": "still"}
     try:
         M.kinetic_type = rec
-        for hand, want in ((True, 15), (False, 30)):
+        # 첫 장면(훅)은 timing.PROFILES["hook"] = 3프레임 타법 → 30프레임에 10장.
+        # (2026-12-01: 훅을 2프레임에서 3프레임 타법으로 내렸다 — 손그림 리듬 강화)
+        for hand, want in ((True, 10), (False, 30)):
             seen.clear()
             sc = dict(scene, hand_drawn=hand)
             try:

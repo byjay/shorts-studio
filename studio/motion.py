@@ -31,6 +31,16 @@ LINE_H = 1.18               # Pretendard Black 한글 행간(받침·내림자�
 SAFE_BOTTOM = 1459          # universal 안전영역 하단(플랫폼 UI 가 덮는 구간 위)
 KICKER_Y = 190              # 헤더 존(키커·배지) 고정 y — 모든 컷에서 같은 자리
 
+# --- 1080x1920 세로 쇼츠 '황금비' 존 (2026-12-01 재조정) ----------------------
+# 글자가 화면을 지배하면 제품이 주인공이 아니게 된다(존 님 지적: "글자가 너무 비율이
+# 안 맞다"). 그래서 세로 화면을 세 존으로 고정하고, 존 밖으로 글자가 나가지 못하게 한다.
+#   TOP_ZONE     (110~412)  키커·가격 배지·헤드라인(2줄·54~64 px)
+#   PRODUCT_ZONE (430~1330) 제품 카드 — 이 구간에는 어떤 글자도 얹지 않는다(0 px)
+#   CAPTION_TOP  (1352~)    자막(2줄·44~50 px), 쇼츠 UI 버튼 위
+TOP_ZONE = (110, 412)
+PRODUCT_ZONE = (430, 1330)
+CAPTION_TOP = 1352
+
 # Type is set in Pretendard (SIL Open Font License 1.1) — the two weights the
 # channel uses. SHORTS_FONT_DIR overrides for a system font install.
 FONT_DIR = os.environ.get(
@@ -329,7 +339,8 @@ def _fit_head(head, size: int, max_width: int, max_lines: int = 3):
 
 def kinetic_type(kicker: str, head: list[str], p: float, accent=(255, 214, 64),
                  y: int = 1180, head_size: int = 92, kicker_size: int = 40,
-                 bottom: int | None = None, badge: str = "", footer: str = "") -> Image.Image:
+                 bottom: int | None = None, badge: str = "", footer: str = "",
+                 zone: str = "bottom", max_lines: int = 3) -> Image.Image:
     """Transparent type layer: kicker, headline revealed by eojeol, optional badge.
 
     Reveal is driven by the narration clock (p), so type lands on the syllable
@@ -339,6 +350,10 @@ def kinetic_type(kicker: str, head: list[str], p: float, accent=(255, 214, 64),
     `bottom` is the top of the caption band (or the safe-area bottom): the block
     never grows past it, so the headline can't be covered by the caption. All
     lines are measured after wrapping, so nothing leaves the 80 px margins.
+
+    `zone="top"` 는 제품 카드 편의 상단 존 배치다: 헤드라인 블록(+액센트 바)이
+    TOP_ZONE 안에서 끝나고, 중앙 제품 존(430~)으로 절대 내려가지 않는다. 그래서
+    카드 위에 글자가 한 픽셀도 얹히지 않는다(2026-12-01 황금비 재조정).
     """
     layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
@@ -346,15 +361,20 @@ def kinetic_type(kicker: str, head: list[str], p: float, accent=(255, 214, 64),
 
     # 글자 획(stroke)이 여백 밖으로 삐져나가지 않도록 6 px 안쪽에서 시작한다
     inset = 6
-    lines, hs, fh = head_layout(head, head_size, W - (MARGIN + inset) * 2)
+    lines, hs, fh = head_layout(head, head_size, W - (MARGIN + inset) * 2, max_lines=max_lines)
     line_h = int(round(hs * LINE_H))
     block_h = line_h * max(1, len(lines))
     bar_h = 8
     total_h = block_h + 26
 
-    limit = (bottom if bottom is not None else SAFE_BOTTOM) - 8
-    y = min(int(y), limit - total_h)
-    y = max(y, KICKER_Y + 150)
+    if zone == "top":
+        # 상단 존 고정: 키커 줄 아래에서 시작하고 블록 끝(+바)이 412 px 를 넘지 않는다.
+        lo = KICKER_Y + int(kicker_size * 1.8)
+        y = max(lo, min(int(y), TOP_ZONE[1] - total_h))
+    else:
+        limit = (bottom if bottom is not None else SAFE_BOTTOM) - 8
+        y = min(int(y), limit - total_h)
+        y = max(y, KICKER_Y + 150)
 
     # 헤더 존(고정): 좌상단 액센트 바 + 키커, 우상단 가격 배지 — 본문 텍스트와 분리
     # 해서 어떤 비트에서도 같은 자리에 선다.
@@ -483,8 +503,8 @@ def caption_layout(caption: str, size: int = 60, max_w: int | None = None, max_l
 
 
 def caption_box(caption: str, head_size: int = 64, y: int = 1540,
-                max_w: int | None = None, margin: int = MARGIN):
-    lines, s, fh = caption_layout(caption, head_size, max_w)
+                max_w: int | None = None, margin: int = MARGIN, max_lines: int = 3):
+    lines, s, fh = caption_layout(caption, head_size, max_w, max_lines)
     h = int(round(s * LINE_H)) * max(1, len(lines))
     return (margin, y, W - margin, y + h)
 
@@ -507,7 +527,7 @@ def _word_owner(lines: list[str], src_words: list[str]) -> list[list[int]]:
 
 def kinetic_subtitle(caption: str, p: float, accent=(255, 214, 64),
                      y: int = 1540, size: int = 64, max_w: int | None = None,
-                     stroke: int = 6) -> Image.Image:
+                     stroke: int = 6, max_lines: int = 3) -> Image.Image:
     """Whole phrase visible, the word being spoken lit up in the accent color.
 
     한 가지 크기만 쓴다: 단어마다 폰트 크기를 바꾸면 폭이 흔들려 줄이 넘치고,
@@ -518,7 +538,7 @@ def kinetic_subtitle(caption: str, p: float, accent=(255, 214, 64),
     src = caption.split()
     if not src:
         return layer
-    lines, s, fh = caption_layout(caption, size, max_w)
+    lines, s, fh = caption_layout(caption, size, max_w, max_lines)
     owners = _word_owner(lines, src)
     timing = word_times(caption)
     p = min(1.0, max(0.0, p))
@@ -550,10 +570,11 @@ def kinetic_subtitle(caption: str, p: float, accent=(255, 214, 64),
 
 
 def caption_band(caption: str, p: float, accent=(255, 214, 64), y: int = 1540,
-                 size: int = 64, max_w: int | None = None) -> Image.Image:
+                 size: int = 64, max_w: int | None = None, max_lines: int = 3) -> Image.Image:
     layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    l, t, r, b = caption_box(caption, size, y, max_w)
-    lines, s, _f = caption_layout(caption, size, max_w)
+    l, t, r, b = caption_box(caption, size, y, max_w, max_lines=max_lines)
+    lines, s, _f = caption_layout(caption, size, max_w, max_lines)
     l, r = MARGIN - 18, W - MARGIN + 18
     ImageDraw.Draw(layer).rounded_rectangle([l, t - 12, r, b + 12], 18, fill=(0, 0, 0, 118))
-    return Image.alpha_composite(layer, kinetic_subtitle(caption, p, accent, y, size, max_w))
+    return Image.alpha_composite(layer, kinetic_subtitle(caption, p, accent, y, size, max_w,
+                                                        max_lines=max_lines))

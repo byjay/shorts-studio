@@ -48,9 +48,14 @@ BG_TOP, BG_BOTTOM = (13, 15, 20), (26, 32, 44)
 
 # 플레이트 안에서 그림이 놓이는 자리(px). 카메라가 최대 96 px 씩 잘라내므로
 # (overscan 1.04 · dolly_zoom z1.16) 좌우 140 px 안쪽에만 둔다.
+# 2026-12-01 황금비 재조정: 카드는 상단 헤드라인 존(<=412)과 하단 자막 존(1338~) 사이
+# 중앙 존에만 산다. 카메라가 z 1.06 까지 밀어도(스틸 overscan 1.03) 프레임에서
+# 카드 상단이 412 아래, 하단이 1334 위에 머무는 플레이트 좌표가 480~1290 이다.
 CARD_MAX_W = 800
-CARD_TOP_HERO = 350
-CARD_TOP = 350
+CARD_MAX_H = 780
+CARD_ZONE = (490, 1275)          # 플레이트 좌표 — 프레임 좌표 약 415~1320
+CARD_TOP_HERO = CARD_ZONE[0]     # (하위 호환 이름 — 이제 존 계산이 대신한다)
+CARD_TOP = CARD_ZONE[0]
 
 
 def _font(kind: str, size: int) -> ImageFont.FreeTypeFont:
@@ -164,56 +169,90 @@ def _studio_card(photo: Image.Image, box_w: int, box_h: int, radius: int = 34) -
     return out
 
 
-def make_plate(path: Path, *, photo: Path | None = None, accent=(255, 197, 61),
-               hero: bool = False, panel: bool = True) -> Path:
-    """비트 하나의 9:16 플레이트(그림만, 글자 없음).
+def _layers(photo: Path | None, accent, hero: bool = False, panel: bool = True):
+    """플레이트를 **두 장**으로 나눠 만든다 — 3D 카메라가 층을 따로 움직이기 위해서다.
 
-    `photo` 가 있으면 가운데 스튜디오 카드로 앉힌다. 없으면 브랜드 그라데이션 +
-    액센트 글로우 + 아주 옅은 격자만 남긴다(글자는 파이프라인이 얹는다).
+    · bg   : 브랜드 그라데이션 + 액센트 글로우 + 사진 색 번짐 + 스포트라이트 (카드 없음)
+    · card : 제품 카드 + 바닥 그림자 + 테두리 (RGBA, 나머지는 투명)
+    · rect : 카드 레이어가 플레이트에서 차지하는 (x, y, w, h) — 그림자 여백 포함
     """
     src = None
     if photo and Path(photo).exists():
         try:
             src = Image.open(photo).convert("RGBA")
-        except Exception:                       # noqa: BLE001 — 사진이 깨져도 플레이트는 만든다
+        except Exception:                       # noqa: BLE001 — 사진이 깨지도 플레이트는 만든다
             src = None
-    card_y = CARD_TOP_HERO if hero else CARD_TOP
-    card_h = 700 if hero else 580
-    img = _background(accent, _wash(src) if src is not None else None,
-                      spot=(W // 2, card_y + card_h // 2, 560) if src is not None else None)
-
-    if src is not None:
-        box_w = CARD_MAX_W if hero else int(CARD_MAX_W * 0.78)
-        card = _studio_card(src, box_w, card_h)
-        x = (W - card.width) // 2
-        y = card_y
-        # 바닥 그림자 → 카드가 배경에 붙지 않고 떠 보이게
-        sh = Image.new("RGBA", (card.width + 140, card.height + 160), (0, 0, 0, 0))
-        ImageDraw.Draw(sh).rounded_rectangle(
-            [70, 90, card.width + 70, card.height + 96], 40, fill=(0, 0, 0, 150))
-        sh = sh.filter(ImageFilter.GaussianBlur(34))
-        img = img.convert("RGBA")
-        img.alpha_composite(sh, (x - 70, y - 70))
-        if panel:
-            # 얇은 테두리 — 밝은 제품 사진이 배경과 붙는 것을 막는다
-            edge = Image.new("RGBA", (card.width, card.height), (0, 0, 0, 0))
-            ImageDraw.Draw(edge).rounded_rectangle(
-                [0, 0, card.width - 1, card.height - 1], 34,
-                outline=(255, 255, 255, 46), width=2)
-            img.alpha_composite(edge, (x, y))
-        img.alpha_composite(card, (x, y))
-        img = img.convert("RGB")
-    else:
-        # 아주 옅은 격자 — RGB 에 (…, alpha) 로 그리면 알파가 무시되어 흰 줄이 된다.
-        # RGBA 레이어에 그린 뒤 합성해야 '옅게'가 된다.
+    if src is None:
+        bg = _background(accent, None, None)
         grid = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         gd = ImageDraw.Draw(grid)
         for gy in range(0, H, 96):
             gd.line([(0, gy), (W, gy)], fill=(255, 255, 255, 9), width=1)
-        img = Image.alpha_composite(img.convert("RGBA"), grid).convert("RGB")
+        bg = Image.alpha_composite(bg.convert("RGBA"), grid).convert("RGB")
+        return bg, None, None
 
+    box_w = CARD_MAX_W if hero else int(CARD_MAX_W * 0.94)
+    box_h = CARD_MAX_H if hero else int(CARD_MAX_H * 0.94)
+    card = _studio_card(src, box_w, box_h)
+    zone_top, zone_bot = CARD_ZONE
+    cx_px = W // 2
+    cy_px = zone_top + max(0, (zone_bot - zone_top - card.height) // 2)
+    bg = _background(accent, _wash(src), spot=(cx_px, cy_px + card.height // 2, 560))
+
+    # 그림자까지 포함한 레이어 캔버스(카드보다 위아래로 넓다)
+    pad_l, pad_t, pad_r, pad_b = 70, 70, 70, 90
+    lw, lh = card.width + pad_l + pad_r, card.height + pad_t + pad_b
+    layer = Image.new("RGBA", (lw, lh), (0, 0, 0, 0))
+    sh = Image.new("RGBA", (lw, lh), (0, 0, 0, 0))
+    ImageDraw.Draw(sh).rounded_rectangle(
+        [pad_l, pad_t + 20, pad_l + card.width, pad_t + card.height + 26], 40, fill=(0, 0, 0, 150))
+    sh = sh.filter(ImageFilter.GaussianBlur(34))
+    layer.alpha_composite(sh)
+    if panel:
+        # 얇은 테두리 — 밝은 제품 사진이 배경과 붙는 것을 막는다
+        edge = Image.new("RGBA", (card.width, card.height), (0, 0, 0, 0))
+        ImageDraw.Draw(edge).rounded_rectangle(
+            [0, 0, card.width - 1, card.height - 1], 34,
+            outline=(255, 255, 255, 46), width=2)
+        layer.alpha_composite(edge, (pad_l, pad_t))
+    layer.alpha_composite(card, (pad_l, pad_t))
+    x = cx_px - card.width // 2
+    return bg, layer, (x - pad_l, cy_px - pad_t, lw, lh)
+
+
+def make_planes(prefix: Path, *, photo: Path | None = None, accent=(255, 197, 61),
+                hero: bool = False, panel: bool = True, bg_blur: float = 3.0) -> dict:
+    """3D 카메라용 두 레이어를 파일로 저장하고 장면에 넣을 dict 를 돌려준다.
+
+    배경은 패럴랙스로 가장자리가 드러나지 않게 평면 크기를 1.18배로 키워 쓴다
+    (텍스처는 그대로, 파이프라인이 평면 크기만 키운다).
+    """
+    bg, layer, rect = _layers(photo, accent, hero, panel)
+    prefix = Path(prefix)
+    prefix.parent.mkdir(parents=True, exist_ok=True)
+    bg_path = prefix.with_name(prefix.name + "_bg.png")
+    bg.save(bg_path, "PNG")
+    out = dict(bg=str(bg_path), card="", rect=None, bg_blur=bg_blur)
+    if layer is not None and rect is not None:
+        card_path = prefix.with_name(prefix.name + "_card.png")
+        layer.save(card_path, "PNG")
+        out.update(card=str(card_path), rect=[int(v) for v in rect])
+    return out
+
+
+def make_plate(path: Path, *, photo: Path | None = None, accent=(255, 197, 61),
+               hero: bool = False, panel: bool = True) -> Path:
+    """비트 하나의 9:16 플레이트(그림만, 글자 없음) — 두 레이어를 합쳐 한 장으로.
+
+    `photo` 가 있으면 가운데 스튜디오 카드로 앉힌다. 없으면 브랜드 그라데이션 +
+    액센트 글로우 + 아주 옅은 격자만 남긴다(글자는 파이프라인이 얹는다).
+    """
+    bg, layer, rect = _layers(photo, accent, hero, panel)
+    img = bg.convert("RGBA")
+    if layer is not None and rect is not None:
+        img.alpha_composite(layer, (rect[0], rect[1]))
     path.parent.mkdir(parents=True, exist_ok=True)
-    img.save(path, "PNG")
+    img.convert("RGB").save(path, "PNG")
     return path
 
 
@@ -232,6 +271,7 @@ def make_card(text: str, path: Path, *, kicker: str = "", accent=(255, 197, 61),
 ONSCREEN = {"hook": "", "value": "한 가지면 됩니다", "proof": "가격 근거",
             "review": "아쉬운 점 1가지", "cta": "프로필 링크 1번"}
 MOTION = ["snap_push", "dolly_zoom", "push_in", "dolly_zoom", "push_in"]
+MOTION3D = ["orbit_card", "float_push", "orbit_card", "tilt_reveal", "crane_up"]
 SFX = ["whoosh_soft", "tap", "ding", "tap", "rise"]
 
 
@@ -247,16 +287,19 @@ def episode_from_item(item: dict, card_dir: Path) -> dict:
     for i, beat in enumerate(beats):
         beat_id = beat.get("id", f"b{i}")
         accent = ACCENT.get(beat_id, ACCENT["value"])
-        plate = make_plate(card_dir / f"{item['link']['slug']}_{i:02d}.png",
+        planes = make_planes(card_dir / f"{item['link']['slug']}_{i:02d}.png",
+                             photo=photo, accent=accent, hero=(i == 0))
+        plate = make_plate(card_dir / f"{item['link']['slug']}_{i:02d}_flat.png",
                            photo=photo, accent=accent, hero=(i == 0))
         entry = timeline[i] if i < len(timeline) else {}
         scenes.append(dict(
-            kind="still", asset=str(plate), motion=MOTION[i % len(MOTION)],
+            kind="still", asset=str(plate), planes=planes,
+            motion=MOTION[i % len(MOTION)], motion3d=MOTION3D[i % len(MOTION3D)],
             line=beat.get("text", ""), onscreen=ONSCREEN.get(beat_id, ""),
             kicker=f"{item.get('category', '')} · {i + 1}/{len(beats)}".strip(" ·"),
             badge=price_badge if beat_id == "proof" else "",
             footer=disclosure if beat_id == "cta" else "",
-            accent=accent, look="product_studio", caption_size=76 if i == 0 else 0,
+            accent=accent, look="product_studio", caption_size=48 if i == 0 else 0,
             sfx=SFX[i % len(SFX)], start_s=entry.get("at", 0.0), end_s=entry.get("end", 0.0)))
     duration = sum(float(b.get("seconds") or 0) for b in beats) or 20.0
     return dict(
