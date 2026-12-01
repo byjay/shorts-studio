@@ -31,6 +31,43 @@ def load(path: Path) -> dict:
     return data.get("episode") or data
 
 
+def write_srt(ep: dict, timeline: list, video: str) -> str:
+    """합친 영상 옆에 자막을 쓴다 — 순차 렌더(`pipeline.render`)와 같은 규칙·같은 타임라인.
+
+    2026-12-01 수리: 구간 병렬 경로는 자막 파일을 아예 만들지 않아, 무인 라인이
+    낸 모든 상품 편에 .srt 가 없었다(업로드·감수 단계가 기다리는 산출물). 프레임에
+    구운 자막과 같은 timeline 을 쓰므로 음성과 자막이 같은 시작·끝을 갖는다.
+    """
+    path = os.path.splitext(video)[0] + ".srt"
+    with open(path, "w", encoding="utf-8") as fh:
+        for i, ((s0, s1, _), sc) in enumerate(zip(timeline, ep["scenes"]), 1):
+            line = str(sc.get("line") or "").strip()
+            if not line:
+                continue
+            fh.write(f"{i}\n{SP.ts(s0)} --> {SP.ts(max(s0 + 0.4, s1 - SP.XFADE))}\n{line}\n\n")
+    return path
+
+
+def srt_sync(srt: str, duration_s: float | None) -> dict:
+    """자막 마지막 끝과 영상 길이의 차이 — 음성/자막 싱크를 숫자로 남긴다."""
+    if not srt or not os.path.exists(srt):
+        return {}
+    last = 0.0
+    cues = 0
+    for line in open(srt, encoding="utf-8", errors="replace"):
+        if "-->" not in line:
+            continue
+        cues += 1
+        try:
+            last = max(last, float(line.split("-->")[1].strip().split(":")[2].replace(",", "."))
+                       + int(line.split("-->")[1].strip().split(":")[0]) * 3600
+                       + int(line.split("-->")[1].strip().split(":")[1]) * 60)
+        except (ValueError, IndexError):
+            continue
+    return dict(cues=cues, last_end_s=round(last, 2),
+                delta_s=round(abs(last - float(duration_s)), 2) if duration_s else None)
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--episode", required=True)
@@ -67,10 +104,13 @@ def main(argv=None) -> int:
         wav = SP.build_mix(ep, ep["scenes"], timeline, total, voices, str(out))
         video = str(out / f"{ep['id']}.mp4")
         SP.concat_segments(segs, wav, video)
+        srt = write_srt(ep, timeline, video)
         res = QA.check(video)
+        sync = srt_sync(srt, res.get("duration_s"))
         (out / "qa.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
         print(json.dumps(dict(out=video, passed=res["passed"], duration_s=res.get("duration_s"),
-                              size_bytes=os.path.getsize(video),
+                              size_bytes=os.path.getsize(video), srt=srt, srt_cues=sync.get("cues"),
+                              srt_sync_delta_s=sync.get("delta_s"),
                               checks=res["checks"]), ensure_ascii=False))
         return 0 if res["passed"] else 1
 

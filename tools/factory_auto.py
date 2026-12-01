@@ -21,6 +21,8 @@ import argparse
 import glob
 import json
 import os
+import re
+import subprocess  # noqa: F401 — render_fast() 가 구간 렌더 자식 프로세스를 띄운다
 import sys
 import time
 import urllib.request
@@ -418,6 +420,20 @@ def _highlight_for(beat: dict) -> str:
     return ""
 
 
+def _without_disclosure(text: str, disclosure: str) -> str:
+    """자막 줄에서 대가성 고지 문장을 뺀다 — CTA 프레임에 같은 문장이 두 번 찍히지 않게.
+
+    2026-12-01 검수: CTA 장면은 `footer` 로 고지 문구를 크게 싣는데, 대본 CTA 비트에도
+    같은 문장이 들어 있어 한 화면에 두 번(큰 박스 + 작은 줄) 나왔다. 고지는 footer 가
+    책임지고, 자막은 상품 안내만 말한다.
+    """
+    line = str(text or "")
+    if disclosure:
+        line = line.replace(disclosure, " ")
+    line = re.sub(r"쿠팡\s*파트너스[^.!?]*[.!?]?", " ", line)
+    return re.sub(r"\s{2,}", " ", line).strip(" ,·-")
+
+
 def episode_for(item: dict, photo: Path | None, audios: list[dict], out_root: Path,
                 product: dict | None = None, intel: dict | None = None) -> dict:
     beats = item["script"]["beats"]
@@ -443,7 +459,8 @@ def episode_for(item: dict, photo: Path | None, audios: list[dict], out_root: Pa
                            motion=MOTION2D_BY_BEAT.get(beat_id, RI.MOTION[i % len(RI.MOTION)]),
                            look=LOOK_BY_BEAT.get(beat_id), accent=accent,
                            transition=TRANSITION_BY_BEAT.get(beat_id, ""),
-                           line=beat.get("text", ""),
+                           line=_without_disclosure(beat.get("text", ""), disclosure)
+                           or beat.get("text", ""),
                            onscreen=beat.get("headline") or HEADLINE.get(beat_id, ""),
                            highlight=_highlight_for(beat),
                            emphasis=beat.get("emphasis") or [],
@@ -460,6 +477,18 @@ def episode_for(item: dict, photo: Path | None, audios: list[dict], out_root: Pa
                 scenes=scenes,
                 duration_s=sum(float(b.get("seconds") or 0) for b in beats) or 20.0,
                 fp=f"factory:{item.get('item_id', '')}")
+
+
+#: 하위 소비자(`studio.jobs`)와의 계약 — `--json` 출력 `items[]` 한 건의 모양.
+#: 2026-12-01 고장: items[] 에 product_id 가 없어서 소비자가 편을 못 찾고 '결과에 없다'로
+#: 전부 실패 처리했다(렌더는 성공했는데도). 이제 소비자는 이 계약을 테스트로 강제한다.
+ITEMS_SCHEMA = "factory_result@2"
+ITEM_REQUIRED = ("product_id", "slug", "short_id", "qa", "video", "error")
+
+
+def _say(msg: str) -> None:
+    """진행 상황을 stderr 로 즉시 흘린다 — CI 로그에서 27분 침묵이 생기지 않게."""
+    print(f"[factory {time.strftime('%H:%M:%S')}] {msg}", file=sys.stderr, flush=True)
 
 
 def _stage_dir(product: dict) -> Path:
@@ -536,13 +565,17 @@ def render_fast(episode: dict, out_dir: Path, *, seg: int | None = None,
     try:
         groups = [[str(k) for k in range(i, min(i + workers, seg))]
                   for i in range(0, seg, workers)]
-        for group in groups:
+        for n, group in enumerate(groups, 1):
+            t0 = time.time()
+            _say(f"구간 렌더 {n}/{len(groups)} ({','.join(group)}) …")
             proc = subprocess.run([sys.executable, tool, "--episode", str(ep_path),
                                    "--out", str(out), "--seg", str(seg),
                                    "--run", ",".join(group)],
                                   capture_output=True, text=True, timeout=1500)
             if proc.returncode != 0:
                 raise RuntimeError(f"segment {group}: rc={proc.returncode} {(proc.stderr or '')[-200:]}")
+            _say(f"구간 렌더 {n}/{len(groups)} 완료 {int(time.time() - t0)}s")
+        _say("구간 합치기 + QA …")
         done = subprocess.run([sys.executable, tool, "--episode", str(ep_path),
                                "--out", str(out), "--seg", str(seg), "--concat"],
                               capture_output=True, text=True, timeout=900)
@@ -551,9 +584,61 @@ def render_fast(episode: dict, out_dir: Path, *, seg: int | None = None,
         if not payload.get("out"):
             raise RuntimeError(f"concat 실패: rc={done.returncode} {(done.stderr or '')[-200:]}")
         return dict(out=payload["out"], passed=bool(payload.get("passed")),
-                    checks=payload.get("checks"), parallel=f"seg{seg}x{workers}")
-    except Exception:  # noqa: BLE001 — 병렬 렌더 불가 환경이면 순차로 간다
+                    checks=payload.get("checks"), srt=payload.get("srt") or "",
+                    srt_cues=payload.get("srt_cues"), srt_sync_delta_s=payload.get("srt_sync_delta_s"),
+                    parallel=f"seg{seg}x{workers}")
+    except Exception as exc:  # noqa: BLE001 — 병렬 렌더 불가 환경이면 순차로 간다
+        # 왜 순차로 내려갔는지 로그에 남긴다 — 조용한 폴백은 27분 지연의 원인을 숨긴다.
+        _say(f"구간 병렬 실패 → 순차 렌더: {type(exc).__name__}: {str(exc)[:200]}")
         return None
+
+
+def _render_meta(video: str, result: dict | None = None) -> dict:
+    """렌더 산출물의 사실값 — 자막 경로·크기·길이·QA 항목(없으면 잰다).
+
+    소비자(studio.jobs)와 검수자가 영상 품질을 '주장'이 아니라 수치로 보게 하려고
+    결과에 같이 실어 보낸다.
+    """
+    if not video or not os.path.exists(video):
+        return dict(srt="", size_bytes=0, duration_s=None, checks=[])
+    meta = dict(srt=os.path.splitext(video)[0] + ".srt",
+                size_bytes=os.path.getsize(video), duration_s=None, checks=[])
+    checks = (result or {}).get("checks")
+    if checks:
+        meta["checks"] = checks
+    if not checks or (result or {}).get("duration_s") is None:
+        try:
+            probed = QA.check(video)
+            meta["checks"] = probed.get("checks") or meta["checks"]
+            meta["duration_s"] = probed.get("duration_s")
+        except Exception as exc:  # noqa: BLE001 — 계측 실패가 렌더를 죽이지 않는다
+            _say(f"qa 계측 실패 {os.path.basename(video)}: {type(exc).__name__}")
+    if meta["duration_s"] is None:
+        meta["duration_s"] = (result or {}).get("duration_s")
+    if not os.path.exists(meta["srt"]):
+        meta["srt"] = ""
+    return meta
+
+
+def result_item(row: dict) -> dict:
+    """`run()` 의 items[] 한 건 — 신원(product_id/slug/short_id) + 품질 사실값.
+
+    신원을 세 가지로 모두 싣는다: 소비자가 어느 키로 찾아도 같은 편을 찾게.
+    """
+    pid = str(row.get("product_id") or "")
+    return dict(product_id=pid, slug=row.get("id") or "", id=row.get("id") or "",
+                short_id=f"factory-{pid}" if pid else row.get("id") or "",
+                title=row.get("title") or row.get("name") or "",
+                qa=bool(row.get("qa_passed")), video=row.get("video") or "",
+                srt=row.get("srt") or "", error=row.get("error") or "",
+                size_bytes=row.get("size_bytes") or 0, duration_s=row.get("duration_s"),
+                checks=row.get("checks") or [], script=row.get("script_source"),
+                voice=row.get("voice_engine"), voice_preset=(row.get("voice_preset") or {}).get("id", ""),
+                photo=row.get("photo_source"), bgm=row.get("bgm"),
+                channel=(row.get("channel") or {}).get("id"),
+                keywords=(row.get("keywords") or [])[:8], storage=row.get("storage", {}),
+                publish=row.get("publish", {}), prep_s=row.get("prep_s"),
+                render_s=row.get("render_s"), seconds=row.get("elapsed_s"))
 
 
 def produce(product: dict, index: int, run: str, root: Path,
@@ -570,6 +655,7 @@ def produce(product: dict, index: int, run: str, root: Path,
     prep = A._read_json(stage / "prep.json", {}) or {}
     resumed_prep = bool(prep.get("item") and prep.get("episode"))
     if not resumed_prep and deadline and deadline - time.time() < PREP_ESTIMATE:
+        _say(f"보류 {product.get('id')} — 대본 준비할 시간이 없다(남은 {int(deadline - time.time())}s)")
         return dict(pending=True, product_id=product.get("id"), stage="prep")
     if resumed_prep:
         if REQUIRE_PHOTO and not prep.get("photo"):
@@ -585,10 +671,12 @@ def produce(product: dict, index: int, run: str, root: Path,
         prep_s = float(prep.get("prep_s") or 0.0)
     else:
         t0 = time.time()
+        _say(f"준비 시작 {product.get('id')} · {str(product.get('name'))[:40]}")
         intel = product_intel.plan(product)
         item = build_item(product, index, run, intel)
         photo, photo_source = photo_for(product, root / "photos")
         if REQUIRE_PHOTO and not photo:
+            _say(f"건너뜀 {product.get('id')} — 사진 없음({photo_source or 'none'})")
             return dict(skipped="no_photo", product_id=product.get("id"),
                         photo_source=photo_source or "none", name=product.get("name"),
                         reason="실사진 없음(수집 실패·URL 없음) — 검은 화면 방지 게이트가 보류")
@@ -605,6 +693,8 @@ def produce(product: dict, index: int, run: str, root: Path,
             voice_engine = "edge(pipeline-fallback)"
         episode = episode_for(item, photo, audios, root, product=product, intel=intel)
         prep_s = round(time.time() - t0, 1)
+        _say(f"준비 완료 {product.get('id')} · 사진 {photo_source} · 목소리 {voice_engine} · "
+             f"대본 {item.get('script_source', '?')} · 비트 {len(item['script']['beats'])}개 · {prep_s}s")
         _save_stage(stage / "prep.json", dict(item=item, episode=episode, photo=str(photo or ""),
                                               photo_source=photo_source, voice_engine=voice_engine,
                                               voice_preset=voice_preset, intel=intel,
@@ -635,9 +725,13 @@ def produce(product: dict, index: int, run: str, root: Path,
     if resumed_render:
         video, qa_passed, error = render.get("video", ""), bool(render.get("qa_passed")), render.get("error", "")
         render_s = float(render.get("render_s") or 0.0)
+        meta = dict(srt=render.get("srt") or "", size_bytes=render.get("size_bytes") or 0,
+                    duration_s=render.get("duration_s"), checks=render.get("checks") or [])
+        _say(f"렌더 재사용 {item['link']['slug']} — 체크포인트에서 이어감")
     else:
         t0 = time.time()
         video, qa_passed, error = "", False, ""
+        _say(f"렌더 시작 {item['link']['slug']} · {item['script']['seconds']}s · 병렬={RENDER_PARALLEL}")
         try:
             out_path = root / "renders" / item["link"]["slug"]
             result = render_fast(episode, out_path) or {}
@@ -645,6 +739,7 @@ def produce(product: dict, index: int, run: str, root: Path,
                 # 병렬 경로를 못 쓴 환경(구간 도구 부재·실패)은 순차로 그린다 — 결과는 같다.
                 from studio import pipeline as SP
 
+                _say(f"순차 렌더로 전환 {item['link']['slug']} — 구간 병렬을 못 씀")
                 result = SP.render_episode(episode, out_dir=str(out_path),
                                            ledger_path=os.environ.get("FACTORY_DB") or str(root / "factory.db"))
             video = result.get("out", "")
@@ -660,8 +755,14 @@ def produce(product: dict, index: int, run: str, root: Path,
         except Exception as exc:  # noqa: BLE001
             error = f"{type(exc).__name__}: {exc}"[:300]
         render_s = round(time.time() - t0, 1)
+        meta = _render_meta(video, result if video else None)
         _save_stage(stage / "render.json", dict(done=True, video=video, qa_passed=qa_passed,
-                                                error=error, render_s=render_s))
+                                                error=error, render_s=render_s, **meta))
+        bad = ", ".join(f"{c['check']}={c['observed']}" for c in (meta.get("checks") or [])
+                        if not c.get("passed"))
+        _say(f"렌더 끝 {item['link']['slug']} · QA {'통과' if qa_passed else '실패'}"
+             f" · {meta.get('duration_s')}s · {(meta.get('size_bytes') or 0) / 1e6:.1f}MB · {render_s}s"
+             + (f" · 미달 {bad}" if bad else "") + (f" · 오류 {error}" if error and not qa_passed else ""))
     tags = ["살림템", "쿠팡추천", item["category"]] + [t for t in (intel.get("tags") or []) if t not in (item["category"],)]
     seen, tag_rows = set(), []
     for t in tags:
@@ -700,7 +801,10 @@ def produce(product: dict, index: int, run: str, root: Path,
                 bgm="studio.audio_bed (voice duck -14 LUFS)",
                 script_source=item.get("script_source", ""), voice_engine=voice_engine,
                 photo_source=photo_source, photo=str(photo or ""),
-                video=video if qa_passed else "", qa_passed=qa_passed, error=error,
+                video=video, qa_passed=qa_passed, error=error,
+                # QA 실패해도 mp4 는 남긴다 — 실패한 화면도 봐야 고칠 수 있다.
+                srt=meta.get("srt", ""), checks=meta.get("checks") or [],
+                size_bytes=meta.get("size_bytes") or 0, duration_s=meta.get("duration_s"),
                 seconds_beats=item["script"]["seconds"], created_at=now_iso(),
                 elapsed_s=round(time.time() - started, 1), prep_s=prep_s, render_s=render_s,
                 resumed=dict(prep=resumed_prep, render=resumed_render),
@@ -824,14 +928,18 @@ def run(limit: int = 1, *, dry: bool = False, report: bool = False,
     pool = pick(products, want if ids else max(want * 4, want + 8), ids)
     picked = pool[:want]
     if dry:
-        rows = [dict(id=p.get("id"), name=p.get("name"), price_krw=p.get("price_krw"),
+        rows = [dict(id=p.get("id"), product_id=str(p.get("id") or ""),
+                     short_id=f"factory-{p.get('id')}",
+                     name=p.get("name"), price_krw=p.get("price_krw"),
                      photo_ready=photo_ready(p),
                      category=p.get("category_name") or p.get("category"), planned=True) for p in picked]
         return dict(ok=True, dry=True, run_id=run_id, planned=len(rows), items=rows,
-                    photo_gate=REQUIRE_PHOTO, render_parallel=RENDER_PARALLEL,
+                    schema=ITEMS_SCHEMA, photo_gate=REQUIRE_PHOTO, render_parallel=RENDER_PARALLEL,
                     note="계획만 — 다운로드·합성·렌더 없음")
     root = STATE / "runs" / run_id
     deadline = (time.time() + TIME_BUDGET) if TIME_BUDGET else None
+    _say(f"공장 시작 run={run_id} · 목표 {want}편 · 후보 {len(pool)}건 · 상품DB {PRODUCTS.name} · "
+         f"사진게이트={REQUIRE_PHOTO} · 시간예산={int(TIME_BUDGET) if TIME_BUDGET else '없음'}")
     rows, pending, skipped = [], [], []
     if force:
         # 일괄 재렌더: 예전 플레이트·episode 체크포인트를 버리고 이번 소스로 다시 만든다.
@@ -880,21 +988,14 @@ def run(limit: int = 1, *, dry: bool = False, report: bool = False,
 
         _sh.rmtree(_stage_dir(dict(id=row["product_id"])), ignore_errors=True)
     return dict(ok=len(ok_rows) == len(rows) and not pending, partial=bool(pending),
+                schema=ITEMS_SCHEMA,
                 skipped_photo=[dict(id=s.get("product_id"), name=s.get("name"),
                                     photo=s.get("photo_source")) for s in skipped],
                 photo_gate=REQUIRE_PHOTO, render_parallel=RENDER_PARALLEL,
                 run_id=run_id, planned=len(rows), rendered=len(ok_rows),
                 links=links, queue=str(queue_path), report=posted, pending=pending,
                 channel_plan=channel_plan_result,
-                items=[dict(id=r["id"], qa=r["qa_passed"], video=r["video"], error=r["error"],
-                            script=r["script_source"], voice=r["voice_engine"],
-                            voice_preset=(r.get("voice_preset") or {}).get("id", ""),
-                            photo=r["photo_source"], bgm=r["bgm"],
-                            channel=(r.get("channel") or {}).get("id"),
-                            keywords=(r.get("keywords") or [])[:8],
-                            storage=r.get("storage", {}), publish=r.get("publish", {}),
-                            prep_s=r.get("prep_s"), render_s=r.get("render_s"),
-                            seconds=r["elapsed_s"]) for r in rows])
+                items=[result_item(r) for r in rows])
 
 
 def main(argv=None) -> int:

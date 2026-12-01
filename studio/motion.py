@@ -373,6 +373,29 @@ def _fit_one_line(text: str, f, max_w: int) -> str:
     return (s.rstrip() + "\u2026") if s else ""
 
 
+_INK_CACHE: dict = {}
+
+
+def _ink_bottom(lines: tuple, size: int, fh, stroke: int) -> int:
+    """헤드라인 묶음의 실제 잉크 바닥(y 기준 상대값) — 액센트 바를 받침 밑에 두기 위해.
+
+    `lines` 는 줄별 단어 튜플의 튜플. 레이아웃이 같으면 결과도 같으므로 캐시한다.
+    """
+    key = (lines, int(size), int(stroke))
+    if key in _INK_CACHE:
+        return _INK_CACHE[key]
+    probe = ImageDraw.Draw(Image.new("RGBA", (8, 8)))
+    line_h = int(round(size * LINE_H))
+    bottom, cy = 0, 0
+    for line in lines:
+        for w in line:
+            bb = probe.textbbox((0, cy), w, font=fh, stroke_width=stroke)
+            bottom = max(bottom, bb[3])
+        cy += line_h
+    _INK_CACHE[key] = bottom
+    return bottom
+
+
 def kinetic_type(kicker: str, head: list[str], p: float, accent=(255, 214, 64),
                  y: int = 1180, head_size: int = 92, kicker_size: int = 40,
                  bottom: int | None = None, badge: str = "", footer: str = "",
@@ -499,12 +522,25 @@ def kinetic_type(kicker: str, head: list[str], p: float, accent=(255, 214, 64),
             d.text((x, yy + rise), w, font=fh, fill=fill,
                    stroke_width=stroke, stroke_fill=(8, 10, 14, 235))
 
-    # accent bar grows with the reveal, centered under the block (짧게 유지)
-    by = y + block_h + 10 if lines else y
+    # accent bar grows with the reveal — 리빌 중에는 **드러난 글자 밑에** 붙어 자란다.
+    # (줄 전체 기준 중앙에 두면, 첫 단어만 나온 프레임에서 바가 글자와 떨어져
+    #  화면 가운데에 혼자 떠 있는 '—' 처럼 보였다 — 2026-12-01 검수)
+    # y 는 줄 상자의 위쪽이라 글자 잉크는 그보다 아래까지 내려온다(한글 받침·내림자).
+    # 바를 줄 상자 기준으로 두면 받침을 가로지르므로, 실제 잉크 바닥에서 12 px 아래에 둔다.
+    # +5 그림자 · +10 마지막 단어의 rise 애니메이션 · +12 호흡 = 23~27 px 아래
+    by = (y + _ink_bottom(tuple(tuple(line.split()) for line in lines), hs, fh, stroke) + 23
+          if lines else y)
     bar_max = min(260, W - MARGIN * 2)
     bw = int(bar_max * min(1.0, max(0.0, (p - 0.1) / 0.6))) if lines else 0
     if bw > 0:
-        bx0 = (W - bw) // 2
+        shown_words = [(w, x) for (w, x, _yy, idx) in placed if idx < shown]
+        if shown_words and shown < total:
+            x0 = min(x for (_w, x) in shown_words)
+            x1 = max(x + text_w(w, fh) for (w, x) in shown_words)
+            bx0 = int((x0 + x1) / 2 - bw / 2)
+        else:
+            bx0 = (W - bw) // 2
+        bx0 = max(MARGIN, min(bx0, W - MARGIN - bw))
         d.rounded_rectangle([bx0, by, bx0 + bw, by + bar_h], radius=bar_h // 2,
                             fill=accent + (240,))
 

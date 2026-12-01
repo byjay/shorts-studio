@@ -160,6 +160,47 @@ def test_qa() -> None:
                                                   "vcodec", "acodec", "asr", "achannels")})
 
 
+def test_factory_contract() -> None:
+    """공장(`tools/factory_auto.py`) ↔ 렌더 잡(`studio.jobs`) 계약.
+
+    2026-12-01 render-shorts 실패: 공장은 2편을 다 렌더했는데 items[] 에 product_id 가
+    없어 잡이 편을 못 찾았고, 전부 실패로 처리돼 워크플로가 빨간불이 됐다. 렌더 전에
+    도는 이 검사가 계약이 어긋나는 순간을 잡는다(렌더 27분을 버리지 않는다).
+    """
+    sys.path.insert(0, os.path.join(HERE, "tools"))
+    import factory_auto as F  # noqa: E402
+    from studio import jobs  # noqa: E402
+
+    check("factory: 결과 계약 이름이 소비자와 같다", F.ITEMS_SCHEMA == jobs.FACTORY_SCHEMA,
+          f"{F.ITEMS_SCHEMA} vs {jobs.FACTORY_SCHEMA}")
+    item = F.result_item(dict(id="cp-7232503577-black", product_id="7232503577", qa_passed=True, video="/v.mp4",
+                              srt="", error="", size_bytes=1, duration_s=20.0))
+    missing = [k for k in jobs.ITEM_KEYS if k not in item]
+    check("factory: items[] 가 신원·산출물 키를 모두 싣는다", not missing, ", ".join(missing))
+    episode = dict(id="factory-7232503577", product_id="7232503577", factory=True)
+    found = [jobs.match_item(episode, [dict(item, **drop)]) is not None
+             for drop in ({}, {"product_id": None, "short_id": None},
+                          {"product_id": None, "slug": None, "id": None})]
+    check("factory: 잡이 product_id/slug/short_id 어느 표기로도 편을 찾는다", all(found),
+          str(found))
+    payload, diag = jobs._run([sys.executable, jobs.FACTORY_TOOL, "--dry", "--limit", "1",
+                               "--json"], timeout=300, stream=False)
+    if not payload:
+        check("factory: --dry 계획이 JSON 으로 나온다", False, diag.get("error", ""))
+        return
+    rows = payload.get("items") or []
+    check("factory: --dry 계획이 JSON 으로 나온다", payload.get("dry") is True, payload.get("note", ""))
+    if rows:
+        picked = []
+        for r in rows:
+            pid = str(r.get("product_id") or r.get("id") or "")
+            picked.append(bool(pid) and jobs.match_item(dict(id=f"factory-{pid}", product_id=pid),
+                                                        rows) is not None)
+        check("factory: --dry 후보를 잡이 그대로 찾을 수 있다", all(picked), str(picked))
+    else:
+        check("factory: --dry 후보 0건(상품DB 없음) — 건너뜀", True, "candidates 0")
+
+
 def main() -> int:
     with tempfile.TemporaryDirectory() as tmp:
         test_keys(tmp)
@@ -167,6 +208,7 @@ def main() -> int:
         test_plan(tmp)
     test_qa()
     test_formats_and_hooks()
+    test_factory_contract()
     bad = [r for r in results if not r[1]]
     print(f"\n{len(results) - len(bad)}/{len(results)} passed")
     return 1 if bad else 0
