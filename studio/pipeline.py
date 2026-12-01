@@ -411,8 +411,13 @@ def build_mix(short: dict, scenes: list[dict], timeline, total: float, voices, w
     return wav_path
 
 
-_ENC = ["-c:v", "libx264", "-preset", None, "-crf", "20", "-profile:v", "high", "-threads", "1",
-        "-x264-params", "rc-lookahead=2:ref=1:bframes=0", "-pix_fmt", "yuv420p"]
+_ENC = ["-c:v", "libx264", "-preset", None, "-crf", "22", "-profile:v", "high", "-threads", "1",
+        "-x264-params", "rc-lookahead=2:ref=2:bframes=2", "-pix_fmt", "yuv420p"]
+# 2026-12-01: crf 20 + bframes=0 은 27s 편에 48~52MB(≈15Mbps) 였다. 아티팩트 2편이
+# 100MB 를 넘어 `gh run download` 가 HTTP 413 으로 막혀 **검수할 수 없는 산출물**이 됐고,
+# 24/7 하루 2편 × 14일 보관도 감당이 안 된다. crf 22 + bframe 은 같은 화면에서
+# 육안 차이 없이 크기를 절반 이하로 줄인다(정지 카드 중심 소재).
+# 품질을 더 올려야 하면 저장소 변수 SHORTS_X264_CRF=19 로 되돌린다.
 
 
 def _enc_opts() -> list[str]:
@@ -421,6 +426,9 @@ def _enc_opts() -> list[str]:
     # veryfast + 1 thread holds ~230 MB with no visible loss at crf 20.
     opts = list(_ENC)
     opts[3] = os.environ.get("SHORTS_X264_PRESET", "veryfast")
+    crf = os.environ.get("SHORTS_X264_CRF")
+    if crf:
+        opts[5] = str(crf)
     return opts
 
 
