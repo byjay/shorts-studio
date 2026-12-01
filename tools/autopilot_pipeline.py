@@ -46,6 +46,8 @@ from publish.channels import KIND, NAMES as CHANNEL_NAMES, build as build_channe
 from publish.job import PublishJob  # noqa: E402
 from publish.orchestrator import run_channels  # noqa: E402
 from studio import pool as P  # noqa: E402
+from studio import product_intel  # noqa: E402
+from studio import script_engine as SE  # noqa: E402
 from studio import script_rules as R  # noqa: E402
 from studio import sns_viral_rules as V  # noqa: E402
 from studio import switcher  # noqa: E402
@@ -136,36 +138,14 @@ def build_item(product: dict, index: int, run: str) -> dict:
     color = name.replace(f" {brand}", "") if brand else name
     color = re.split(r"[,，]", color)[0].strip() or name
 
-    # 첫 1.5초에 제품명·카테고리·가격을 말하지 않는다(룰 v4). 가격은 proof 비트에서 말한다.
-    # 훅을 1.5초 경계로 쪼개 두면 검수자가 '첫 1.5초'를 그대로 확인할 수 있다.
-    hook_parts = [(0.0, 1.5, "이거 진짜 쓸 만할까?"), (1.5, 3.5, "직접 따져봤습니다")]
-    hook = " ".join(part[2] for part in hook_parts)
-    beats = [
-        dict(id="hook", seconds=3.5, text=hook),
-        dict(id="value", seconds=5.0,
-             text=f"{_shorten(name, 40)}. {selling or category + ' 기본 구성'} 한 가지면 됩니다."),
-        dict(id="proof", seconds=6.5,   # review 가 15.0초에 시작하도록(룰 v4 15~24초 창)
-             text=f"가격은 {price:,}원. {rank_txt}, {collected} 확인 기준입니다."),
-        dict(id="review", seconds=9.0,   # 15.0~24.0초(룰 v4 창)
-             text=(f"아쉬운 점은 1가지입니다 — 배송·구성 조건은 상품 상세에서 확인해야 합니다. "
-                   f"그래도 {price:,}원이면 비교해 볼 만합니다.")),
-        dict(id="cta", seconds=4.0,
-             text=f"가격표와 품번은 프로필 링크 1번에 올려뒀습니다. {R.DISCLOSURE}"),
-    ]
-    timeline, t = [], 0.0
-    for beat in beats:
-        entry = dict(at=round(t, 1), end=round(t + beat["seconds"], 1),
-                     beat=beat["id"], text=beat["text"])
-        if beat["id"] == "hook":
-            entry["parts"] = [dict(at=round(t + a, 1), end=round(t + b, 1), text=txt)
-                              for a, b, txt in hook_parts]
-        timeline.append(entry)
-        t += beat["seconds"]
-    script = R.validate_script(beats, product_name=name)
+    # v5: 리뷰 기반 4단(훅·리뷰강점·솔직+타깃·CTA). 오프라인 규칙 분석만 쓴다(무네트워크).
+    intel = product_intel.plan(product, use_llm=False)
+    beats = SE.template(product, intel)
+    timeline = SE.timeline(beats, product, intel)
+    script = R.validate_script(beats, product_name=name, intel=intel)
     beat_sheet = R.render_beat_sheet(
-        name=_shorten(name, 30), benefit=_shorten(selling or category, 40),
-        proof=f"{price:,}원", drawback="배송·구성 조건은 상세 확인 필요",
-        click_reason="가격표")
+        product=_shorten(name, 30), hook=beats[0]["text"], pros=beats[1]["text"],
+        pick=beats[2]["text"], cta=beats[3]["text"])
 
     slug = f"cp-{slugify(pid + '-' + color, fallback=pid)}"[:41].strip("-")
     if not re.match(r"^[a-z0-9][a-z0-9-]{1,40}$", slug):
@@ -192,9 +172,6 @@ def build_item(product: dict, index: int, run: str) -> dict:
         blog_title = V.render_blog_title(_shorten(category, 8), 3, "정리")
         blog = V.audit_blog_title(blog_title)
 
-    timing = R.check_beat_timing(beats)
-    script = dict(script, violations=list(script["violations"]) + timing,
-                  ok=script["ok"] and not timing)
     checks = dict(
         script=script,
         threads=threads["audit"],
@@ -566,8 +543,8 @@ REVIEW_CLAIMS = (
     # 원고 안에서 **눈으로 셀 수 있는** 것만 주장으로 둔다(코드가 이미 검사하는 항목을
     # 다른 계정·다른 모델이 독립적으로 다시 세게 하는 것이 목적).
     ("G1", "가격·순위·수집일 같은 수치가 원고에 적힌 '상품 DB 근거' 줄과 정확히 같고, 근거 줄에 없는 숫자를 만들지 않았다."),
-    ("G2", "총 길이가 25~32초이고, 0.0~1.5초(hook 첫 1.5초)에 제품명·카테고리명·가격이 나오지 않는다."),
-    ("G3", "15.0초 이후에 시작하는 단점 문장이 있고, 그 문장 안에 '아쉬운/한계/불편/단점' 중 하나와 숫자가 함께 있다."),
+    ("G2", "총 길이가 25~32초이고 4단(훅 0~5초·리뷰강점 5~14초·솔직+타깃 14~22초·CTA 22~28초) 순서가 맞다."),
+    ("G3", "14.0초 이후 3단계에 '아쉬운/한계/불편/단점' 중 하나와 '이런 사람/추천' 타깃 문장이 함께 있다."),
     ("G4", "'구매하세요/사세요/클릭하세요' 같은 구매 명령이 없고, 가격표·품번·프로필 링크 같은 클릭 명분이 있다."),
     ("G5", "'쿠팡 파트너스' 대가성 문구가 원고 안에 그대로 있다."),
 )

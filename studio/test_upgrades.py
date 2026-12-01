@@ -51,7 +51,7 @@ def t_transitions() -> None:
     b = Image.new("RGB", (270, 480), (200, 120, 40))
     means = {n: float(np.asarray(presets.mix_frames(a, b, n, 0.5), dtype=np.float32).mean())
              for n in presets.TRANSITIONS}
-    check("transitions: 7종 렌더", len(means) == 7)
+    check("transitions: 8종 렌더", len(means) == 8)
     check("transitions: 중간 프레임이 양끝과 구분", all(abs(v - 25.0) > 1.0 for v in means.values()))
     check("transitions: cut 은 k>=0.5 에서 B", presets.mix_frames(a, b, "cut", 0.9).getpixel((5, 5))[0] == 200)
 

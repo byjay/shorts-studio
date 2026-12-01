@@ -194,8 +194,8 @@ def type_plan(sc: dict, lk: dict, captions: bool) -> dict:
     cap_size = min(cap_size, int(lk.get("caption_max") or cap_size))
     cap_y, cap_n = None, 0
     if captions and line:
-        cap_ls, cs, _f = M.caption_layout(line, cap_size, max_lines=cap_lines)
-        cap_n = len(cap_ls)                     # cap_lines 는 **줄 수(int)** 로 돌려준다
+        # 자막은 청크(문장·절) 단위로 1~2줄 — 전체 문장이 아니라 '가장 긴 청크'가 줄 수를 정한다
+        cap_n = M.caption_lines_for(line, cap_size, max_lines=cap_lines)
         cap_y = int(lk["caption_y"]) if lk.get("caption_y") else P.caption_y(
             cap_size, lines=max(1, cap_n))
     if zone == "top":
@@ -214,7 +214,11 @@ def type_plan(sc: dict, lk: dict, captions: bool) -> dict:
     return dict(head=head, head_size=hs, lines=len(lines), ty=ty, cap_y=cap_y,
                 cap_lines=cap_n, cap_size=cap_size, zone=zone, max_lines=max_lines,
                 kicker=str(sc.get("kicker", "") or ""), badge=str(sc.get("badge", "") or ""),
-                footer=str(sc.get("footer", "") or ""))
+                footer=str(sc.get("footer", "") or ""),
+                # 리뷰 키워드 강조 박스·수치 팝업(2026-12-01 존 님 지시)
+                highlight=str(sc.get("highlight", "") or ""),
+                emphasis=list(sc.get("emphasis") or []),
+                popup=str(sc.get("popup", "") or ""))
 
 
 def compose_frame(now: float, timeline, cams, scenes, staged, looks,
@@ -250,12 +254,15 @@ def compose_frame(now: float, timeline, cams, scenes, staged, looks,
                            kicker_size=int(lk.get("kicker_size", 40)),
                            accent=accent, bottom=plan["cap_y"], badge=plan["badge"],
                            footer=plan["footer"], zone=plan["zone"],
-                           max_lines=plan["max_lines"])
+                           max_lines=plan["max_lines"], highlight=plan["highlight"])
     im = Image.alpha_composite(im.convert("RGBA"), layer).convert("RGB")
+    if plan["popup"]:
+        im = Image.alpha_composite(im.convert("RGBA"),
+                                   M.number_popup(plan["popup"], pp, accent=accent)).convert("RGB")
     if plan["cap_y"]:
         band = M.caption_band((sc.get("line") or "").strip(), pp, accent=accent,
                               y=plan["cap_y"], size=plan["cap_size"],
-                              max_lines=plan["max_lines"])
+                              max_lines=plan["max_lines"], emphasis=plan["emphasis"])
         im = Image.alpha_composite(im.convert("RGBA"), band).convert("RGB")
     if safe_platform:
         im = Image.alpha_composite(im.convert("RGBA"),

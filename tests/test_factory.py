@@ -18,31 +18,33 @@ from studio import tiers  # noqa: E402
 class RepairBeatsTest(unittest.TestCase):
     def product(self):
         return dict(name="대박세제 식기세척기용 중성세제, 18.75L", category_name="생활용품",
-                    price_krw=23230)
+                    price_krw=23230, keyword="세제")
 
-    def test_hook_with_product_name_is_replaced(self):
-        beats = [dict(id="hook", seconds=3.5, text="대박세제 중성세제 23,230원이면 싸다"),
-                 dict(id="value", seconds=5, text="가치"),
-                 dict(id="proof", seconds=6.5, text="근거"),
-                 dict(id="review", seconds=9, text="아쉬운 점 1가지: 무겁다"),
+    def test_hook_without_product_or_use_gets_one(self):
+        beats = [dict(id="hook", seconds=3.5, text="진짜 쓸 만할까"),
+                 dict(id="pros", seconds=5, text="가치"),
+                 dict(id="pick", seconds=9, text="아쉬운 점: 무겁다"),
                  dict(id="cta", seconds=4, text="프로필 링크 1번")]
         fixed = F.repair_beats(beats, self.product())
-        self.assertEqual(fixed[0]["text"], F.NEUTRAL_HOOK)
+        self.assertTrue("대박세제" in fixed[0]["text"] or "세제" in fixed[0]["text"],
+                        fixed[0]["text"])
 
-    def test_review_pushed_after_15_seconds_and_disclosure_added(self):
+    def test_v4_beats_become_four_stages_with_disclosure(self):
         beats = [dict(id="hook", seconds=3.5, text="진짜 쓸 만할까"),
                  dict(id="value", seconds=5, text="가치"),
                  dict(id="proof", seconds=3.0, text="근거"),
                  dict(id="review", seconds=9, text="아쉬운 점 1가지: 무겁다"),
                  dict(id="cta", seconds=4, text="프로필 링크 1번")]
         fixed = F.repair_beats(beats, self.product())
-        start = sum(b["seconds"] for b in fixed[:3])
-        self.assertGreaterEqual(start, 15.0)
-        review = next(b for b in fixed if b["id"] == "review")["text"]
-        self.assertTrue(any(cue in review for cue in ("단점", "아쉬", "한계", "불편")))
-        self.assertTrue(any(ch.isdigit() for ch in review))
-        self.assertIn("파트너스", fixed[-1]["text"])
+        self.assertEqual([b["id"] for b in fixed], ["hook", "pros", "pick", "cta"])
+        total = sum(b["seconds"] for b in fixed)
+        self.assertGreaterEqual(total, 25.0)
+        self.assertIn("아쉬", fixed[2]["text"])
+        self.assertIn("무조건", fixed[2]["text"])
+        self.assertIn("파트너스", fixed[3]["text"])
+        self.assertGreaterEqual(fixed[2]["seconds"], 6.0)
         self.assertTrue(any(cue in fixed[-1]["text"] for cue in ("가격", "품번", "최저가")))
+        self.assertTrue(fixed[1]["text"] and fixed[2]["headline"] and fixed[3]["headline"])
 
 
 class TiersTest(unittest.TestCase):
@@ -102,8 +104,8 @@ class EpisodeTest(unittest.TestCase):
                     link=dict(slug="cp-x", short_url="https://go.codeb.app/cp-x"),
                     blog=dict(title="t"),
                     threads=dict(text="쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."),
-                    script=dict(beats=[dict(id="hook", seconds=3.5, text="훅"),
-                                       dict(id="cta", seconds=4, text="CTA")]))
+                    script=dict(beats=[dict(id="hook", seconds=5.0, text="훅"),
+                                       dict(id="cta", seconds=6.0, text="CTA")]))
         ep = F.episode_for(item, None, [dict(index=0, audio="/tmp/a.wav")], Path(tempfile.mkdtemp()))
         self.assertEqual(ep["scenes"][0]["audio"], "/tmp/a.wav")
         self.assertEqual(ep["scenes"][1]["audio"], "")

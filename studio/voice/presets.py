@@ -19,17 +19,33 @@ from pathlib import Path
 #: id → (edge 음성, 속도, 음높이, 성별, 성격, 어울리는 카테고리)
 PRESETS: dict[str, dict] = {
     "injoon-standard": dict(voice="ko-KR-InJoonNeural", rate="+8%", pitch="+0Hz",
-                            gender="남", feel="차분·설명형", fit=["생활", "주방", "가전", "디지털"]),
+                            gender="남", feel="차분·설명형", fit=["생활", "주방", "가전", "디지털"],
+                            breath_min=22, breath_commas=2),
     "injoon-low": dict(voice="ko-KR-InJoonNeural", rate="-4%", pitch="-14Hz",
-                       gender="남", feel="저음·신뢰", fit=["가전", "디지털", "스포츠"]),
+                       gender="남", feel="저음·신뢰", fit=["가전", "디지털", "스포츠"],
+                       breath_min=24, breath_commas=2),
     "sunhi-bright": dict(voice="ko-KR-SunHiNeural", rate="+12%", pitch="+10Hz",
-                         gender="여", feel="밝음·리뷰", fit=["뷰티", "패션", "식품"]),
+                         gender="여", feel="밝음·리뷰", fit=["뷰티", "패션", "식품"],
+                         breath_min=20, breath_commas=3),
     "sunhi-calm": dict(voice="ko-KR-SunHiNeural", rate="-2%", pitch="-6Hz",
-                       gender="여", feel="차분·정보", fit=["건강", "출산", "반려동물"]),
+                       gender="여", feel="차분·정보", fit=["건강", "출산", "반려동물"],
+                       breath_min=26, breath_commas=2),
     "hyunsu-friendly": dict(voice="ko-KR-HyunsuMultilingualNeural", rate="+6%", pitch="+0Hz",
-                            gender="남", feel="친근·일상", fit=["생활", "식품", "반려동물"]),
+                            gender="남", feel="친근·일상", fit=["생활", "식품", "반려동물"],
+                            breath_min=24, breath_commas=2),
     "hyunsu-fast": dict(voice="ko-KR-HyunsuMultilingualNeural", rate="+20%", pitch="+8Hz",
-                        gender="남", feel="빠름·훅", fit=["패션", "뷰티", "스포츠"]),
+                        gender="남", feel="빠름·훅", fit=["패션", "뷰티", "스포츠"],
+                        breath_min=26, breath_commas=2),
+}
+
+#: 리뷰 유형(축이 아니라 개별 id) → 어울리는 톤. 6프리셋에만 매핑한다.
+REVIEW_TONE: dict[str, set[str]] = {
+    "sunhi-bright": {"season", "absorb", "design", "gift", "repurchase", "switch"},
+    "sunhi-calm": {"sensitive", "family", "pet", "eco", "hygiene", "beginner"},
+    "injoon-low": {"build", "safety", "power", "durability", "result", "as"},
+    "injoon-standard": {"value", "compat", "bulk", "storage", "complain"},
+    "hyunsu-friendly": {"single", "clean", "time", "delivery", "hygiene", "portable"},
+    "hyunsu-fast": {"portable", "repurchase", "beginner", "time"},
 }
 
 
@@ -45,6 +61,44 @@ def for_product(product: dict) -> dict:
     key = str(product.get("id") or product.get("product_id") or product.get("name") or "")
     idx = sum(ord(c) for c in key) % len(pool)
     return get(pool[idx])
+
+
+def for_review_types(intel: dict, product: dict) -> dict:
+    """리뷰 유형·상품 성격으로 톤을 고른다 — 6프리셋 중 하나, 이유를 함께 남긴다.
+
+    유형 적합(개수) → 카테고리 적합(0.5) 순으로 점수를 내고, 동점이면 상품ID 해시로
+    결정적으로 교차한다(같은 상품은 항상 같은 목소리).
+    """
+    intel = intel or {}
+    ids = [str(r.get("id") or "") for r in (intel.get("review_types") or [])]
+    cat = str(product.get("category_name") or product.get("category") or "")
+    scores: dict[str, float] = {}
+    for pid, p in PRESETS.items():
+        score = sum(1.0 for t in ids if t in REVIEW_TONE.get(pid, set()))
+        score += 0.5 if any(f in cat for f in p["fit"]) else 0.0
+        scores[pid] = score
+    top = max(scores.values())
+    if top <= 0:
+        base = for_product(product)
+        base["reason"] = "카테고리 기본값"
+        return base
+    pool = sorted([pid for pid, s in scores.items() if s == top])
+    key = str(product.get("id") or product.get("product_id") or product.get("name") or "")
+    pick = pool[sum(ord(c) for c in key) % len(pool)]
+    preset = get(pick)
+    matched = sorted({t for t in ids if t in REVIEW_TONE.get(pick, set())})
+    preset["reason"] = f"리뷰 유형 적합: {', '.join(matched) or cat}"
+    preset["scores"] = {k: round(v, 1) for k, v in scores.items()}
+    return preset
+
+
+def with_breath(text: str, preset: dict | None = None) -> str:
+    """프리셋의 호흡 설정으로 TTS 문장을 다듬는다(쉼표는 뜻을 바꾸지 않는다)."""
+    from studio import korean_text as K
+
+    p = preset or {}
+    return K.with_breath(text, min_chars=int(p.get("breath_min") or 22),
+                         max_commas=int(p.get("breath_commas") or 2))
 
 
 def apply_env(preset: dict) -> dict:

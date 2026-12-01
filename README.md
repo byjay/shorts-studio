@@ -303,25 +303,47 @@ python3 -c "from studio import presets, hooks; print(presets.formats_by_auto(85)
 
 ---
 
-## 11. 대본·연출 룰 v4 (2026-11-30 딥리서치)
+## 11. 대본·연출 룰 v5 — 리뷰 기반 4단 전환 구조 (2026-12-01)
 
-쿠팡 파트너스 쇼핑 쇼츠를 **실제로 수집**(영상 327편·쇼츠 987편·채널 53개)하고 NotebookLM·Gemini Deep Research로 교차분석한 결과를 코드로 고정했습니다. 전체 근거·표·출처 등급은 [`docs/DEEP_RESEARCH_100.md`](docs/DEEP_RESEARCH_100.md), 원자료는 `docs/deep100/`.
+v4(2026-11-30 실측 딥리서치, [`docs/DEEP_RESEARCH_100.md`](docs/DEEP_RESEARCH_100.md))의
+안전 규칙은 그대로 두고, **대본의 뼈대를 리뷰 분석 중심의 4단**으로 바꿨습니다(존 님 지시).
 
-`studio/script_rules.py` 가 강제하는 것(테스트 13개, 전체 152개 통과):
+| 단계 | 초 | 반드시 들어가는 것 | 코드 |
+|---|---|---|---|
+| 1 hook | 0~5 | 상품명·핵심 용도·검색 의도가 1초 안에 ("요즘 리뷰에서 난리 난 ~") | `script_rules.check_hook` |
+| 2 pros | 5~14 | 리뷰 강점 2개 이상 + "쓰고 나서" 달라진 점 | `check_pros` |
+| 3 pick | 14~22 | 솔직한 아쉬움 1 + "이런 사람은 무조건" 타깃 | `check_pick` |
+| 4 cta | 22~28 | 클릭 명분·프로필 링크·대가성 문구 | `check_cta` |
 
-| 규칙 | 이유(실측) |
-|---|---|
-| 25초 미만 금지, 목표 28초, 상한 32초 | 하루 1편 이상 채널 중위 582회 vs 2일+ 간격 1,201회. 15초는 시연·리뷰·클릭 명분을 못 담음 |
-| 첫 1.5초 제품명·실물 금지 | '제품 소개형' 훅 채널 중위 40~2,000회 |
-| 15~24초에 단점 1개+숫자 | 상위 채널(그맛·뭉댕살림·허니쵸이) 공통 |
-| CTA에 '구매하세요' 금지, 클릭 명분 필수 | 레퍼런스 영상: "상품이 아니라 클릭이 목표" |
-| 착지점은 프로필 링크·YouTube Shopping 태그 | 쇼츠 설명란·고정댓글 링크는 클릭 불가 |
-| 대가성 문구 고정 | 공정위 심사지침 2024-12-01 시행 |
+**리뷰 유형 택소노미 34종** (`studio/product_intel.py · REVIEW_TYPES`): 가성비·용량체감,
+재구매·정착, 기존불만 갈아탐, 시간·노동절약, 자취·1인가구, 가족·육아, 반려동물,
+민감성·자극없음, 휴대·여행, 수납·공간절약, 소음·진동, 냄새·잔여물, 마감·내구성,
+세척·관리편의, 선물·포장, 계절·날씨대응, 초보·입문자, 디자인·인테리어, 안전·인증,
+전력·발열, 호환성·범용, 배송·신선도, AS·교환만족, 흡수·발림, 향·호불호, 크기·부피,
+무게, 설치 난이도, 수명, 효과 체감, 위생, 환경·무첨가, 응대·불편 등. 상품마다
+**강점(pros)·변화(change)·타깃(target)·아쉬움(drawback)** 축으로 태깅해 대본·헤드라인·
+자막 강조어로 그대로 흘려보냅니다.
+
+정직 규칙(허위 금지):
+- 리뷰 원문을 실제로 받았을 때만 `review_basis="reviews"` 이고, 그때만 "리뷰에서"라고 말합니다.
+- 원문이 없으면 `review_basis="info"` — 상품 정보에서 확인되는 사실만 쓰고,
+  **리뷰 개수·별점·인용문을 만들면 룰이 막습니다**(`check_fake_review_claims`).
 
 ```bash
-python3 -m unittest tests.test_script_rules -v      # 룰 13개
-python3 -c "from studio import script_rules as r; print(r.render_beat_sheet('미니 제빙기','차에서 10분 만에 얼음','8분 30초','팬 소음','정품 품번·최저가'))"
+python3 -m pytest tests/test_script_rules.py tests/test_product_intel.py tests/test_script_engine.py -q
+python3 -m studio.product_intel --taxonomy        # 34종 유형표
+python3 -c "from studio import script_rules as r; print(r.render_beat_sheet('AHC 선크림','훅','강점','아쉬움·타깃','링크'))"
 ```
+
+화면 쪽(2026-12-01 존 님 지시):
+- 상단 키커·헤드라인·가격 배지와 하단 자막은 **전부 가운데 정렬**(`motion.kinetic_type`),
+  2줄일 때는 어절 의미를 지키며 길이를 맞춥니다(`_balance_two`).
+- 리뷰 키워드는 헤드라인·자막에서 **액센트 강조 박스**로 뜨고, 2단계에는 **수치 팝업**
+  (개당 가격·할인율)이 카드 아래에서 팝 등장합니다.
+- 대본·자막은 `studio/korean_text.py` 로 맞춤법·띄어쓰기·단위(11,700원·30ml)를 교정하고,
+  TTS는 프리셋별 호흡(`with_breath`)으로 절 경계에 쉼을 넣습니다.
+- 목소리는 리뷰 유형으로 **6프리셋** 중 하나를 고릅니다(`voice/presets.for_review_types`).
+- 제품 사진은 실사 원본(1000×1000) 그대로 — 애니메이션은 타이포·강조·카메라·전환에만.
 
 디렉터(장면 연출) 쪽 규칙은 [`docs/director_rules_v4.json`](docs/director_rules_v4.json) 이며 `work/shorts_hq/director/rules.json` 과 같은 내용입니다(v4, REA-005~012 추가).
 
@@ -346,7 +368,7 @@ python3 tools/autopilot_pipeline.py --push                # gisablog 커밋·푸
 | 단계 | 하는 일 | 기본 상태 |
 |---|---|---|
 | ① products | `work/product_db_1000/products_1000.json` 검증(크롤러 키 있으면 갱신) | 반자동 |
-| ② content | `script_rules` v4 + `sns_viral_rules` v1 + 비트 시간 검사(`check_beat_timing`) | 자동 |
+| ② content | `script_rules` v5(리뷰 4단) + `sns_viral_rules` v1 + 단계 시간 검사(`check_beat_timing`) | 자동 |
 | ③ links | 슬러그 배정 → `https://go.codeb.app/<slug>` · D1 `links` SQL/JSON 생성(PIN 있으면 API 등록) | 반자동 |
 | ④ publish | `publish_all` 매니페스트·채널 준비 상태(렌더물 없으면 발행 대신 큐만) | 대기 |
 | ⑤ sync | `gisablog/tools/pipeline_sync.py` → `pipeline_status.json`·`workstreams.json`·`sns_rules.json`·`published_posts.json` | 자동 |

@@ -42,8 +42,10 @@ FONTS = {
     "bold": FONT_DIR / "Pretendard-Bold.otf",
     "regular": FONT_DIR / "Pretendard-Bold.otf",   # 저장소에는 Black/Bold 만 있다
 }
-ACCENT = {"hook": (255, 197, 61), "value": (94, 210, 255), "proof": (114, 231, 160),
-          "review": (255, 138, 171), "cta": (122, 162, 255)}
+#: 4단(훅·리뷰강점·솔직+타깃·CTA) — 단계마다 색이 바뀌어 컷이 구분된다.
+ACCENT = {"hook": (255, 197, 61), "pros": (114, 231, 160), "pick": (255, 138, 171),
+          "cta": (122, 162, 255), "value": (94, 210, 255), "proof": (114, 231, 160),
+          "review": (255, 138, 171)}
 BG_TOP, BG_BOTTOM = (13, 15, 20), (26, 32, 44)
 
 # 플레이트 안에서 그림이 놓이는 자리(px). 카메라가 최대 96 px 씩 잘라내므로
@@ -286,7 +288,7 @@ def episode_from_item(item: dict, card_dir: Path) -> dict:
     scenes = []
     for i, beat in enumerate(beats):
         beat_id = beat.get("id", f"b{i}")
-        accent = ACCENT.get(beat_id, ACCENT["value"])
+        accent = ACCENT.get(beat_id, ACCENT["pros"])
         planes = make_planes(card_dir / f"{item['link']['slug']}_{i:02d}.png",
                              photo=photo, accent=accent, hero=(i == 0))
         plate = make_plate(card_dir / f"{item['link']['slug']}_{i:02d}_flat.png",

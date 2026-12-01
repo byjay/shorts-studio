@@ -33,8 +33,10 @@ sys.path.insert(0, str(REPO / "tools"))
 
 import autopilot_pipeline as A  # noqa: E402
 import render_items as RI  # noqa: E402
+from studio import korean_text as K  # noqa: E402
 from studio import qa as QA  # noqa: E402
 from studio import product_intel  # noqa: E402
+from studio import script_engine as SE  # noqa: E402
 from studio import script_rules as R  # noqa: E402
 from studio.voice import presets as voice_presets  # noqa: E402
 
@@ -116,105 +118,43 @@ def pick(products: list[dict], limit: int, ids: list[str] | None = None) -> list
 
 
 # ---------------------------------------------------------------- 대본
-SCRIPT_PROMPT = """너는 한국어 쇼핑 쇼츠 대본 작가다. 아래 상품 하나로 25~30초 쇼츠 대본을 만든다.
-
-규칙
-- 첫 1.5초에 제품명·카테고리·가격을 말하지 않는다(훅은 궁금증).
-- 15초 이후에 단점 1가지를 숫자와 함께 말한다.
-- '구매하세요/사세요/클릭하세요' 같은 명령 금지. 대신 '프로필 링크 1번' 같은 클릭 명분.
-- 마지막 비트에 '쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.'를 그대로 넣는다.
-- 상품 정보에 없는 수치를 만들지 않는다.
-
-상품: {name} / 카테고리 {category} / 가격 {price}원 / 쿠팡 랭킹 {rank}위 / 특징: {selling}
-
-출력(JSON만): {{"beats":[{{"id":"hook","seconds":3.5,"text":"..."}},
-{{"id":"value","seconds":5,"text":"..."}},{{"id":"proof","seconds":6.5,"text":"..."}},
-{{"id":"review","seconds":9,"text":"..."}},{{"id":"cta","seconds":4,"text":"..."}}]}}"""
+#: 4단(훅·리뷰강점·솔직+타깃·CTA) 프롬프트와 기본 초는 `studio.script_engine` 한 곳에 있다.
+DEFAULT_SECONDS = dict(SE.DEFAULT_SECONDS)
+NEUTRAL_HOOK = "이 제품, 왜 요즘 보이는지 한 번 따져봤습니다"
 
 
-NEUTRAL_HOOK = "이거 진짜 쓸 만할까? 직접 따져봤습니다"
-DEFAULT_SECONDS = {"hook": 3.5, "value": 5.0, "proof": 6.5, "review": 9.0, "cta": 4.0}
+def repair_beats(beats: list[dict], product: dict, intel: dict | None = None) -> list[dict]:
+    """룰 위반만 기계적으로 고친다 — 본문은 `studio.script_engine.repair`(단일 출처)."""
+    return SE.repair(beats, product, intel or {})
 
 
-def repair_beats(beats: list[dict], product: dict) -> list[dict]:
-    """룰 v4 위반만 기계적으로 고친다(문장을 새로 쓰지 않는다).
+def engine_beats(product: dict, intel: dict | None = None) -> tuple[list[dict], str]:
+    """3층 엔진(Claude → 제미나이 → 플래시)으로 4단 대본. 실패는 이유까지 남긴다.
 
-    - 첫 1.5초 훅에 제품명·카테고리·가격이 나오면 중립 훅으로 바꾼다.
-    - 단점(review)이 15초 전에 시작하면 proof 길이를 늘려 15초 뒤로 민다.
-    - 대가성 문구가 없으면 cta 끝에 붙인다(문구는 규정 문장 그대로).
+    반환하는 source 는 실제로 답한 층과 교정 결과(`:repaired`, `:rejected:<사유>`)다.
+    템플릿으로 내려가면 `template` 이라고 정직하게 적는다.
     """
-    out = []
-    for i, beat in enumerate(beats[:6]):
-        b = dict(beat)
-        b["id"] = b.get("id") or list(DEFAULT_SECONDS)[min(i, 4)]
-        b["seconds"] = float(b.get("seconds") or DEFAULT_SECONDS.get(b["id"], 4.0))
-        b["text"] = str(b.get("text") or "").strip()
-        out.append(b)
-    ids = [b["id"] for b in out]
-    for need in ("hook", "value", "proof", "review", "cta"):
-        if need not in ids:
-            out.append(dict(id=need, seconds=DEFAULT_SECONDS[need], text=""))
-    out.sort(key=lambda b: list(DEFAULT_SECONDS).index(b["id"]) if b["id"] in DEFAULT_SECONDS else 9)
-    name_words = [w for w in str(product.get("name") or "").replace(",", " ").split() if len(w) >= 2]
-    category = str(product.get("category_name") or product.get("category") or "")
-    price = f"{int(product.get('price_krw') or 0):,}"
-    hook = out[0]
-    head = hook["text"][: int(len(hook["text"]) * 0.55)]
-    if any(w in head for w in name_words) or (category and category in head) or price in hook["text"]:
-        hook["text"] = NEUTRAL_HOOK
-    review_idx = next(i for i, b in enumerate(out) if b["id"] == "review")
-    start = sum(b["seconds"] for b in out[:review_idx])
-    if start < 15.0:
-        out[review_idx - 1]["seconds"] += round(15.0 - start, 1)
-    review = out[review_idx]
-    if not any(cue in review["text"] for cue in ("단점", "아쉬", "한계", "흠", "별로", "불편")):
-        review["text"] = "아쉬운 점 1가지 — " + review["text"]
-    if not any(ch.isdigit() for ch in review["text"]):
-        review["text"] = review["text"].rstrip(" .") + " (1가지)"
-    disclosure = "쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."
-    cta = next(b for b in out if b["id"] == "cta")
-    if not any(cue in cta["text"] for cue in R.CLICK_REASON_CUES):
-        cta["text"] = (cta["text"].rstrip(" .") + " 가격표·품번은 프로필 링크 1번.").strip()
-    if "파트너스" not in cta["text"]:
-        cta["text"] = (cta["text"] + " " + disclosure).strip()
-    return out
-
-
-def gemini_beats(product: dict, intel: dict | None = None) -> tuple[list[dict], str]:
-    """3층 엔진(Claude → 제미나이 네온 → 플래시 API)으로 대본을 받는다.
-
-    실패·룰 불합격이면 빈 목록을 돌려주고 호출자가 템플릿으로 내려간다.
-    반환하는 source 는 실제로 답한 층(`primary:claude` 등)이다 — 추정하지 않는다.
-    """
+    intel = intel or {}
     try:
         from studio import pool as P
         from studio import tiers
 
-        prompt = SCRIPT_PROMPT.format(
-            name=product.get("name", ""), category=product.get("category_name") or product.get("category", ""),
-            price=int(product.get("price_krw") or 0), rank=product.get("rank_pos") or "-",
-            selling=product.get("selling_point") or "")
-        if intel:
-            prompt += (f"\n\n검색의도: {intel.get('search_intent', '')}"
-                       f"\n소비자가 찾는 것: {'; '.join(intel.get('review_focus') or [])}"
-                       f"\n핵심 태그: {', '.join((intel.get('tags') or [])[:8])}"
-                       f"\n훅 각도(참고): {intel.get('hook_angle', '')}"
-                       "\n- 훅은 이 검색의도에 꿰어야 하고, 태그는 대본에 나열하지 않는다.")
-        res = tiers.generate(prompt, max_tokens=2400, json_mode=True)
+        prompt = SE.prompt_for(product, intel)
+        res = tiers.generate(prompt, max_tokens=4000, json_mode=True)
         if not res.get("ok"):
             return [], f"engine_failed:{res.get('tier')}:{res.get('code')}"
-        data = P.parse_json_block(res.get("text", ""))
-        raw = (data or {}).get("beats") or []
         source = f"{res.get('tier')}:{res.get('engine')}"
-        best = []
-        if len(raw) >= 4:
-            for candidate in (raw, repair_beats(raw, product)):
-                checked = R.validate_script(candidate, product_name=product.get("name", ""))
-                timing = R.check_beat_timing(candidate)
-                if checked.get("ok") and not timing:
-                    best = candidate
-                    break
-        return best, (source if best else f"{source}:rejected")
+        raw = SE.parse(res.get("text", ""))
+        if len(raw) < 4:
+            return [], f"{source}:unparsed"
+        for candidate in (raw, SE.repair(raw, product, intel)):
+            checked = R.validate_script(candidate, product_name=product.get("name", ""), intel=intel)
+            if checked.get("ok"):
+                tag = "" if candidate is raw else ":repaired"
+                return candidate, source + tag
+        bad = R.validate_script(SE.repair(raw, product, intel),
+                                product_name=product.get("name", ""), intel=intel)
+        return [], f"{source}:rejected:{(bad.get('violations') or ['?'])[0][:40]}"
     except Exception as exc:  # noqa: BLE001
         return [], f"engine_error:{type(exc).__name__}"
 
@@ -225,19 +165,15 @@ def build_item(product: dict, index: int, run: str, intel: dict | None = None) -
     if product.get("affiliate_url"):     # 제휴 단축 링크가 있으면 검색 URL 대신 그것을 쓴다
         item["link"].update(target_url=product["affiliate_url"], target_type="affiliate",
                             note="쿠팡 파트너스 단축 링크(수동 발급, 최종 승인 전)")
-    beats, source = gemini_beats(product, intel)
-    if beats:
-        timeline, t = [], 0.0
-        for beat in beats:
-            entry = dict(at=round(t, 1), end=round(t + float(beat["seconds"]), 1),
-                         beat=beat["id"], text=beat["text"])
-            if beat["id"] == "hook":
-                entry["parts"] = [dict(at=round(t, 1), end=round(t + 1.5, 1), text=beat["text"])]
-            timeline.append(entry)
-            t += float(beat["seconds"])
-        item["script"] = dict(beats=beats, seconds=round(t, 1), timeline=timeline,
-                              beat_sheet=item["script"].get("beat_sheet", {}))
-        item["generated_by"] = "gemini-pool"
+    beats, source = engine_beats(product, intel)
+    if not beats:                       # 엔진이 없거나 룰을 못 넘으면 결정적 4단 뼈대
+        beats = SE.repair(SE.template(product, intel), product, intel)
+        source = f"{source}:template"
+    timeline = SE.timeline(beats, product, intel or {})
+    total = round(sum(float(b["seconds"]) for b in beats), 1)
+    item["script"] = dict(beats=beats, seconds=total, timeline=timeline,
+                          beat_sheet=item["script"].get("beat_sheet", {}))
+    item["generated_by"] = "review-4stage"
     item["script_source"] = source
     return item
 
@@ -290,7 +226,7 @@ def photo_for(product: dict, cache: Path, *, download: bool = True) -> tuple[Pat
 
 
 # ---------------------------------------------------------------- 목소리
-def voice_scenes(beats: list[dict], out_dir: Path) -> tuple[list[dict], str]:
+def voice_scenes(beats: list[dict], out_dir: Path, preset: dict | None = None) -> tuple[list[dict], str]:
     """비트별 내레이션 WAV. 복제 엔진이 없으면 edge-tts 로 폴백한다(그 사실을 반환)."""
     from studio.voice import engines, profile as vprofile
 
@@ -305,15 +241,17 @@ def voice_scenes(beats: list[dict], out_dir: Path) -> tuple[list[dict], str]:
     for i, beat in enumerate(beats):
         wav = out_dir / f"line_{i:02d}.wav"
         tone = "hook" if beat.get("id") == "hook" else "cta" if beat.get("id") == "cta" else "explain"
+        # 호흡: 프리셋의 쉼 설정대로 절 경계에 쉼표를 넣는다(뜻은 그대로)
+        line = voice_presets.with_breath(beat.get("text", ""), preset)
         try:
-            engine.synthesize(prof, beat.get("text", ""), tone=tone, out_path=str(wav))
+            engine.synthesize(prof, line, tone=tone, out_path=str(wav))
             if not wav.exists() or wav.stat().st_size < 1000:
                 raise RuntimeError("empty_audio")
         except Exception as exc:  # noqa: BLE001 — 한 줄 실패로 편 전체를 버리지 않는다
             from studio.voice.engines import EdgeEngine
 
             try:                      # 같은 문장을 기본 속도·음높이 AI 음성으로 한 번 더
-                EdgeEngine(rate="+6%", pitch="+0Hz").synthesize(prof, beat.get("text", ""),
+                EdgeEngine(rate="+6%", pitch="+0Hz").synthesize(prof, line,
                                                                 tone=tone, out_path=str(wav))
                 if not wav.exists() or wav.stat().st_size < 1000:
                     raise RuntimeError("empty_audio")
@@ -329,21 +267,23 @@ def voice_scenes(beats: list[dict], out_dir: Path) -> tuple[list[dict], str]:
 
 # ---------------------------------------------------------------- 에피소드
 #: 비트별 룩 — 훅은 펀치(스냅 줌 + 플래시 컷), 나머지는 제품 스튜디오 카드.
-LOOK_BY_BEAT = {"hook": "product_studio", "value": "product_studio", "proof": "product_studio",
-                "review": "product_studio", "cta": "product_studio"}
+LOOK_BY_BEAT = {"hook": "product_studio", "pros": "product_studio", "pick": "product_studio",
+                "cta": "product_studio"}
 #: 카메라 무빙도 비트마다 — 같은 카드가 5번 반복되지 않게.
 #: 2026-12-01: 2D 프리셋 대신 **3D 카메라 무진**(cam3d.MOVES3D)을 쓴다 — 카드에는
 #: 진짜 원근이 생기고 배경은 1/3 속도로 패럴랙스한다.
-MOTION_BY_BEAT = {"hook": "orbit_card", "value": "float_push", "proof": "dolly_zoom",
-                  "review": "tilt_reveal", "cta": "crane_up"}
+MOTION_BY_BEAT = {"hook": "orbit_card", "pros": "float_push", "pick": "tilt_reveal",
+                  "cta": "crane_up"}
 #: 2D 폴백(planes 없이 옛 경로로 렌더될 때만 쓰인다)
-MOTION2D_BY_BEAT = {"hook": "snap_push", "value": "dolly_zoom", "proof": "push_in",
-                    "review": "pull_out", "cta": "dolly_zoom"}
+MOTION2D_BY_BEAT = {"hook": "snap_push", "pros": "dolly_zoom", "pick": "pull_out",
+                    "cta": "push_in"}
 #: 헤드라인은 대본이 아니라 '라벨'이다 — 자막(대본 전문)과 겹쳐 두 번 읽히지 않게.
 #: 훅은 라벨을 비우고 자막을 크게 쓴다. 다만 2026-12-01 황금비 재조정 뒤로는
 #: '크게'가 48 px 이다(자막 상한 44~50 px, 제품 카드가 화면의 주인공).
-HEADLINE = {"hook": "", "value": "한 가지면 됩니다", "proof": "가격 근거",
-            "review": "아쉬운 점 1가지", "cta": "프로필 링크 1번"}
+HEADLINE = {"hook": "", "pros": "리뷰가 말한 강점", "pick": "이런 사람은 무조건",
+            "cta": "프로필 링크 1번"}
+#: 광고식 전환 — 단계가 바뀔 때 화면이 '툭' 끊겨 리듬을 만든다.
+TRANSITION_BY_BEAT = {"hook": "", "pros": "flash_punch", "pick": "whip_left", "cta": "zoom_punch"}
 
 
 def disclosure_for(item: dict) -> str:
@@ -373,8 +313,28 @@ def disclosure_for(item: dict) -> str:
     return ""
 
 
-def episode_for(item: dict, photo: Path | None, audios: list[dict], out_root: Path) -> dict:
+SE_STAGE_NO = {"hook": 1, "pros": 2, "pick": 3, "cta": 4}
+
+
+def _highlight_for(beat: dict) -> str:
+    """헤드라인 안에서 강조 박스를 그릴 낱말 — 리뷰 키워드 → 숫자 낱말(없으면 박스 없음)."""
+    if beat.get("id") == "cta":
+        return ""
+    head = str(beat.get("headline") or "")
+    for w in (beat.get("emphasis") or []):
+        if w and w in head:
+            return w
+    for w in [x for x in head.split() if x]:
+        if any(ch.isdigit() for ch in w):
+            return w.strip("·,")
+    return ""
+
+
+def episode_for(item: dict, photo: Path | None, audios: list[dict], out_root: Path,
+                product: dict | None = None, intel: dict | None = None) -> dict:
     beats = item["script"]["beats"]
+    product = product or {}
+    intel = intel or {}
     disclosure = disclosure_for(item)
     plates = out_root / "cards" / item["link"]["slug"]
     scenes = []
@@ -394,13 +354,16 @@ def episode_for(item: dict, photo: Path | None, audios: list[dict], out_root: Pa
                            motion3d=MOTION_BY_BEAT.get(beat_id),
                            motion=MOTION2D_BY_BEAT.get(beat_id, RI.MOTION[i % len(RI.MOTION)]),
                            look=LOOK_BY_BEAT.get(beat_id), accent=accent,
-                           transition="flash_punch" if i == 1 else "",
+                           transition=TRANSITION_BY_BEAT.get(beat_id, ""),
                            line=beat.get("text", ""),
-                           onscreen=HEADLINE.get(beat_id, ""),
-                           kicker=f"{item.get('category', '')} · {i + 1}/{len(beats)}".strip(" ·"),
-                           badge=f"{item['price_krw']:,}원" if beat_id == "proof" and item.get("price_krw") else "",
+                           onscreen=beat.get("headline") or HEADLINE.get(beat_id, ""),
+                           highlight=_highlight_for(beat),
+                           emphasis=beat.get("emphasis") or [],
+                           popup=SE.popup_for(beat_id, product, intel),
+                           kicker=f"{item.get('category', '')} · {SE_STAGE_NO[beat_id]}/4".strip(" ·"),
+                           badge=f"{item['price_krw']:,}원" if beat_id == "pros" and item.get("price_krw") else "",
                            footer=disclosure if beat_id == "cta" else "",
-                           caption_size=48 if beat_id == "hook" else 0,
+                           caption_size=0,
                            sfx=RI.SFX[i % len(RI.SFX)], audio=audio_by_index.get(i, "")))
     return dict(id=item["link"]["slug"], title=item.get("blog", {}).get("title") or item.get("name", ""),
                 angle="factory-v4", hook=beats[0].get("text", "") if beats else "",
@@ -492,16 +455,18 @@ def produce(product: dict, index: int, run: str, root: Path,
         intel = product_intel.plan(product)
         item = build_item(product, index, run, intel)
         photo, photo_source = photo_for(product, root / "photos")
+        # 리뷰 유형·상품 성격에 맞는 6프리셋 중 하나(같은 상품은 항상 같은 목소리)
         voice_preset = voice_presets.apply_env(
             voice_presets.get(os.environ["FACTORY_VOICE_PRESET"]) if os.environ.get("FACTORY_VOICE_PRESET")
-            else voice_presets.for_product(product))
-        audios, voice_engine = voice_scenes(item["script"]["beats"], root / "voice" / item["link"]["slug"])
+            else voice_presets.for_review_types(intel, product))
+        audios, voice_engine = voice_scenes(item["script"]["beats"], root / "voice" / item["link"]["slug"],
+                                            voice_preset)
         if audios:
             audios = fit_audio_to_beats(audios, item["script"]["beats"])
         if not audios:
             # 프로필이 없는 CI: 렌더러가 edge-tts 로 문장별 합성한다(복제 아님, 사실대로 표기).
             voice_engine = "edge(pipeline-fallback)"
-        episode = episode_for(item, photo, audios, root)
+        episode = episode_for(item, photo, audios, root, product=product, intel=intel)
         prep_s = round(time.time() - t0, 1)
         _save_stage(stage / "prep.json", dict(item=item, episode=episode, photo=str(photo or ""),
                                               photo_source=photo_source, voice_engine=voice_engine,
@@ -580,7 +545,10 @@ def produce(product: dict, index: int, run: str, root: Path,
                 caption=caption, caption_clip=item["reels"]["caption"],
                 tags=tag_rows[:12], keywords=(intel.get("tags") or [])[:12],
                 search_intent=intel.get("search_intent", ""), hook_angle=intel.get("hook_angle", ""),
-                review_focus=intel.get("review_focus") or [], intel_source=intel.get("source", ""),
+                review_focus=(intel.get("review_focus") or intel.get("reviews_pros") or [])[:4],
+                review_types=[dict(id=r.get("id"), label=r.get("label"), axis=r.get("axis"))
+                              for r in (intel.get("review_types") or [])[:8]],
+                review_basis=intel.get("review_basis", ""), intel_source=intel.get("source", ""),
                 voice_preset=voice_preset,
                 blog_body="\n\n".join(x for x in (
                     item["blog"]["title"], caption,

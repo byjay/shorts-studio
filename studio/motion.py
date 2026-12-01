@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import math
 import os
+import re
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -38,6 +39,9 @@ KICKER_Y = 190              # 헤더 존(키커·배지) 고정 y — 모든 컷
 #   PRODUCT_ZONE (430~1330) 제품 카드 — 이 구간에는 어떤 글자도 얹지 않는다(0 px)
 #   CAPTION_TOP  (1352~)    자막(2줄·44~50 px), 쇼츠 UI 버튼 위
 TOP_ZONE = (110, 412)
+#: 자막이 설 수 있는 실제 폭(플랫폼 우측 UI 928 px 안쪽) — 가운데 정렬을 유지한 채 좁힌다.
+CAPTION_MAX_W = 760
+CAPTION_PAD = 8
 PRODUCT_ZONE = (430, 1330)
 CAPTION_TOP = 1352
 
@@ -307,12 +311,32 @@ def wrap_paragraph(para: str, f, max_w: int) -> list[str]:
 _FIT_CACHE: dict = {}
 
 
+def _balance_two(lines: list[str], f, max_w: int) -> list[str]:
+    """2줄일 때 좌우 길이를 맞춘다 — 한 줄만 꽉 차고 둘째 줄에 한 어절만 남는 모양을 막는다."""
+    if len(lines) != 2:
+        return lines
+    words = (lines[0] + " " + lines[1]).split()
+    if len(words) < 4:
+        return lines
+    best = None
+    for k in range(1, len(words)):
+        a, b = " ".join(words[:k]), " ".join(words[k:])
+        wa, wb = text_w(a, f), text_w(b, f)
+        if wa > max_w or wb > max_w:
+            continue
+        diff = abs(wa - wb)
+        if best is None or diff < best[0]:
+            best = (diff, [a, b])
+    return best[1] if best else lines
+
+
 def head_layout(head, size: int, max_width: int | None = None, max_lines: int = 3,
                 min_size: int | None = None):
     """헤드라인을 (줄 목록, 실제 폰트 크기, 폰트) 로 맞춘다.
 
     어절 단위로 줄을 바꾸고, 3줄(또는 주어진 줄 수)을 넘으면 폰트를 줄여 다시 맞춘다.
     폭을 넘는 줄이 하나라도 남으면 한 번 더 줄인다 — "한 글자도 잘리지 않는다"가 계약.
+    2줄이면 `_balance_two` 로 의미 단위를 유지한 채 길이를 맞춘다(2026-12-01 존 님 지시).
     프레임마다 호출되므로 결과를 캐시한다.
     """
     head = [str(h) for h in (head or [""])]
@@ -329,6 +353,8 @@ def head_layout(head, size: int, max_width: int | None = None, max_lines: int = 
             lines.extend(wrap_paragraph(para, f, max_width))
         if len(lines) <= max_lines and all(text_w(ln, f) <= max_width for ln in lines):
             break
+    if len(lines) == 2:
+        lines = _balance_two(lines, f, max_width)
     _FIT_CACHE[key] = (lines, s, f)
     return _FIT_CACHE[key]
 
@@ -337,23 +363,31 @@ def _fit_head(head, size: int, max_width: int, max_lines: int = 3):
     return head_layout(head, size, max_width, max_lines)
 
 
+def _fit_one_line(text: str, f, max_w: int) -> str:
+    """한 줄에 들어가도록 뒤를 자른다(키커·배지용 — 줄바꿈하지 않는다)."""
+    s = str(text or "")
+    if text_w(s, f) <= max_w:
+        return s
+    while s and text_w(s + "\u2026", f) > max_w:
+        s = s[:-1]
+    return (s.rstrip() + "\u2026") if s else ""
+
+
 def kinetic_type(kicker: str, head: list[str], p: float, accent=(255, 214, 64),
                  y: int = 1180, head_size: int = 92, kicker_size: int = 40,
                  bottom: int | None = None, badge: str = "", footer: str = "",
-                 zone: str = "bottom", max_lines: int = 3) -> Image.Image:
+                 zone: str = "bottom", max_lines: int = 3,
+                 highlight: str = "") -> Image.Image:
     """Transparent type layer: kicker, headline revealed by eojeol, optional badge.
 
     Reveal is driven by the narration clock (p), so type lands on the syllable
     instead of sliding in decoratively -- the single biggest 'cheap vs premium'
     tell in short-form.
 
-    `bottom` is the top of the caption band (or the safe-area bottom): the block
-    never grows past it, so the headline can't be covered by the caption. All
-    lines are measured after wrapping, so nothing leaves the 80 px margins.
-
-    `zone="top"` 는 제품 카드 편의 상단 존 배치다: 헤드라인 블록(+액센트 바)이
-    TOP_ZONE 안에서 끝나고, 중앙 제품 존(430~)으로 절대 내려가지 않는다. 그래서
-    카드 위에 글자가 한 픽셀도 얹히지 않는다(2026-12-01 황금비 재조정).
+    2026-12-01 존 님 지시 — **수평 정렬은 전부 가운데**:
+      · 상단 헤더(액센트 바 + 키커 + 가격 배지)는 한 줄로 묶어 화면 중앙에 놓는다.
+      · 헤드라인 줄과 아래 액센트 바도 각 줄 폭의 중앙에 맞춘다.
+      · `highlight` 단어는 액센트 박스로 감싸 팝 등장시킨다(리뷰 키워드 강조).
     """
     layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
@@ -361,14 +395,27 @@ def kinetic_type(kicker: str, head: list[str], p: float, accent=(255, 214, 64),
 
     # 글자 획(stroke)이 여백 밖으로 삐져나가지 않도록 6 px 안쪽에서 시작한다
     inset = 6
-    lines, hs, fh = head_layout(head, head_size, W - (MARGIN + inset) * 2, max_lines=max_lines)
+    head_max = W - (MARGIN + inset) * 2
+    lines, hs, fh = head_layout(head, head_size, head_max, max_lines=max_lines)
     line_h = int(round(hs * LINE_H))
     block_h = line_h * max(1, len(lines))
     bar_h = 8
     total_h = block_h + 26
 
+    # ---- 헤더 한 줄(가운데 정렬): 액센트 바 · 키커 · 가격 배지
+    fk = font("Bold", kicker_size)
+    bar_w, bar_gap, badge_gap = 12, 20, 28
+    bf = font("Black", max(30, int(kicker_size * 0.92))) if badge else None
+    pad_x, pad_y = 22, 12
+    badge_w = (text_w(badge, bf) + pad_x * 2) if badge else 0
+    badge_h = (max(30, int(kicker_size * 0.92)) + pad_y * 2) if badge else 0
+    kicker_max = (W - (MARGIN + inset) * 2) - (bar_w + bar_gap) - (badge_gap + badge_w if badge else 0)
+    kicker_txt = _fit_one_line(kicker, fk, max(120, kicker_max)) if kicker else ""
+    kicker_w = text_w(kicker_txt, fk) if kicker_txt else 0
+    header_w = (bar_w + bar_gap + kicker_w if kicker_txt else 0) + (badge_gap + badge_w if badge else 0)
+    hx = max(MARGIN + inset, (W - header_w) // 2)
+
     if zone == "top":
-        # 상단 존 고정: 키커 줄 아래에서 시작하고 블록 끝(+바)이 412 px 를 넘지 않는다.
         lo = KICKER_Y + int(kicker_size * 1.8)
         y = max(lo, min(int(y), TOP_ZONE[1] - total_h))
     else:
@@ -376,57 +423,89 @@ def kinetic_type(kicker: str, head: list[str], p: float, accent=(255, 214, 64),
         y = min(int(y), limit - total_h)
         y = max(y, KICKER_Y + 150)
 
-    # 헤더 존(고정): 좌상단 액센트 바 + 키커, 우상단 가격 배지 — 본문 텍스트와 분리
-    # 해서 어떤 비트에서도 같은 자리에 선다.
-    if kicker:
-        fk = font("Bold", kicker_size)
+    if kicker_txt:
         kp = min(1.0, max(0.0, (p - 0.02) / 0.18))
         if kp > 0:
             bar_h_ = int(kicker_size * 1.55)
-            d.rounded_rectangle([MARGIN, KICKER_Y, MARGIN + 12, KICKER_Y + bar_h_], radius=6,
+            d.rounded_rectangle([hx, KICKER_Y, hx + bar_w, KICKER_Y + bar_h_], radius=6,
                                 fill=accent + (int(240 * kp),))
-            lines_k = wrap_paragraph(kicker, fk, W - MARGIN * 2 - 40)[:1]
-            d.text((MARGIN + 32, KICKER_Y + int(kicker_size * 0.22)), lines_k[0], font=fk,
-                   fill=(226, 232, 240, int(215 * kp)),
+            d.text((hx + bar_w + bar_gap, KICKER_Y + int(kicker_size * 0.22)), kicker_txt,
+                   font=fk, fill=(226, 232, 240, int(215 * kp)),
                    stroke_width=2, stroke_fill=(0, 0, 0, int(120 * kp)))
+    if badge and bf is not None:
+        bx = hx + (bar_w + bar_gap + kicker_w if kicker_txt else 0) + badge_gap
+        box = [bx, KICKER_Y - 4, bx + badge_w, KICKER_Y - 4 + badge_h]
+        bp = min(1.0, max(0.0, (p - 0.06) / 0.16))
+        if bp > 0:
+            grow = int((1.0 - bp) * 14)
+            box = [box[0] - grow, box[1] - grow, box[2] + grow, box[3] + grow]
+            d.rounded_rectangle(box, radius=badge_h // 2,
+                                fill=tuple(int(c * 0.20) for c in accent) + (int(210 * bp),),
+                                outline=accent + (int(235 * bp),), width=2)
+            d.text((box[0] + pad_x + grow, box[1] + pad_y - 3 + grow), badge, font=bf,
+                   fill=accent + (int(255 * bp),))
 
-    if badge:
-        bf = font("Black", max(30, int(kicker_size * 0.92)))
-        pad_x, pad_y = 22, 12
-        tw = text_w(badge, bf)
-        bw_ = tw + pad_x * 2
-        bh_ = int(kicker_size * 0.92) + pad_y * 2
-        box = [W - MARGIN - bw_, KICKER_Y - 4, W - MARGIN, KICKER_Y - 4 + bh_]
-        d.rounded_rectangle(box, radius=bh_ // 2, fill=tuple(int(c * 0.20) for c in accent) + (210,),
-                            outline=accent + (235,), width=2)
-        d.text((box[0] + pad_x, box[1] + pad_y - 3), badge, font=bf, fill=accent + (255,))
-
+    # ---- 헤드라인: 단어 위치를 먼저 계산하고(가운데 정렬) 박스 → 글자 순으로 그린다
     words = [w for line in lines for w in line.split()]
     total = max(1, len(words))
     shown = int(round(total * min(1.0, p / 0.6)))
     stroke = max(3, hs // 16)
-    i = 0
+    space_w = text_w(" ", fh)
+    placed: list[tuple[str, int, int, int]] = []
     cy = y
+    i = 0
     for line in lines:
-        x = MARGIN + inset
+        lw = sum(text_w(w, fh) for w in line.split()) + space_w * max(0, len(line.split()) - 1)
+        x = int((W - lw) // 2)
+        x = max(MARGIN + inset, x)
         for w in line.split():
-            a = 255 if i < shown else 0
-            if a:
-                rise = 0 if i < shown - 1 else int(10 * max(0.0, 1 - (p - 0.55) / 0.12))
-                d.text((x, cy + rise + 5), w, font=fh, fill=(0, 0, 0, 150),
-                       stroke_width=stroke, stroke_fill=(0, 0, 0, 150))
-                d.text((x, cy + rise), w, font=fh, fill=(255, 255, 255, a),
-                       stroke_width=stroke, stroke_fill=(8, 10, 14, 235))
-            x += text_w(w + " ", fh)
+            placed.append((w, x, cy, i))
+            x += int(text_w(w, fh) + space_w)
             i += 1
         cy += line_h
 
-    # accent bar grows with the reveal (짧게 유지 — 넓은 막대는 싸구려로 읽힌다)
+    hl_word = ""
+    hl = re.sub(r"\s+", "", str(highlight or ""))
+    if hl:
+        cands = [(w, x, yy, idx) for (w, x, yy, idx) in placed if hl in re.sub(r"\s+", "", w)
+                 or re.sub(r"\s+", "", w) in hl]
+        if cands:
+            hl_word = max(cands, key=lambda c: len(c[0]))[0]
+
+    hl_boxed = False
+    if hl:
+        cands = [(w, x, yy, idx) for (w, x, yy, idx) in placed if hl in re.sub(r"\s+", "", w)
+                 or re.sub(r"\s+", "", w) in hl]
+        if cands:
+            w_, x_, y_, idx_ = max(cands, key=lambda c: len(c[0]))
+            if idx_ < shown:
+                bp = min(1.0, max(0.0, (p - 0.42) / 0.16))
+                if bp > 0:
+                    grow = int(10 * (1.0 - bp))
+                    bw = text_w(w_, fh) + 18 + grow
+                    bh = int(hs * 1.12)
+                    bx = int(x_ - 9 - grow / 2)
+                    by = int(y_ + (line_h - bh) / 2)
+                    # 박스는 한 번 뜨면 불투명하게 — 어두운 글자와 대비를 만든다
+                    d.rounded_rectangle([bx, by, bx + bw, by + bh], radius=14,
+                                        fill=accent + (238,))
+                    hl_boxed = True
+    for (w, x, yy, idx) in placed:
+        if idx < shown:
+            rise = 0 if idx < shown - 1 else int(10 * max(0.0, 1 - (p - 0.55) / 0.12))
+            d.text((x, yy + rise + 5), w, font=fh, fill=(0, 0, 0, 150),
+                   stroke_width=stroke, stroke_fill=(0, 0, 0, 150))
+            fill = (18, 20, 26, 255) if (hl_boxed and hl_word and w == hl_word) else (255, 255, 255, 255)
+            d.text((x, yy + rise), w, font=fh, fill=fill,
+                   stroke_width=stroke, stroke_fill=(8, 10, 14, 235))
+
+    # accent bar grows with the reveal, centered under the block (짧게 유지)
     by = y + block_h + 10 if lines else y
     bar_max = min(260, W - MARGIN * 2)
     bw = int(bar_max * min(1.0, max(0.0, (p - 0.1) / 0.6))) if lines else 0
     if bw > 0:
-        d.rounded_rectangle([MARGIN, by, MARGIN + bw, by + bar_h], radius=bar_h // 2,
+        bx0 = (W - bw) // 2
+        d.rounded_rectangle([bx0, by, bx0 + bw, by + bar_h], radius=bar_h // 2,
                             fill=accent + (240,))
 
     if footer:
@@ -434,8 +513,35 @@ def kinetic_type(kicker: str, head: list[str], p: float, accent=(255, 214, 64),
         ff = font("Bold", 26)
         flines = wrap_paragraph(footer, ff, W - MARGIN * 2)[:2]
         for i, ln in enumerate(flines):
-            d.text((MARGIN, 1476 + i * 32), ln, font=ff, fill=(176, 182, 194, 220),
+            wln = text_w(ln, ff)
+            d.text(((W - wln) / 2, 1476 + i * 32), ln, font=ff, fill=(176, 182, 194, 220),
                    stroke_width=2, stroke_fill=(0, 0, 0, 140))
+    return layer
+
+
+def number_popup(text: str, p: float, accent=(255, 214, 64), y: int = 1256,
+                 size: int = 42) -> Image.Image:
+    """수치 팝업 — 카드 아래·자막 위 좁은 띠에 가운데로 튀어오른다(광고식 강조)."""
+    layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    label = str(text or "").strip()
+    if not label or p <= 0:
+        return layer
+    d = ImageDraw.Draw(layer)
+    accent = tuple(accent)[:3]
+    f = font("Black", size)
+    tw = text_w(label, f)
+    pad_x, pad_y = 24, 9
+    bw, bh = int(tw + pad_x * 2), int(size + pad_y * 2)
+    # 0.0→1.0 구간에 0.86 → 1.06 → 1.0 로 튀는 팝
+    q = min(1.0, max(0.0, p))
+    scale = 1.0 + 0.08 * math.sin(min(1.0, q * 1.25) * math.pi) - 0.14 * (1 - min(1.0, q * 2))
+    w_, h_ = int(bw * scale), int(bh * scale)
+    x = (W - w_) // 2
+    yy = int(y + (bh - h_) / 2 - 10 * (1 - q))
+    d.rounded_rectangle([x, yy, x + w_, yy + h_], radius=h_ // 2, fill=accent + (235,),
+                        outline=(0, 0, 0, 90), width=2)
+    d.text((x + (w_ - tw) / 2, yy + (h_ - size) / 2 - 4), label, font=f,
+           fill=(16, 18, 24, 255))
     return layer
 
 
@@ -496,17 +602,101 @@ def word_times(text: str):
     return out
 
 
+_SENT_END = ".!?…"
+_CLAUSE_SPLIT = ",;"
+
+
+def caption_chunks(text: str, max_chars: int = 32) -> list[str]:
+    """자막을 말하는 단위(문장·절)로 나눈다 — 한 화면에 1~2줄만 남긴다.
+
+    긴 나레이션을 통째로 띄우면 자막이 3~4줄이 되어 제품을 가린다(2026-12-01 존 님 지시:
+    1~2줄 비율 균형). 문장부호 → 절(쉼표) → 어절 순으로만 자르고, 글자는 바꾸지 않는다.
+    """
+    src = str(text or "").strip()
+    if not src:
+        return []
+    sentences, cur = [], ""
+    for ch in src:
+        cur += ch
+        if ch in _SENT_END:
+            sentences.append(cur.strip())
+            cur = ""
+    if cur.strip():
+        sentences.append(cur.strip())
+    out: list[str] = []
+    for sent in sentences:
+        if len(sent) <= max_chars:
+            out.append(sent)
+            continue
+        # 천 단위 쉼표(11,700)는 절 경계가 아니다 — 표식으로 잠시 가린다
+        guarded = re.sub(r"(?<=\d),(?=\d)", "\u2063", sent)
+        parts = [x.replace("\u2063", ",") for x in re.split(r"(?<=[,;])\s*", guarded)]
+        buf = ""
+        for part in parts:
+            if not part:
+                continue
+            if len(buf) + len(part) + (1 if buf else 0) <= max_chars:
+                buf = (buf + " " + part).strip()
+                continue
+            if buf:
+                out.append(buf)
+            if len(part) <= max_chars:
+                buf = part
+            else:                                   # 그래도 길면 어절 단위로
+                words = part.split()
+                piece = ""
+                for w in words:
+                    if len(piece) + len(w) + (1 if piece else 0) <= max_chars:
+                        piece = (piece + " " + w).strip()
+                    else:
+                        if piece:
+                            out.append(piece)
+                        piece = w
+                buf = piece
+        if buf:
+            out.append(buf)
+    # '~줄 수' + '있어요'처럼 술어 중간에서 끊긴 청크는 앞 청크로 붙인다
+    glue = ("있어요", "있습니다", "같아요", "합니다", "해요", "입니다", "됩니다",
+            "없어요", "좋아요", "싫어요", "싶어요", "거예요", "줄게요")
+    merged: list[str] = []
+    for c in out:
+        if merged and c.split(" ")[0].startswith(glue):
+            merged[-1] = f"{merged[-1].rstrip(' ,;')} {c}".strip()
+        else:
+            merged.append(c)
+    # 청크 끝의 쉼표·세미콜론은 자막에서 군더더기다(문장 끝 부호는 남긴다)
+    return [re.sub(r"\s*[,;]\s*$", "", c).strip() for c in merged if c.strip()]
+
+
+def caption_lines_for(text: str, size: int = 60, max_w: int | None = None,
+                      max_lines: int = 2, max_chars: int = 32) -> int:
+    """이 자막이 화면에 실제로 차지하는 줄 수(가장 긴 청크 기준) — 배치 계산용."""
+    chunks = caption_chunks(text, max_chars) or [""]
+    n = 0
+    for c in chunks:
+        lines, _s, _f = caption_layout(c, size, max_w, max_lines + 1)
+        n = max(n, len(lines))
+    return min(max(1, n), max_lines)
+
+
 def caption_layout(caption: str, size: int = 60, max_w: int | None = None, max_lines: int = 3):
     """캡션 줄/폰트 — fit_head 와 같은 규칙(어절 우선, 넘으면 축소)."""
-    max_w = int(max_w or (W - MARGIN * 2))
+    max_w = int(max_w or min(W - MARGIN * 2, CAPTION_MAX_W))
     return head_layout([caption], size, max_w, max_lines, min_size=max(34, int(size * 0.72)))
 
 
 def caption_box(caption: str, head_size: int = 64, y: int = 1540,
                 max_w: int | None = None, margin: int = MARGIN, max_lines: int = 3):
-    lines, s, fh = caption_layout(caption, head_size, max_w, max_lines)
-    h = int(round(s * LINE_H)) * max(1, len(lines))
-    return (margin, y, W - margin, y + h)
+    """자막 밴지 박스 — 가장 긴 줄에 맞춰 가운데로 조인다(세이프존 928 px 안쪽)."""
+    chunks = caption_chunks(caption, 32) or [caption]
+    n_lines, widest, s = 1, 0, head_size
+    for c in chunks:
+        lines, s, fh = caption_layout(c, head_size, max_w, max_lines)
+        n_lines = max(n_lines, len(lines))
+        widest = max(widest, max((text_w(ln, fh) for ln in lines), default=0))
+    h = int(round(s * LINE_H)) * max(1, n_lines)
+    half = int(min(max(widest / 2 + CAPTION_PAD + 12, 1), W / 2 - MARGIN))
+    return (W // 2 - half, y, W // 2 + half, y + h)
 
 
 def _word_owner(lines: list[str], src_words: list[str]) -> list[list[int]]:
@@ -527,54 +717,94 @@ def _word_owner(lines: list[str], src_words: list[str]) -> list[list[int]]:
 
 def kinetic_subtitle(caption: str, p: float, accent=(255, 214, 64),
                      y: int = 1540, size: int = 64, max_w: int | None = None,
-                     stroke: int = 6, max_lines: int = 3) -> Image.Image:
+                     stroke: int = 6, max_lines: int = 3,
+                     emphasis=()) -> Image.Image:
     """Whole phrase visible, the word being spoken lit up in the accent color.
 
+    `emphasis` 단어는 액센트 박스로 감싼다 — 리뷰에서 뽑은 체감어가 자막에서
+    눈에 먼저 들어오게(2026-12-01 존 님 지시). 박스는 단어 뒤에 그려 글자를 가리지 않는다.
     한 가지 크기만 쓴다: 단어마다 폰트 크기를 바꾸면 폭이 흔들려 줄이 넘치고,
     PIL 폰트 캐시가 단어 수만큼 늘어나 렌더가 OOM 으로 죽는다(2026-11-30 실사고).
     """
     layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
+    chunks = caption_chunks(caption, 32) or [caption]
+    weights = [max(1, len(c)) for c in chunks]
+    total_w = sum(weights) or 1
+    acc, cur = 0, chunks[0]
+    local = 1.0
+    for c, w in zip(chunks, weights):
+        if p * total_w < acc + w:
+            cur = c
+            local = min(1.0, max(0.0, (p * total_w - acc) / w))
+            break
+        acc += w
+    caption = cur
     src = caption.split()
     if not src:
         return layer
     lines, s, fh = caption_layout(caption, size, max_w, max_lines)
     owners = _word_owner(lines, src)
     timing = word_times(caption)
-    p = min(1.0, max(0.0, p))
+    p = local
     active = 0
     for i, (_, _, t0, _t1) in enumerate(timing):
         if t0 <= p:
             active = i
     stroke = max(3, int(s * 0.09))
-    cy = y
     line_h = int(round(s * LINE_H))
+    space_w = text_w(" ", fh)
+    hot_words = {re.sub(r"[^0-9A-Za-z가-힣]", "", str(w)) for w in (emphasis or []) if str(w).strip()}
+
+    def _is_hot(w: str) -> bool:
+        wc = re.sub(r"[^0-9A-Za-z가-힣]", "", w)
+        for k in hot_words:
+            if len(k) < 2:
+                continue
+            if k in wc or wc in k or (len(k) >= 3 and k[:3] in wc):
+                return True
+        return False
+    placed: list[tuple[str, int, int, int]] = []
+    cy = y
     for li, line in enumerate(lines):
         line_words = line.split()
-        width = sum(text_w(w + " ", fh) for w in line_words)
-        x = max(MARGIN, (W - int(width)) // 2)      # 캡션은 가운데 정렬이 읽기 좋다
+        width = sum(text_w(w, fh) for w in line_words) + space_w * max(0, len(line_words) - 1)
+        x = max(MARGIN, int((W - width) // 2))      # 캡션은 가운데 정렬이 읽기 좋다
         for wi, w in enumerate(line_words):
-            idx = owners[li][wi]
-            seen = p >= timing[idx][2] - 1e-6
-            hot = seen and idx == active
-            fill = (255, 255, 255, 255 if seen else 120)
-            if hot:
-                fill = tuple(accent) + (255,)
-            d.text((x, cy + 4), w, font=fh, fill=(0, 0, 0, 165),
-                   stroke_width=stroke, stroke_fill=(0, 0, 0, 165))
-            d.text((x, cy), w, font=fh, fill=fill,
-                   stroke_width=stroke, stroke_fill=(6, 8, 12, 225))
-            x += int(text_w(w + " ", fh))
+            placed.append((w, x, cy, owners[li][wi]))
+            x += int(text_w(w, fh) + space_w)
         cy += line_h
+    # 1) 강조 박스(글자 뒤)
+    for (w, x, yy, idx) in placed:
+        if p >= timing[idx][2] - 1e-6 and _is_hot(w):
+            pad = 10
+            bw = text_w(w, fh) + pad * 2
+            bh = int(s * 1.02)
+            d.rounded_rectangle([x - pad, yy + (line_h - bh) / 2, x - pad + bw, yy + (line_h + bh) / 2],
+                                radius=12, fill=tuple(accent)[:3] + (235,))
+    # 2) 글자
+    for (w, x, yy, idx) in placed:
+        seen = p >= timing[idx][2] - 1e-6
+        hot = seen and idx == active
+        hot_box = seen and _is_hot(w)
+        fill = (255, 255, 255, 255 if seen else 120)
+        if hot_box:
+            fill = (16, 18, 24, 255)
+        if hot:
+            fill = tuple(accent) + (255,)
+        d.text((x, yy + 4), w, font=fh, fill=(0, 0, 0, 165),
+               stroke_width=stroke, stroke_fill=(0, 0, 0, 165))
+        d.text((x, yy), w, font=fh, fill=fill,
+               stroke_width=stroke, stroke_fill=(6, 8, 12, 225))
     return layer
 
 
 def caption_band(caption: str, p: float, accent=(255, 214, 64), y: int = 1540,
-                 size: int = 64, max_w: int | None = None, max_lines: int = 3) -> Image.Image:
+                 size: int = 64, max_w: int | None = None, max_lines: int = 3,
+                 emphasis=()) -> Image.Image:
     layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     l, t, r, b = caption_box(caption, size, y, max_w, max_lines=max_lines)
-    lines, s, _f = caption_layout(caption, size, max_w, max_lines)
-    l, r = MARGIN - 18, W - MARGIN + 18
-    ImageDraw.Draw(layer).rounded_rectangle([l, t - 12, r, b + 12], 18, fill=(0, 0, 0, 118))
+    ImageDraw.Draw(layer).rounded_rectangle([l - 10, t - 12, r + 10, b + 12], 18,
+                                            fill=(0, 0, 0, 118))
     return Image.alpha_composite(layer, kinetic_subtitle(caption, p, accent, y, size, max_w,
-                                                        max_lines=max_lines))
+                                                        max_lines=max_lines, emphasis=emphasis))

@@ -122,6 +122,34 @@ def _post(body: dict, *, timeout: int = 180, retry: bool = True) -> dict:
                 usage=payload.get("usage", {}), ms=int((time.time() - t0) * 1000))
 
 
+def script_prompt(product: dict, intel: dict) -> str:
+    """4단 대본 프롬프트 — 문장 규칙은 `studio.script_engine` 한 곳에 있다.
+
+    ultra 는 '어떻게 호출하는가'만 담당하고, 프롬프트 본문은 엔진 모듈이 만든다.
+    그래야 룰 검사(`script_rules`)와 프롬프트가 같은 구조를 본다.
+    """
+    from . import script_engine
+
+    return script_engine.prompt_for(product, intel)
+
+
+def write_script(product: dict, intel: dict, *, max_tokens: int = 4000,
+                 timeout: int = 180) -> dict:
+    """Claude 로 4단 대본 생성 — 실패는 실패로 돌려준다(폴백은 호출자가).
+
+    `max_tokens` 는 넉넉해야 한다: 2026년 모델은 thinking 토큰을 먼저 쓰므로
+    작게 잡으면 본문이 비어 온다(2026-12-01 실측: 20토큰 → 빈 응답).
+    """
+    if not configured():
+        return dict(ok=False, code="NO_SECRET", text="", model="")
+    res = review(script_prompt(product, intel), max_tokens=max_tokens, timeout=timeout)
+    out = dict(ok=bool(res.get("ok") and str(res.get("text") or "").strip()),
+               text=res.get("text", "") if res.get("ok") else "",
+               model=res.get("model", ""), code=res.get("code", ""),
+               usage=res.get("usage", {}), fallback_from=res.get("fallback_from", ""))
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     import argparse
     import sys
@@ -131,10 +159,32 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("status")
     p = sub.add_parser("review")
     p.add_argument("--prompt-file", required=True)
+    s = sub.add_parser("script", help="리뷰 분석으로 4단 대본 생성(상품ID)")
+    s.add_argument("product_id")
+    s.add_argument("--products", default="", help="상품 DB/제휴 수집 JSON 경로")
     args = ap.parse_args(argv)
     if args.cmd == "status":
         print(json.dumps(explain(), ensure_ascii=False, indent=1))
         return 0 if configured() else 1
+    if args.cmd == "script":
+        from . import product_intel
+
+        path = args.products
+        if not path:
+            from tools.autopilot_pipeline import DEFAULT_PRODUCTS
+
+            path = str(DEFAULT_PRODUCTS)
+        db = json.loads(Path(path).read_text(encoding="utf-8"))
+        items = db.get("items") or db.get("products") or []
+        prod = next((x for x in items if str(x.get("id") or x.get("product_id")) == args.product_id), None)
+        if not prod:
+            print(json.dumps({"ok": False, "error": f"상품 없음: {args.product_id}"}, ensure_ascii=False))
+            return 2
+        intel = product_intel.plan(prod)
+        res = write_script(prod, intel)
+        print(json.dumps(dict(ok=res.get("ok"), model=res.get("model"), intel_source=intel.get("source"),
+                              text=res.get("text", "")[:4000]), ensure_ascii=False, indent=1))
+        return 0 if res.get("ok") else 1
     prompt = Path(args.prompt_file).read_text(encoding="utf-8")
     result = review(prompt)
     result.pop("detail", None)

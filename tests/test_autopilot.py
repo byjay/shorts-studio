@@ -55,10 +55,13 @@ class ContentTest(unittest.TestCase):
     def test_item_passes_rules_and_uses_only_db_values(self):
         item = AP.build_item(self.product, 0, "testrun")
         self.assertEqual(item["status"], "content_ready", item["rules"]["violations"])
-        self.assertIn(f"{self.product['price_krw']:,}원", item["script"]["beats"][2]["text"])
+        self.assertTrue(any(f"{self.product['price_krw']:,}원" in b["text"]
+                            for b in item["script"]["beats"]), item["script"]["beats"])
         self.assertTrue(item["link"]["short_url"].startswith("https://go.codeb.app/"))
         self.assertRegex(item["link"]["slug"], r"^[a-z0-9][a-z0-9-]{1,40}$")
         # 대본은 룰 검사기를 그대로 통과한다(25~32초·훅·단점·CTA·대가성)
+        self.assertEqual([b["id"] for b in item["script"]["beats"]],
+                         ["hook", "pros", "pick", "cta"])
         result = script_rules.validate_script(item["script"]["beats"],
                                               product_name=self.product["name"])
         self.assertTrue(result["ok"], result["violations"])
