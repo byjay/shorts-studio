@@ -1,0 +1,582 @@
+{
+ "schema": "affiliate.products_multi/1",
+ "generated_at": "2026-12-01T11:10:00+09:00",
+ "query": {
+  "keywords": [
+   "배변패드",
+   "보조배터리",
+   "선크림",
+   "에어프라이어",
+   "캡슐세제"
+  ],
+  "categories": [],
+  "limit": 15,
+  "hotels": [],
+  "checkin": "",
+  "checkout": ""
+ },
+ "networks": [
+  {
+   "name": "coupang",
+   "label": "쿠팡파트너스",
+   "status": "OK",
+   "status_label": "수집 완료",
+   "meaning": "파트너스 웹의 '링크 생성' 화면에서 사람과 같은 방식으로 실제 단축 링크를 발급받아 기록했습니다. Open API 키는 최종 승인 전이라 쓰지 않았습니다.",
+   "message": "수동(브라우저) 경로 — 15개 상품, 제휴 단축 링크·썸네일 포함",
+   "error": "",
+   "products": 15,
+   "offers": 15,
+   "requests": 15,
+   "elapsed_ms": 0,
+   "started_at": "2026-12-01T11:10:00+09:00",
+   "finished_at": "2026-12-01T11:10:00+09:00",
+   "notes": [
+    "Open API 키 미발급 상태에서 만든 대체 수집 경로다. 키가 오면 crawlers/networks/coupang.py 가 같은 필드를 공식 API로 채운다."
+   ]
+  }
+ ],
+ "products": [
+  {
+   "network": "coupang",
+   "product_id": "7232503577",
+   "name": "AHC 마스터즈 아쿠아 리치 선크림 SPF50+ PA++++, 30ml, 2개",
+   "category": "뷰티",
+   "keyword": "선크림",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "7232503577",
+     "name": "AHC 마스터즈 아쿠아 리치 선크림 SPF50+ PA++++, 30ml, 2개",
+     "url": "https://www.coupang.com/vp/products/7232503577?itemId=18355800324&vendorItemId=85499654739",
+     "affiliate_url": "https://link.coupang.com/a/i7gLazTZhA",
+     "price_native": 11700,
+     "currency": "KRW",
+     "price_krw": 11700,
+     "price_epistemic": "VERIFIED",
+     "commission_rate": 0.03,
+     "commission_source": "config",
+     "category": "뷰티",
+     "image_url": "https://thumbnail4.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/4119157550861544-e8dcce7c-5071-49c5-81f5-76c7c7bc9070.jpg",
+     "checked_at": "2026-12-01T11:10:00+09:00",
+     "extras": {
+      "itemId": 18355800324,
+      "vendorItemId": 85499654739,
+      "origin_price_krw": 24000,
+      "discount_pct": 51,
+      "banner_iframe_url": "https://coupa.ng/crw3xV",
+      "channel_id": "기본값",
+      "collected_by": "partners_web_manual",
+      "final_approval": "not_yet"
+     }
+    }
+   ]
+  },
+  {
+   "network": "coupang",
+   "product_id": "8687771994",
+   "name": "허글리 8IN1 딥 클린 초고농축 캡슐 세탁세제 코튼캔디 향, 2개, 100개입",
+   "category": "생활",
+   "keyword": "캡슐세제",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "8687771994",
+     "name": "허글리 8IN1 딥 클린 초고농축 캡슐 세탁세제 코튼캔디 향, 2개, 100개입",
+     "url": "https://www.coupang.com/vp/products/8687771994?itemId=25222807980&vendorItemId=92219139301",
+     "affiliate_url": "https://link.coupang.com/a/i7gMAotXc4",
+     "price_native": 27080,
+     "currency": "KRW",
+     "price_krw": 27080,
+     "price_epistemic": "VERIFIED",
+     "commission_rate": 0.03,
+     "commission_source": "config",
+     "category": "생활",
+     "image_url": "https://thumbnail4.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/images/8e4aa365-6a4a-436c-b469-0097319a7fe4344458701544552249.jpg",
+     "checked_at": "2026-12-01T11:10:00+09:00",
+     "extras": {
+      "itemId": 25222807980,
+      "vendorItemId": 92219139301,
+      "origin_price_krw": 29180,
+      "discount_pct": 7,
+      "banner_iframe_url": "https://coupa.ng/crw3zt",
+      "channel_id": "기본값",
+      "collected_by": "partners_web_manual",
+      "final_approval": "not_yet"
+     }
+    }
+   ]
+  },
+  {
+   "network": "coupang",
+   "product_id": "9663157579",
+   "name": "클린드롭 딥 클린 초고농축 캡슐세제, 1개, 150개입",
+   "category": "생활",
+   "keyword": "캡슐세제",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "9663157579",
+     "name": "클린드롭 딥 클린 초고농축 캡슐세제, 1개, 150개입",
+     "url": "https://www.coupang.com/vp/products/9663157579?itemId=28888884306&vendorItemId=95821512348",
+     "affiliate_url": "https://link.coupang.com/a/i7gPsJdsBw",
+     "price_native": 7400,
+     "currency": "KRW",
+     "price_krw": 7400,
+     "price_epistemic": "VERIFIED",
+     "commission_rate": 0.03,
+     "commission_source": "config",
+     "category": "생활",
+     "image_url": "https://thumbnail4.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/image_audit/advertiser/1792117420145/4e86046b-3170-42cc-8d77-a7ec43d8dd5c.png",
+     "checked_at": "2026-12-01T11:10:00+09:00",
+     "extras": {
+      "itemId": 28888884306,
+      "vendorItemId": 95821512348,
+      "origin_price_krw": 40000,
+      "discount_pct": 81,
+      "banner_iframe_url": "https://coupa.ng/crw3Cv",
+      "channel_id": "기본값",
+      "collected_by": "partners_web_manual",
+      "final_approval": "not_yet"
+     }
+    }
+   ]
+  },
+  {
+   "network": "coupang",
+   "product_id": "9522535018",
+   "name": "버블업 딥 클린 초고농축 캡슐세탁세제 120개입, 1개",
+   "category": "생활",
+   "keyword": "캡슐세제",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "9522535018",
+     "name": "버블업 딥 클린 초고농축 캡슐세탁세제 120개입, 1개",
+     "url": "https://www.coupang.com/vp/products/9522535018?itemId=28388670216&vendorItemId=95340179601",
+     "affiliate_url": "https://link.coupang.com/a/i7gQMLQFhs",
+     "price_native": 6800,
+     "currency": "KRW",
+     "price_krw": 6800,
+     "price_epistemic": "VERIFIED",
+     "commission_rate": 0.03,
+     "commission_source": "config",
+     "category": "생활",
+     "image_url": "https://thumbnail4.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/2ee7/0ba45e66fcb51b1e862aa7614b46dcc778f054188945628e80f127252f46.PNG",
+     "checked_at": "2026-12-01T11:10:00+09:00",
+     "extras": {
+      "itemId": 28388670216,
+      "vendorItemId": 95340179601,
+      "origin_price_krw": 19800,
+      "discount_pct": 65,
+      "banner_iframe_url": "https://coupa.ng/crw3D2",
+      "channel_id": "기본값",
+      "collected_by": "partners_web_manual",
+      "final_approval": "not_yet"
+     }
+    }
+   ]
+  },
+  {
+   "network": "coupang",
+   "product_id": "9726339807",
+   "name": "리큐 모락셀라 악취케어 실내건조 캡슐세제, 40개입, 11g, 2개",
+   "category": "생활",
+   "keyword": "캡슐세제",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "9726339807",
+     "name": "리큐 모락셀라 악취케어 실내건조 캡슐세제, 40개입, 11g, 2개",
+     "url": "https://www.coupang.com/vp/products/9726339807?itemId=29106390604&vendorItemId=92236597240",
+     "affiliate_url": "https://link.coupang.com/a/i7gRuC4cOi",
+     "price_native": 22000,
+     "currency": "KRW",
+     "price_krw": 22000,
+     "price_epistemic": "VERIFIED",
+     "commission_rate": 0.03,
+     "commission_source": "config",
+     "category": "생활",
+     "image_url": "https://thumbnail4.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/14844928794687-fb5df86a-be35-4dd6-b8ba-7522ec2ade03.jpg",
+     "checked_at": "2026-12-01T11:10:00+09:00",
+     "extras": {
+      "itemId": 29106390604,
+      "vendorItemId": 92236597240,
+      "origin_price_krw": 43800,
+      "discount_pct": 49,
+      "banner_iframe_url": "https://coupa.ng/crw3EW",
+      "channel_id": "기본값",
+      "collected_by": "partners_web_manual",
+      "final_approval": "not_yet"
+     }
+    }
+   ]
+  },
+  {
+   "network": "coupang",
+   "product_id": "7925483056",
+   "name": "팬톤 PD 22.5W 초고속충전 대용량 케이블 일체형 미러 보조배터리 10000mAh PGB-20, Ocean Breeze",
+   "category": "디지털",
+   "keyword": "보조배터리",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "7925483056",
+     "name": "팬톤 PD 22.5W 초고속충전 대용량 케이블 일체형 미러 보조배터리 10000mAh PGB-20, Ocean Breeze",
+     "url": "https://www.coupang.com/vp/products/7925483056?itemId=21787007376&vendorItemId=88835705816",
+     "affiliate_url": "https://link.coupang.com/a/i7gTlYJMZM",
+     "price_native": 17900,
+     "currency": "KRW",
+     "price_krw": 17900,
+     "price_epistemic": "VERIFIED",
+     "commission_rate": 0.02,
+     "commission_source": "config",
+     "category": "디지털",
+     "image_url": "https://thumbnail4.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/a1b0/57d9ec7e0337e5bae389aa591edf5a09c8e556b738cefc533de6331a960e.jpg",
+     "checked_at": "2026-12-01T11:10:00+09:00",
+     "extras": {
+      "itemId": 21787007376,
+      "vendorItemId": 88835705816,
+      "origin_price_krw": 24900,
+      "discount_pct": 28,
+      "banner_iframe_url": "https://coupa.ng/crw3Gr",
+      "channel_id": "기본값",
+      "collected_by": "partners_web_manual",
+      "final_approval": "not_yet"
+     }
+    }
+   ]
+  },
+  {
+   "network": "coupang",
+   "product_id": "9719151004",
+   "name": "모디스 도킹형 2in1 접이식 C타입 일체형 8핀 케이블 미니 보조배터리 5000mAh, 크림베이지, SPE-DA5GPQ3LCP8",
+   "category": "디지털",
+   "keyword": "보조배터리",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "9719151004",
+     "name": "모디스 도킹형 2in1 접이식 C타입 일체형 8핀 케이블 미니 보조배터리 5000mAh, 크림베이지, SPE-DA5GPQ3LCP8",
+     "url": "https://www.coupang.com/vp/products/9719151004?itemId=29084576079&vendorItemId=96010295168",
+     "affiliate_url": "https://link.coupang.com/a/i7gT8oppxk",
+     "price_native": 5730,
+     "currency": "KRW",
+     "price_krw": 5730,
+     "price_epistemic": "VERIFIED",
+     "commission_rate": 0.02,
+     "commission_source": "config",
+     "category": "디지털",
+     "image_url": "https://thumbnail4.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/2026/09/03/13/3/321d54e7-0106-4038-adc7-902464a1c9ef.jpg",
+     "checked_at": "2026-12-01T11:10:00+09:00",
+     "extras": {
+      "itemId": 29084576079,
+      "vendorItemId": 96010295168,
+      "origin_price_krw": 9900,
+      "discount_pct": 42,
+      "banner_iframe_url": "https://coupa.ng/crw3Hl",
+      "channel_id": "기본값",
+      "collected_by": "partners_web_manual",
+      "final_approval": "not_yet"
+     }
+    }
+   ]
+  },
+  {
+   "network": "coupang",
+   "product_id": "7869821820",
+   "name": "스피디 슬림 듀얼 10000 보조배터리 + C타입 케이블, BND-2PCPPB100A, 블랙",
+   "category": "디지털",
+   "keyword": "보조배터리",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "7869821820",
+     "name": "스피디 슬림 듀얼 10000 보조배터리 + C타입 케이블, BND-2PCPPB100A, 블랙",
+     "url": "https://www.coupang.com/vp/products/7869821820?itemId=22087730176&vendorItemId=89097924928",
+     "affiliate_url": "https://link.coupang.com/a/i7gUF7UlTo",
+     "price_native": 8420,
+     "currency": "KRW",
+     "price_krw": 8420,
+     "price_epistemic": "VERIFIED",
+     "commission_rate": 0.02,
+     "commission_source": "config",
+     "category": "디지털",
+     "image_url": "https://thumbnail4.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/1378901819757-12ad160f-cb74-4950-9fac-1f5c44b44cb3.jpg",
+     "checked_at": "2026-12-01T11:10:00+09:00",
+     "extras": {
+      "itemId": 22087730176,
+      "vendorItemId": 89097924928,
+      "origin_price_krw": 33000,
+      "discount_pct": 74,
+      "banner_iframe_url": "https://coupa.ng/crw3HY",
+      "channel_id": "기본값",
+      "collected_by": "partners_web_manual",
+      "final_approval": "not_yet"
+     }
+    }
+   ]
+  },
+  {
+   "network": "coupang",
+   "product_id": "7299719601",
+   "name": "탐사 실속형 배변패드, 100개입, 1개",
+   "category": "반려동물",
+   "keyword": "배변패드",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "7299719601",
+     "name": "탐사 실속형 배변패드, 100개입, 1개",
+     "url": "https://www.coupang.com/vp/products/7299719601?itemId=18677046089&vendorItemId=85811303945",
+     "affiliate_url": "https://link.coupang.com/a/i7gWmpq0Ie",
+     "price_native": 6190,
+     "currency": "KRW",
+     "price_krw": 6190,
+     "price_epistemic": "VERIFIED",
+     "commission_rate": 0.03,
+     "commission_source": "config",
+     "category": "반려동물",
+     "image_url": "https://thumbnail4.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/386688755640254-04f1dee4-b35d-4af8-8e71-816be4afdc13.jpg",
+     "checked_at": "2026-12-01T11:10:00+09:00",
+     "extras": {
+      "itemId": 18677046089,
+      "vendorItemId": 85811303945,
+      "origin_price_krw": 10490,
+      "discount_pct": 40,
+      "banner_iframe_url": "https://coupa.ng/crw3Jk",
+      "channel_id": "기본값",
+      "collected_by": "partners_web_manual",
+      "final_approval": "not_yet"
+     }
+    }
+   ]
+  },
+  {
+   "network": "coupang",
+   "product_id": "7300635644",
+   "name": "탐사 고흡수 든든패드 레몬향, 100개입, 1개",
+   "category": "반려동물",
+   "keyword": "배변패드",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "7300635644",
+     "name": "탐사 고흡수 든든패드 레몬향, 100개입, 1개",
+     "url": "https://www.coupang.com/vp/products/7300635644?itemId=18681318710&vendorItemId=85815476305",
+     "affiliate_url": "https://link.coupang.com/a/i7gW6FgROK",
+     "price_native": 10410,
+     "currency": "KRW",
+     "price_krw": 10410,
+     "price_epistemic": "VERIFIED",
+     "commission_rate": 0.03,
+     "commission_source": "config",
+     "category": "반려동물",
+     "image_url": "https://thumbnail4.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/image_audit/stage/manual/860b1529e8fbc62e5d379cbd5d851c63ef76bc35d2e3d7559fff4d007dea_1750813366909.jpg",
+     "checked_at": "2026-12-01T11:10:00+09:00",
+     "extras": {
+      "itemId": 18681318710,
+      "vendorItemId": 85815476305,
+      "origin_price_krw": 16990,
+      "discount_pct": 38,
+      "banner_iframe_url": "https://coupa.ng/crw3Kx",
+      "channel_id": "기본값",
+      "collected_by": "partners_web_manual",
+      "final_approval": "not_yet"
+     }
+    }
+   ]
+  },
+  {
+   "network": "coupang",
+   "product_id": "6936720182",
+   "name": "바잇미 보솜 라이트 배변패드 무향, 100개입, 1개",
+   "category": "반려동물",
+   "keyword": "배변패드",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "6936720182",
+     "name": "바잇미 보솜 라이트 배변패드 무향, 100개입, 1개",
+     "url": "https://www.coupang.com/vp/products/6936720182?itemId=17321831625&vendorItemId=84492553535",
+     "affiliate_url": "https://link.coupang.com/a/i7gXEstNsa",
+     "price_native": 10930,
+     "currency": "KRW",
+     "price_krw": 10930,
+     "price_epistemic": "VERIFIED",
+     "commission_rate": 0.03,
+     "commission_source": "config",
+     "category": "반려동물",
+     "image_url": "https://thumbnail4.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/2022/12/27/16/5/eeae5018-452d-4fbd-ab50-33e14da4290c.jpg",
+     "checked_at": "2026-12-01T11:10:00+09:00",
+     "extras": {
+      "itemId": 17321831625,
+      "vendorItemId": 84492553535,
+      "origin_price_krw": 12150,
+      "discount_pct": 10,
+      "banner_iframe_url": "https://coupa.ng/crw3K7",
+      "channel_id": "기본값",
+      "collected_by": "partners_web_manual",
+      "final_approval": "not_yet"
+     }
+    }
+   ]
+  },
+  {
+   "network": "coupang",
+   "product_id": "8923990954",
+   "name": "홈플래닛 에어프라이어 5L, 블랙, KZ-5001",
+   "category": "가전",
+   "keyword": "에어프라이어",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "8923990954",
+     "name": "홈플래닛 에어프라이어 5L, 블랙, KZ-5001",
+     "url": "https://www.coupang.com/vp/products/8923990954?itemId=26080921799&vendorItemId=93061833009",
+     "affiliate_url": "https://link.coupang.com/a/i7gZkJd6Rw",
+     "price_native": 39990,
+     "currency": "KRW",
+     "price_krw": 39990,
+     "price_epistemic": "VERIFIED",
+     "commission_rate": 0.02,
+     "commission_source": "config",
+     "category": "가전",
+     "image_url": "https://thumbnail4.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/82714519803035-e1bedf7b-577a-45d7-bf39-33bc311dc86d.jpg",
+     "checked_at": "2026-12-01T11:10:00+09:00",
+     "extras": {
+      "itemId": 26080921799,
+      "vendorItemId": 93061833009,
+      "origin_price_krw": 125820,
+      "discount_pct": 68,
+      "banner_iframe_url": "https://coupa.ng/crw3MJ",
+      "channel_id": "기본값",
+      "collected_by": "partners_web_manual",
+      "final_approval": "not_yet"
+     }
+    }
+   ]
+  },
+  {
+   "network": "coupang",
+   "product_id": "8017574780",
+   "name": "쿠첸 에어프라이어 5L, COV-D050I, IVORY",
+   "category": "가전",
+   "keyword": "에어프라이어",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "8017574780",
+     "name": "쿠첸 에어프라이어 5L, COV-D050I, IVORY",
+     "url": "https://www.coupang.com/vp/products/8017574780?itemId=22394258303&vendorItemId=89439188661",
+     "affiliate_url": "https://link.coupang.com/a/i7gZ5hyV1E",
+     "price_native": 69000,
+     "currency": "KRW",
+     "price_krw": 69000,
+     "price_epistemic": "VERIFIED",
+     "commission_rate": 0.02,
+     "commission_source": "config",
+     "category": "가전",
+     "image_url": "https://thumbnail4.coupangcdn.com/thumbnails/remote/212x212ex/image/1025_amir_coupang_oct_80k/4c02/12281ca24ec6cbdc0c6070fba3907e841ac9e7a2ea7c57eea1baf8fa95a1.jpg",
+     "checked_at": "2026-12-01T11:10:00+09:00",
+     "extras": {
+      "itemId": 22394258303,
+      "vendorItemId": 89439188661,
+      "origin_price_krw": 125820,
+      "discount_pct": 45,
+      "banner_iframe_url": "https://coupa.ng/crw3Nl",
+      "channel_id": "기본값",
+      "collected_by": "partners_web_manual",
+      "final_approval": "not_yet"
+     }
+    }
+   ]
+  },
+  {
+   "network": "coupang",
+   "product_id": "8976803151",
+   "name": "홈플래닛 에어프라이어 4 L, 블랙, AF-4041",
+   "category": "가전",
+   "keyword": "에어프라이어",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "8976803151",
+     "name": "홈플래닛 에어프라이어 4 L, 블랙, AF-4041",
+     "url": "https://www.coupang.com/vp/products/8976803151?itemId=26278923587&vendorItemId=93256952396",
+     "affiliate_url": "https://link.coupang.com/a/i7g0DcY1Qq",
+     "price_native": 29990,
+     "currency": "KRW",
+     "price_krw": 29990,
+     "price_epistemic": "VERIFIED",
+     "commission_rate": 0.02,
+     "commission_source": "config",
+     "category": "가전",
+     "image_url": "https://thumbnail4.coupangcdn.com/thumbnails/remote/212x212ex/image/retail/images/7727798137757-da595e50-2d64-4f96-a2eb-cf44872a7013.jpg",
+     "checked_at": "2026-12-01T11:10:00+09:00",
+     "extras": {
+      "itemId": 26278923587,
+      "vendorItemId": 93256952396,
+      "origin_price_krw": 29990,
+      "discount_pct": 0,
+      "banner_iframe_url": "https://coupa.ng/crw3Ok",
+      "channel_id": "기본값",
+      "collected_by": "partners_web_manual",
+      "final_approval": "not_yet"
+     }
+    }
+   ]
+  },
+  {
+   "network": "coupang",
+   "product_id": "9842381162",
+   "name": "흑진주 흑묘호 선로션 로션 바이오액티브 올인원 선앰플 촉촉한 수분 선크림 1+1+1, 1개, 270ml",
+   "category": "뷰티",
+   "keyword": "선크림",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "9842381162",
+     "name": "흑진주 흑묘호 선로션 로션 바이오액티브 올인원 선앰플 촉촉한 수분 선크림 1+1+1, 1개, 270ml",
+     "url": "https://www.coupang.com/vp/products/9842381162?itemId=29482171204&vendorItemId=96390281116",
+     "affiliate_url": "https://link.coupang.com/a/i7gHDGPswm",
+     "price_native": 59000,
+     "currency": "KRW",
+     "price_krw": 59000,
+     "price_epistemic": "VERIFIED",
+     "commission_rate": 0.03,
+     "commission_source": "config",
+     "category": "뷰티",
+     "image_url": "https://thumbnail4.coupangcdn.com/thumbnails/remote/212x212ex/image/vendor_inventory/dc78/f20f9e76578b9ed742c35c962d1dfebb506a2f023c4dc55850db5cd58148.png",
+     "checked_at": "2026-12-01T11:10:00+09:00",
+     "extras": {
+      "itemId": 29482171204,
+      "vendorItemId": 96390281116,
+      "origin_price_krw": 114000,
+      "discount_pct": 48,
+      "banner_iframe_url": "https://coupa.ng/crw3tL",
+      "channel_id": "기본값",
+      "collected_by": "partners_web_manual",
+      "final_approval": "not_yet"
+     }
+    }
+   ]
+  }
+ ],
+ "comparisons": {
+  "by_keyword": [],
+  "by_network": [
+   {
+    "network": "coupang",
+    "label": "쿠팡파트너스",
+    "status": "OK",
+    "products": 15,
+    "offers": 15,
+    "cheapest": "모디스 도킹형 2in1 접이식 C타입 일체형 8핀 케이블 미니 보조배터리 5000mAh, 크림베이지, SPE-DA5GPQ3LCP8",
+    "with_price": 15
+   }
+  ],
+  "same_item": [],
+  "commission_rates": [],
+  "note": "웹 수동 경로 산출물"
+ }
+}

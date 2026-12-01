@@ -44,7 +44,7 @@ DB = Path(os.environ.get("FACTORY_PRODUCTS") or (WORKSPACE / "work" / "product_d
 OVERLAY = Path(os.environ.get("FACTORY_PHOTO_OVERLAY") or (REPO / "data" / "photos.json"))
 PHOTO_DIR = Path(os.environ.get("FACTORY_PHOTO_DIR") or (WORKSPACE / "work" / "product_db_1000"
                                                           / "images"))
-MANUAL_GLOB = str(REPO / "crawlers" / "out" / "products_manual_*.json")
+MANUAL_GLOB = str(REPO / "data" / "products_manual_*.json")
 KST = timezone(timedelta(hours=9))
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
 

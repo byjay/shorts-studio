@@ -24,10 +24,12 @@ import os
 import sys
 import time
 import urllib.request
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 WORKSPACE = REPO.parents[1]
+KST = timezone(timedelta(hours=9))
 sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(REPO / "tools"))
 
@@ -47,7 +49,9 @@ PREP_ESTIMATE = float(os.environ.get("FACTORY_PREP_ESTIMATE") or 80.0)
 RENDER_ESTIMATE = float(os.environ.get("FACTORY_RENDER_ESTIMATE") or 270.0)
 #: 한 호출이 쓸 수 있는 시간(초). 0 이면 제한 없음(원래 동작).
 TIME_BUDGET = float(os.environ.get("FACTORY_TIME_BUDGET") or 0.0)
-PRODUCTS = A.DEFAULT_PRODUCTS
+PRODUCTS = Path(os.environ.get("FACTORY_PRODUCTS")
+                or (A.DEFAULT_PRODUCTS if Path(A.DEFAULT_PRODUCTS).exists()
+                    else (REPO / "data" / "products_1000.json")))
 PHOTO_DIR = Path(os.environ.get("FACTORY_PHOTO_DIR") or (WORKSPACE / "work" / "product_db_1000" / "images"))
 #: 실사진이 없는 상품은 렌더하지 않는다(검은 화면은 편이 아니라 사고다). 2026-12-01 수리.
 REQUIRE_PHOTO = os.environ.get("FACTORY_REQUIRE_PHOTO", "1") not in ("0", "false", "False", "")
@@ -56,7 +60,7 @@ RENDER_PARALLEL = os.environ.get("FACTORY_RENDER_PARALLEL", "1") not in ("0", "f
 RENDER_SEG = int(os.environ.get("FACTORY_RENDER_SEG") or 4)
 RENDER_WORKERS = int(os.environ.get("FACTORY_RENDER_WORKERS") or 2)
 #: 쿠팡 파트너스 웹에서 만든 단축링크 파일(사진·제휴주소가 들어 있다).
-MANUAL_GLOB = os.environ.get("FACTORY_MANUAL_LINKS") or str(REPO / "crawlers" / "out" / "products_manual_*.json")
+MANUAL_GLOB = os.environ.get("FACTORY_MANUAL_LINKS") or str(REPO / "data" / "products_manual_*.json")
 VOICE_PROFILE = Path(os.environ.get("FACTORY_VOICE_PROFILE") or (WORKSPACE / "work" / "voice_profiles" / "john"))
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
 
@@ -90,7 +94,10 @@ def load_products(path: str | Path | None = None) -> list[dict]:
             pid = str(row.get("id") or "")
             if pid:
                 merged[pid] = row
+
     base = json.loads(Path(PRODUCTS).read_text(encoding="utf-8")) if Path(PRODUCTS).exists() else {}
+    if not base.get("products"):
+        print(f"factory: 상품 DB 가 비었다 — 경로 {PRODUCTS}", file=sys.stderr)
     for raw in base.get("products") or []:
         row = _normalize(raw)
         pid = str(row.get("id") or "")
@@ -186,7 +193,16 @@ def pick(products: list[dict], limit: int, ids: list[str] | None = None) -> list
                                              -(p.get("est_commission_krw") or 0),
                                              str(p.get("id") or "")))
     fresh = [p for p in ranked if str(p.get("id")) not in used]
-    return (fresh or ranked)[:limit]
+    pool = fresh or ranked
+    if REQUIRE_PHOTO:
+        ready = [p for p in pool if photo_ready(p)]
+        if ready:
+            pool = ready            # 사진 있는 후보 안에서만 돌린다(회전이 사진 없는 상품을 끌어오지 않게)
+    if pool and os.environ.get("FACTORY_ROTATE_BY_DATE", "1") not in ("0", "false", ""):
+        # CI 는 매 실행이 빈 상태다 — 날짜로 시작점을 돌려 같은 상품만 반복하지 않게 한다.
+        offset = datetime.now(KST).toordinal() % len(pool)
+        pool = pool[offset:] + pool[:offset]
+    return pool[:limit]
 
 
 # ---------------------------------------------------------------- 대본
