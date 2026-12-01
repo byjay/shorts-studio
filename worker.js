@@ -26,7 +26,11 @@ import { factoryTick, factoryStatus, getSettings, patchSettings } from "./lib/fa
 const VERSION = "1.1.0";
 const CRONS = ["*/15 * * * *"];
 const WORKFLOW_FILE = "render-shorts.yml";
-const FACTORY_WORKFLOW = "factory.yml";
+// 2026-12-01: `factory.yml` 은 저장소에 올릴 수 없었다(Pickle GitHub App 에 workflows 권한이 없다).
+// 그래서 공장도 이미 존재하는 render-shorts.yml 로 깨운다 — 그 워크플로의 select --from-plan 이
+// 사진 있는 상품 편을 골라 factory_auto 로 렌더한다(studio/jobs.py).
+const FACTORY_WORKFLOW = "render-shorts.yml";
+const FACTORY_WORKFLOW_FALLBACKS = ["render-shorts.yml"];
 const IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell";
 const STATUSES = [
   "draft", "scripted", "review", "approved", "queued",
@@ -1083,23 +1087,33 @@ async function dispatchFactory(env, body) {
       hint: "wrangler secret put GITHUB_PAT (repo:actions write)" } };
   }
   const limit = int(body && body.limit, 1, 1, 3);
-  const url = `https://api.github.com/repos/${env.GITHUB_REPO}/actions/workflows/` +
-    `${FACTORY_WORKFLOW}/dispatches`;
-  try {
-    const resp = await fetch(url, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${env.GITHUB_PAT}`, Accept: "application/vnd.github+json",
-                 "User-Agent": "shorts-studio-worker", "Content-Type": "application/json" },
-      body: JSON.stringify({ ref: env.GITHUB_REF || "main", inputs: { limit: String(limit) } }),
-    });
-    if (resp.status !== 204 && resp.status !== 201) {
-      return { status: 502, body: { error: "dispatch_failed", http: resp.status,
-                                    detail: text(await resp.text(), 300) } };
+  const candidates = [FACTORY_WORKFLOW, ...FACTORY_WORKFLOW_FALLBACKS]
+    .filter((name, i, all) => all.indexOf(name) === i);
+  let lastStatus = 0;
+  let lastDetail = "";
+  for (const workflow of candidates) {
+    const url = `https://api.github.com/repos/${env.GITHUB_REPO}/actions/workflows/` +
+      `${workflow}/dispatches`;
+    try {
+      const resp = await fetch(url, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${env.GITHUB_PAT}`, Accept: "application/vnd.github+json",
+                   "User-Agent": "shorts-studio-worker", "Content-Type": "application/json" },
+        // render-shorts.yml 은 batch 입력을 받는다(편수).
+        body: JSON.stringify({ ref: env.GITHUB_REF || "main", inputs: { batch: String(limit) } }),
+      });
+      if (resp.status === 204 || resp.status === 201 || resp.status === 200) {
+        return { status: 202, body: { ok: true, dispatched: true, workflow, limit } };
+      }
+      lastStatus = resp.status;
+      lastDetail = text(await resp.text(), 300);
+      if (resp.status !== 404 && resp.status !== 422) break;   // 다른 워크플로로도 같은 오류
+    } catch (err) {
+      lastStatus = 0;
+      lastDetail = String(err && err.message ? err.message : err).slice(0, 300);
     }
-    return { status: 202, body: { ok: true, dispatched: true, workflow: FACTORY_WORKFLOW, limit } };
-  } catch (err) {
-    return { status: 502, body: { error: "dispatch_failed", detail: String(err && err.message ? err.message : err).slice(0, 300) } };
   }
+  return { status: 502, body: { error: "dispatch_failed", http: lastStatus, detail: lastDetail } };
 }
 
 async function handleApi(request, env, url) {
