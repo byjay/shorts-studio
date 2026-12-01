@@ -1,0 +1,108 @@
+"""AI 음성 프리셋 — edge-tts 한국어 실제 음성 + 속도·음높이 변형.
+
+2026-12-01 이 환경 실측: `edge_tts.list_voices()` 의 ko-KR 은 **3종**뿐이다
+(`ko-KR-InJoonNeural`·`ko-KR-SunHiNeural`·`ko-KR-HyunsuMultilingualNeural`).
+BongJin·GookMin 등은 이 빌드(edge-tts 7.3.1)에 없어서 **없는 이름을 만들지 않는다.**
+대신 실제로 존재하는 3종 음성에 속도·음높이를 달리한 6개 프리셋을 등록하고, 각 프리셋이
+실제로 합성되는지 `test_all()` 로 검증한다. 복제 목소리(LocalCrispASR)와는 별개 층이다.
+
+    python3 -m studio.voice.presets test          # 6프리셋 실제 합성 검증
+    python3 -m studio.voice.presets list
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+from pathlib import Path
+
+#: id → (edge 음성, 속도, 음높이, 성별, 성격, 어울리는 카테고리)
+PRESETS: dict[str, dict] = {
+    "injoon-standard": dict(voice="ko-KR-InJoonNeural", rate="+8%", pitch="+0Hz",
+                            gender="남", feel="차분·설명형", fit=["생활", "주방", "가전", "디지털"]),
+    "injoon-low": dict(voice="ko-KR-InJoonNeural", rate="-4%", pitch="-14Hz",
+                       gender="남", feel="저음·신뢰", fit=["가전", "디지털", "스포츠"]),
+    "sunhi-bright": dict(voice="ko-KR-SunHiNeural", rate="+12%", pitch="+10Hz",
+                         gender="여", feel="밝음·리뷰", fit=["뷰티", "패션", "식품"]),
+    "sunhi-calm": dict(voice="ko-KR-SunHiNeural", rate="-2%", pitch="-6Hz",
+                       gender="여", feel="차분·정보", fit=["건강", "출산", "반려동물"]),
+    "hyunsu-friendly": dict(voice="ko-KR-HyunsuMultilingualNeural", rate="+6%", pitch="+0Hz",
+                            gender="남", feel="친근·일상", fit=["생활", "식품", "반려동물"]),
+    "hyunsu-fast": dict(voice="ko-KR-HyunsuMultilingualNeural", rate="+20%", pitch="+8Hz",
+                        gender="남", feel="빠름·훅", fit=["패션", "뷰티", "스포츠"]),
+}
+
+
+def get(preset_id: str) -> dict:
+    return dict(PRESETS.get(preset_id) or PRESETS["injoon-standard"], id=preset_id if preset_id in PRESETS else "injoon-standard")
+
+
+def for_product(product: dict) -> dict:
+    """카테고리 적합 + 상품ID 해시로 결정적 선택(같은 카테고리라도 상품마다 교차)."""
+    cat = str(product.get("category_name") or product.get("category") or "")
+    fits = [pid for pid, p in PRESETS.items() if any(f in cat for f in p["fit"])]
+    pool = fits or list(PRESETS)
+    key = str(product.get("id") or product.get("product_id") or product.get("name") or "")
+    idx = sum(ord(c) for c in key) % len(pool)
+    return get(pool[idx])
+
+
+def apply_env(preset: dict) -> dict:
+    """공유 엔진이 이 프리셋으로 말하도록 환경변수에 실어 준다(프로세스 단위)."""
+    os.environ["SHORTS_TTS_ENGINE"] = os.environ.get("SHORTS_TTS_ENGINE", "edge")
+    os.environ["SHORTS_TTS_VOICE"] = preset["voice"]
+    os.environ["SHORTS_TTS_RATE"] = preset["rate"]
+    os.environ["SHORTS_TTS_PITCH"] = preset["pitch"]
+    return dict(id=preset["id"], voice=preset["voice"], rate=preset["rate"], pitch=preset["pitch"])
+
+
+SAMPLE = "이거 진짜 쓸 만할까? 직접 따져봤습니다."
+
+
+def test_all(out_dir: str = "") -> list[dict]:
+    """6프리셋을 실제로 한 줄씩 합성해 본다 — 실패한 프리셋은 실패로 남긴다."""
+    from . import engines
+
+    out = Path(out_dir or (Path.cwd() / "out" / "voice_presets"))
+    out.mkdir(parents=True, exist_ok=True)
+    rows = []
+    for pid, p in PRESETS.items():
+        wav = out / f"{pid}.wav"
+        try:
+            eng = engines.EdgeEngine(voice=p["voice"], rate=p["rate"], pitch=p["pitch"])
+            res = eng.synthesize(None, SAMPLE, tone="hook", out_path=str(wav))
+            rows.append(dict(id=pid, ok=bool(wav.exists()), voice=p["voice"], rate=p["rate"],
+                             pitch=p["pitch"], gender=p["gender"], feel=p["feel"],
+                             duration_s=res.get("duration_s"), bytes=wav.stat().st_size if wav.exists() else 0,
+                             path=str(wav)))
+        except Exception as exc:  # noqa: BLE001 — 실패를 숨기지 않는다
+            rows.append(dict(id=pid, ok=False, voice=p["voice"], error=f"{type(exc).__name__}: {exc}"[:160]))
+    (out / "report.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
+    return rows
+
+
+def main(argv=None) -> int:
+    import sys
+
+    argv = list(sys.argv[1:] if argv is None else argv)
+    cmd = argv[0] if argv else "list"
+    if cmd == "list":
+        for pid, p in PRESETS.items():
+            print(f"{pid:16s} {p['voice']:32s} rate={p['rate']:5s} pitch={p['pitch']:6s} {p['gender']} {p['feel']}")
+        return 0
+    if cmd == "test":
+        rows = test_all(argv[1] if len(argv) > 1 else "")
+        for r in rows:
+            print(json.dumps(r, ensure_ascii=False))
+        ok = [r for r in rows if r["ok"]]
+        print(f"\n검증: {len(ok)}/{len(rows)} 프리셋 실제 합성 성공")
+        return 0 if len(ok) == len(rows) else 1
+    if cmd == "for":
+        print(json.dumps(for_product(dict(id=argv[1], category_name=argv[2] if len(argv) > 2 else "")), ensure_ascii=False))
+        return 0
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

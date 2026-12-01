@@ -21,7 +21,9 @@ REPO = Path(__file__).resolve().parents[1]
 WORKSPACE = REPO.parents[1]
 SECRET_ENV = WORKSPACE / "work" / ".secrets" / "anthropic-ultra.env"
 ENDPOINT = "https://api.anthropic.com/v1/messages"
-DEFAULT_MODEL = os.environ.get("ANTHROPIC_MODEL", "").strip() or "claude-sonnet-4-5"
+DEFAULT_MODEL = os.environ.get("ANTHROPIC_MODEL", "").strip() or "claude-opus-5-5"
+#: 은퇴·미지원 모델(HTTP 404)을 만나면 이 순서로 한 번 더 시도한다. 2026-12-01 `claude-sonnet-4-5` 은퇴 확인.
+FALLBACK_MODELS = [m for m in ("claude-sonnet-5-5", "claude-haiku-5-5") if m != DEFAULT_MODEL]
 API_VERSION = "2023-06-01"
 
 
@@ -78,9 +80,15 @@ def review(prompt: str, *, max_tokens: int = 2048, timeout: int = 180,
     body = {
         "model": model or DEFAULT_MODEL,
         "max_tokens": max_tokens,
-        "temperature": 0.0,
+        # temperature 는 2026년 모델(opus-5-5 등)에서 deprecated — 보내면 HTTP 400.
         "messages": [{"role": "user", "content": prompt}],
     }
+    return _post(body, timeout=timeout)
+
+
+def _post(body: dict, *, timeout: int = 180, retry: bool = True) -> dict:
+    """한 번의 호출. 모델이 은퇴해 404 면 FALLBACK_MODELS 로 한 번 더(사실은 model 필드에 남긴다)."""
+    key = api_key()
     req = urllib.request.Request(
         ENDPOINT, data=json.dumps(body).encode("utf-8"), method="POST",
         headers={"content-type": "application/json", "x-api-key": key,
@@ -90,18 +98,27 @@ def review(prompt: str, *, max_tokens: int = 2048, timeout: int = 180,
         with urllib.request.urlopen(req, timeout=timeout) as res:  # noqa: S310
             payload = json.loads(res.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
+        detail = redact((exc.read() or b"").decode("utf-8", "replace"))
+        if retry and exc.code == 404 and FALLBACK_MODELS:
+            alt = FALLBACK_MODELS.pop(0)
+            FALLBACK_MODELS.append(alt)
+            nxt = dict(body, model=alt)
+            out = _post(nxt, timeout=timeout, retry=False)
+            out["fallback_from"] = body.get("model", "")
+            return out
         return dict(ok=False, code=f"HTTP_{exc.code}", error=f"HTTP {exc.code}",
-                    detail=redact((exc.read() or b"").decode("utf-8", "replace")),
+                    detail=detail, model=body.get("model", ""),
                     ms=int((time.time() - t0) * 1000))
     except Exception as exc:  # noqa: BLE001
         return dict(ok=False, code="ERROR", error=redact(str(exc)),
-                    ms=int((time.time() - t0) * 1000))
+                    model=body.get("model", ""), ms=int((time.time() - t0) * 1000))
     try:
         parts = payload.get("content") or []
         text = "".join(p.get("text", "") for p in parts if isinstance(p, dict))
     except Exception as exc:  # noqa: BLE001
         return dict(ok=False, code="INVALID_RESPONSE", error=redact(str(exc)))
     return dict(ok=True, text=text, model=payload.get("model", body["model"]),
+                stop_reason=payload.get("stop_reason", ""),
                 usage=payload.get("usage", {}), ms=int((time.time() - t0) * 1000))
 
 

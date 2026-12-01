@@ -211,6 +211,39 @@ def font(weight: str, size: int):
     return _fonts[key]
 
 
+_FIT_CACHE: dict = {}
+
+
+def _fit_head(head, size: int, max_width: int, max_lines: int = 3):
+    """헤드라인을 화면 폭에 맞춘다 — 한국어 문장은 공백이 적어 넘치는 일이 잦다.
+
+    글자 단위로 줄바꿈하고, 3줄을 넘으면 폰트를 줄여 다시 맞춘다. 결과는 캐시(프레임마다 호출됨).
+    """
+    key = (tuple(head), int(size), int(max_width))
+    if key in _FIT_CACHE:
+        return _FIT_CACHE[key]
+    s = int(size)
+    lines: list[str] = []
+    f = font("Black", s)
+    for s in range(int(size), max(20, int(size * 0.45)), -2):
+        f = font("Black", s)
+        lines = []
+        for raw in head:
+            cur = ""
+            for ch in str(raw):
+                if f.getlength(cur + ch) <= max_width or not cur:
+                    cur += ch
+                else:
+                    lines.append(cur)
+                    cur = ch
+            if cur:
+                lines.append(cur)
+        if len(lines) <= max_lines:
+            break
+    _FIT_CACHE[key] = (lines, s, f)
+    return _FIT_CACHE[key]
+
+
 def kinetic_type(kicker: str, head: list[str], p: float, accent=(255, 214, 64),
                  y: int = 1180, head_size: int = 92, kicker_size: int = 40) -> Image.Image:
     """Transparent type layer: kicker, up to 3 headline lines revealed by word.
@@ -230,12 +263,12 @@ def kinetic_type(kicker: str, head: list[str], p: float, accent=(255, 214, 64),
             d.text((margin, y - int(kicker_size * 2.1)), kicker, font=fk,
                    fill=(255, 255, 255, int(210 * kp)))
 
-    fh = font("Black", head_size)
-    words = [w for line in head for w in line.split()]
+    fit_lines, fit_size, fh = _fit_head(head, head_size, W - margin * 2)
+    words = [w for line in fit_lines for w in line.split()]
     total = max(1, len(words))
     shown = int(round(total * min(1.0, p / 0.55)))
     i = 0
-    for line in head:
+    for line in fit_lines:
         x = margin
         for w in line.split():
             a = 255 if i < shown else 0
@@ -243,7 +276,7 @@ def kinetic_type(kicker: str, head: list[str], p: float, accent=(255, 214, 64),
                 d.text((x, y), w, font=fh, fill=(255, 255, 255, a))
             x += d.textlength(w + " ", font=fh)
             i += 1
-        y += int(head_size * 1.13)
+        y += int(fit_size * 1.13)
 
     # accent bar grows with the reveal
     bw = int((W - margin * 2) * min(1.0, p / 0.7))

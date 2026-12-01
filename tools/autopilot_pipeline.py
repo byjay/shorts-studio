@@ -129,6 +129,9 @@ def build_item(product: dict, index: int, run: str) -> dict:
     category = str(product.get("category_name") or product.get("category") or "생활용품")
     price = int(product.get("price_krw") or 0)
     rank_pos = int(product.get("rank_pos") or 0)
+    # 수집 DB에 랭킹이 없으면(수동 수집·제휴 링크 상품) 순위를 지어내지 않는다.
+    rank_txt = f"쿠팡 랭킹 {rank_pos}위" if rank_pos else "쿠팡 판매 상품"
+    collected = str(product.get("checked_at") or product.get("collected_at") or "")[:10] or "수집일 미기록"
     selling = _shorten(str(product.get("selling_point") or ""), 60)
     color = name.replace(f" {brand}", "") if brand else name
     color = re.split(r"[,，]", color)[0].strip() or name
@@ -142,7 +145,7 @@ def build_item(product: dict, index: int, run: str) -> dict:
         dict(id="value", seconds=5.0,
              text=f"{_shorten(name, 40)}. {selling or category + ' 기본 구성'} 한 가지면 됩니다."),
         dict(id="proof", seconds=6.5,   # review 가 15.0초에 시작하도록(룰 v4 15~24초 창)
-             text=f"가격은 {price:,}원. 쿠팡 랭킹 {rank_pos}위로 잡힌 상품, 2026-11-30 수집 기준입니다."),
+             text=f"가격은 {price:,}원. {rank_txt}, {collected} 확인 기준입니다."),
         dict(id="review", seconds=9.0,   # 15.0~24.0초(룰 v4 창)
              text=(f"아쉬운 점은 1가지입니다 — 배송·구성 조건은 상품 상세에서 확인해야 합니다. "
                    f"그래도 {price:,}원이면 비교해 볼 만합니다.")),
@@ -170,7 +173,7 @@ def build_item(product: dict, index: int, run: str) -> dict:
 
     threads_hook = f"{price:,}원짜리 {category}, 써보니 판단이 갈렸습니다"
     threads_body = (f"· {_shorten(name, 48)}\n"
-                    f"· {price:,}원 · 쿠팡 랭킹 {rank_pos}위\n"
+                    f"· {price:,}원 · {rank_txt}\n"
                     f"· {selling or category + ' 기본 구성'}")
     closing = "다들 이 가격이면 사는 편이야, 패스하는 편이야?"
     threads = V.render_threads_post(threads_hook, threads_body, closing,
@@ -179,7 +182,7 @@ def build_item(product: dict, index: int, run: str) -> dict:
     reels_hook = f"{category} 고르는 기준 3가지, {price:,}원대에서 봤습니다"
     reels = V.render_reels_script(
         reels_hook,
-        [_shorten(name, 30), f"{price:,}원 · 랭킹 {rank_pos}위", selling or f"{category} 기본 구성"],
+        [_shorten(name, 30), f"{price:,}원 · {rank_txt}", selling or f"{category} 기본 구성"],
         "더 싼 조합은 댓글로 알려주세요", affiliate=True)
     reels_duration = V.audit_reels_duration(script["seconds"])
 
@@ -382,7 +385,7 @@ def publish_job_for(item: dict, video: str, channels: list[str]) -> PublishJob:
     youtube_desc = "\n".join(x for x in (disclosure, threads_text, link) if x)
     blog_body = "\n\n".join(x for x in (
         item["blog"]["title"], threads_text,
-        f"가격 {item['price_krw']:,}원 · 쿠팡 랭킹 {item.get('rank_pos', '')}위 · 2026-11-30 수집 기준",
+        f"가격 {item['price_krw']:,}원 · {('쿠팡 랭킹 %s위' % item['rank_pos']) if item.get('rank_pos') else '쿠팡 판매 상품'}",
         f"링크: {link}", disclosure) if x)
     return PublishJob(
         id=item["item_id"], video=video, caption=threads_text,
@@ -578,7 +581,7 @@ def review_prompt(items: list[dict]) -> str:
             f"[{it['item_id']}] {it['name']}\n"
             f"- 가격 {it['price_krw']:,}원 / 카테고리 {it['category']} / 길이 {it['script']['seconds']}초\n"
             f"- 상품 DB 근거: {it['product_id']} · 쿠팡 파트너스 랭킹 수집 2026-11-30 · "
-            f"가격 {it['price_krw']:,}원 · 순위 {it.get('rank_pos', '')}\n"
+            f"가격 {it['price_krw']:,}원{(' · 순위 %s' % it['rank_pos']) if it.get('rank_pos') else ''}\n"
             f"- 타임라인: " + " | ".join(f"{x['at']}~{x['end']}s {x['beat']}"
                                        for x in it["script"].get("timeline", [])) + "\n"
             + "- 훅 하위 구간: " + " / ".join(

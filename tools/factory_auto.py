@@ -18,6 +18,7 @@
 from __future__ import annotations
 
 import argparse
+import glob
 import json
 import os
 import sys
@@ -33,9 +34,17 @@ sys.path.insert(0, str(REPO / "tools"))
 import autopilot_pipeline as A  # noqa: E402
 import render_items as RI  # noqa: E402
 from studio import qa as QA  # noqa: E402
+from studio import product_intel  # noqa: E402
 from studio import script_rules as R  # noqa: E402
+from studio.voice import presets as voice_presets  # noqa: E402
 
 STATE = Path(os.environ.get("FACTORY_STATE_DIR") or (REPO / "state" / "factory"))
+#: 단계 체크포인트 폴더(상품ID별). 한 호출이 시간 안에 못 끝내도 다음 호출이 이어서 한다.
+STAGING = Path(os.environ.get("FACTORY_STAGING_DIR") or (STATE / "staging"))#: 단계별 예상 소요(초). 실측 2026-12-01 — 대본+더빙+카드 ≈ 60~70초, 렌더+QA 1편 ≈ 190~210초.
+PREP_ESTIMATE = float(os.environ.get("FACTORY_PREP_ESTIMATE") or 80.0)
+RENDER_ESTIMATE = float(os.environ.get("FACTORY_RENDER_ESTIMATE") or 270.0)
+#: 한 호출이 쓸 수 있는 시간(초). 0 이면 제한 없음(원래 동작).
+TIME_BUDGET = float(os.environ.get("FACTORY_TIME_BUDGET") or 0.0)
 PRODUCTS = A.DEFAULT_PRODUCTS
 PHOTO_DIR = Path(os.environ.get("FACTORY_PHOTO_DIR") or (WORKSPACE / "work" / "product_db_1000" / "images"))
 VOICE_PROFILE = Path(os.environ.get("FACTORY_VOICE_PROFILE") or (WORKSPACE / "work" / "voice_profiles" / "john"))
@@ -46,12 +55,42 @@ def now_iso() -> str:
     return A.now_iso()
 
 
-def load_products() -> list[dict]:
-    db = json.loads(PRODUCTS.read_text(encoding="utf-8"))
-    return db.get("products") or []
+def load_products(path: str | Path | None = None) -> list[dict]:
+    """상품 DB 또는 제휴 수집 파일(`crawlers/out/products_manual_*.json`).
+
+    제휴 수집 파일은 `offers[0]` 에 실제 단축 링크·썸네일·할인율이 들어 있다 — 그 값을 그대로 쓴다.
+    """
+    src = Path(path) if path else PRODUCTS
+    db = json.loads(src.read_text(encoding="utf-8"))
+    return [_normalize(p) for p in (db.get("products") or [])]
 
 
-def pick(products: list[dict], limit: int) -> list[dict]:
+def _normalize(p: dict) -> dict:
+    if not p.get("offers"):
+        return p
+    o = (p.get("offers") or [{}])[0]
+    pid = str(p.get("product_id") or o.get("network_product_id") or "")
+    disc = (o.get("extras") or {}).get("discount_pct") or 0
+    return dict(
+        id=pid, product_id=pid, name=p.get("name") or o.get("name"), brand=p.get("brand") or "",
+        category_name=p.get("category") or o.get("category") or "", category=p.get("category") or "",
+        price_krw=int(o.get("price_krw") or 0), rank_pos=0,
+        selling_point=(f"{disc}% 할인" if disc else "") or (o.get("category") or "기본 구성"),
+        keyword=p.get("keyword") or "",
+        image_url=str(o.get("image_url") or "").replace("212x212ex", "492x492ex"),
+        affiliate_url=o.get("affiliate_url") or "", product_url=o.get("url") or "",
+        commission_rate=o.get("commission_rate"), discount_pct=disc,
+        checked_at=o.get("checked_at") or p.get("collected_at") or "",
+        origin_price_krw=(o.get("extras") or {}).get("origin_price_krw") or 0)
+
+
+def pick(products: list[dict], limit: int, ids: list[str] | None = None) -> list[dict]:
+    if ids:
+        wanted = [str(i) for i in ids]
+        chosen = [p for i in wanted for p in products
+                  if str(p.get("id")) == i or str(p.get("product_id")) == i]
+        if chosen:
+            return chosen[:limit]
     history = A._read_json(STATE / "used.json", {}) or {}
     picked = A.pick_products(products, limit, {"used_product_ids": history.get("ids") or []})
     return picked
@@ -122,7 +161,7 @@ def repair_beats(beats: list[dict], product: dict) -> list[dict]:
     return out
 
 
-def gemini_beats(product: dict) -> tuple[list[dict], str]:
+def gemini_beats(product: dict, intel: dict | None = None) -> tuple[list[dict], str]:
     """3층 엔진(Claude → 제미나이 네온 → 플래시 API)으로 대본을 받는다.
 
     실패·룰 불합격이면 빈 목록을 돌려주고 호출자가 템플릿으로 내려간다.
@@ -136,7 +175,13 @@ def gemini_beats(product: dict) -> tuple[list[dict], str]:
             name=product.get("name", ""), category=product.get("category_name") or product.get("category", ""),
             price=int(product.get("price_krw") or 0), rank=product.get("rank_pos") or "-",
             selling=product.get("selling_point") or "")
-        res = tiers.generate(prompt, max_tokens=1600, json_mode=True)
+        if intel:
+            prompt += (f"\n\n검색의도: {intel.get('search_intent', '')}"
+                       f"\n소비자가 찾는 것: {'; '.join(intel.get('review_focus') or [])}"
+                       f"\n핵심 태그: {', '.join((intel.get('tags') or [])[:8])}"
+                       f"\n훅 각도(참고): {intel.get('hook_angle', '')}"
+                       "\n- 훅은 이 검색의도에 꿰어야 하고, 태그는 대본에 나열하지 않는다.")
+        res = tiers.generate(prompt, max_tokens=2400, json_mode=True)
         if not res.get("ok"):
             return [], f"engine_failed:{res.get('tier')}:{res.get('code')}"
         data = P.parse_json_block(res.get("text", ""))
@@ -155,10 +200,13 @@ def gemini_beats(product: dict) -> tuple[list[dict], str]:
         return [], f"engine_error:{type(exc).__name__}"
 
 
-def build_item(product: dict, index: int, run: str) -> dict:
-    """대본(제미나이 우선, 템플릿 폴백) + 링크 + 블로그 제목을 가진 원고."""
+def build_item(product: dict, index: int, run: str, intel: dict | None = None) -> dict:
+    """대본(3층 엔진 우선, 템플릿 폴백) + 링크 + 블로그 제목을 가진 원고."""
     item = A.build_item(product, index, run)
-    beats, source = gemini_beats(product)
+    if product.get("affiliate_url"):     # 제휴 단축 링크가 있으면 검색 URL 대신 그것을 쓴다
+        item["link"].update(target_url=product["affiliate_url"], target_type="affiliate",
+                            note="쿠팡 파트너스 단축 링크(수동 발급, 최종 승인 전)")
+    beats, source = gemini_beats(product, intel)
     if beats:
         timeline, t = [], 0.0
         for beat in beats:
@@ -213,16 +261,29 @@ def voice_scenes(beats: list[dict], out_dir: Path) -> tuple[list[dict], str]:
     name = type(engine).__name__
     out_dir.mkdir(parents=True, exist_ok=True)
     rows = []
+    recovered = 0
     for i, beat in enumerate(beats):
         wav = out_dir / f"line_{i:02d}.wav"
         tone = "hook" if beat.get("id") == "hook" else "cta" if beat.get("id") == "cta" else "explain"
         try:
             engine.synthesize(prof, beat.get("text", ""), tone=tone, out_path=str(wav))
-        except Exception as exc:  # noqa: BLE001
-            return rows, f"{name}:error:{type(exc).__name__}"
-        if not wav.exists():
-            return rows, f"{name}:no_output"
+            if not wav.exists() or wav.stat().st_size < 1000:
+                raise RuntimeError("empty_audio")
+        except Exception as exc:  # noqa: BLE001 — 한 줄 실패로 편 전체를 버리지 않는다
+            from studio.voice.engines import EdgeEngine
+
+            try:                      # 같은 문장을 기본 속도·음높이 AI 음성으로 한 번 더
+                EdgeEngine(rate="+6%", pitch="+0Hz").synthesize(prof, beat.get("text", ""),
+                                                                tone=tone, out_path=str(wav))
+                if not wav.exists() or wav.stat().st_size < 1000:
+                    raise RuntimeError("empty_audio")
+                recovered += 1
+                name = f"{name}+retry-edge"
+            except Exception:  # noqa: BLE001
+                return rows, f"{name}:error:{type(exc).__name__}"
         rows.append(dict(index=i, audio=str(wav), engine=name))
+    if recovered:
+        name = f"{name}:recovered{recovered}"
     return rows, name
 
 
@@ -254,51 +315,191 @@ def episode_for(item: dict, photo: Path | None, audios: list[dict], out_root: Pa
                 fp=f"factory:{item.get('item_id', '')}")
 
 
-def produce(product: dict, index: int, run: str, root: Path) -> dict:
-    started = time.time()
-    item = build_item(product, index, run)
-    photo, photo_source = photo_for(product, root / "photos")
-    audios, voice_engine = voice_scenes(item["script"]["beats"], root / "voice" / item["link"]["slug"])
-    if not audios:
-        # 프로필이 없는 CI: 렌더러가 edge-tts 로 문장별 합성한다(복제 아님, 사실대로 표기).
-        voice_engine = "edge(pipeline-fallback)"
-    episode = episode_for(item, photo, audios, root)
-    video, qa_passed, error = "", False, ""
-    try:
-        from studio import pipeline as SP
+def _stage_dir(product: dict) -> Path:
+    return STAGING / str(product.get("id") or "unknown")
 
-        result = SP.render_episode(episode, out_dir=str(root / "renders" / item["link"]["slug"]),
-                                   ledger_path=os.environ.get("FACTORY_DB") or str(root / "factory.db"))
-        video = result.get("out", "")
-        qa_passed = bool(result.get("passed"))
-        if video and not qa_passed:
-            fixed = RI.fix_loudness(video)
-            if fixed.get("fixed"):
-                recheck = QA.check(video)
-                qa_passed = bool(recheck["passed"])
-                result["checks"] = recheck["checks"]
-        if not qa_passed:
-            error = "qa_failed"
-    except Exception as exc:  # noqa: BLE001
-        error = f"{type(exc).__name__}: {exc}"[:300]
+
+def _save_stage(path: Path, payload: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def fit_audio_to_beats(audios: list[dict], beats: list[dict], *, max_ratio: float = 1.7) -> list[dict]:
+    """내레이션을 비트 길이에 맞춰 최대 1.7배까지 압축한다(짧은 줄은 그대로).
+
+    왜: ① 렌더 시간(프레임 수 ↓) ② 룰 v4 '단점은 15초 이후' 타이밍 복원
+    ③ 쇼츠 리텐션(40~57초 → 28~32초). 압축한 사실은 duration_s 로 남긴다.
+    """
+    import wave
+
+    from studio.voice import preprocess
+
+    out: list[dict] = []
+    for row, beat in zip(audios, beats):
+        path = str(row.get("audio") or "")
+        target = float(beat.get("seconds") or 0)
+        if not path or not os.path.exists(path) or target <= 0:
+            out.append(row)
+            continue
+        try:
+            with wave.open(path) as w:
+                dur = w.getnframes() / float(w.getframerate() or 1)
+        except Exception:  # noqa: BLE001
+            out.append(row)
+            continue
+        ratio = dur / target
+        if ratio <= 1.03:
+            out.append(dict(row, duration_s=round(dur, 2)))
+            continue
+        ratio = min(ratio, max_ratio)
+        tmp = path + ".fit.wav"
+        try:
+            preprocess.run([preprocess.ffmpeg_bin(), "-y", "-v", "error", "-i", path,
+                            "-filter:a", f"atempo={ratio:.3f}", "-ar", "24000", "-ac", "1", tmp])
+            if os.path.exists(tmp) and os.path.getsize(tmp) > 1000:
+                os.replace(tmp, path)
+                out.append(dict(row, duration_s=round(dur / ratio, 2), speedup=round(ratio, 2)))
+                continue
+        except Exception:  # noqa: BLE001 — 압축 실패는 원본 유지
+            pass
+        out.append(dict(row, duration_s=round(dur, 2)))
+    return out
+
+
+def produce(product: dict, index: int, run: str, root: Path,
+            deadline: float | None = None) -> dict:
+    """한 상품을 대본 → 더빙 → 카드 → 렌더 → QA 까지.
+
+    단계 산출물을 `state/factory/staging/<상품ID>/` 에 체크포인트한다.
+      prep.json   대본·목소리·카드 (item·episode·실제 엔진)
+      render.json 렌더·QA 결과(video·qa_passed)
+    시간이 모자라면 `pending` 을 돌려주고, 다음 호출이 이어서 한다 — 같은 결과, 중복 작업 없음.
+    """
+    started = time.time()
+    stage = _stage_dir(product)
+    prep = A._read_json(stage / "prep.json", {}) or {}
+    resumed_prep = bool(prep.get("item") and prep.get("episode"))
+    if not resumed_prep and deadline and deadline - time.time() < PREP_ESTIMATE:
+        return dict(pending=True, product_id=product.get("id"), stage="prep")
+    if resumed_prep:
+        item, episode = prep["item"], prep["episode"]
+        photo = Path(prep["photo"]) if prep.get("photo") else None
+        photo_source = prep.get("photo_source", "")
+        voice_engine = prep.get("voice_engine", "")
+        voice_preset = prep.get("voice_preset") or {}
+        intel = prep.get("intel") or {}
+        prep_s = float(prep.get("prep_s") or 0.0)
+    else:
+        t0 = time.time()
+        intel = product_intel.plan(product)
+        item = build_item(product, index, run, intel)
+        photo, photo_source = photo_for(product, root / "photos")
+        voice_preset = voice_presets.apply_env(
+            voice_presets.get(os.environ["FACTORY_VOICE_PRESET"]) if os.environ.get("FACTORY_VOICE_PRESET")
+            else voice_presets.for_product(product))
+        audios, voice_engine = voice_scenes(item["script"]["beats"], root / "voice" / item["link"]["slug"])
+        if audios:
+            audios = fit_audio_to_beats(audios, item["script"]["beats"])
+        if not audios:
+            # 프로필이 없는 CI: 렌더러가 edge-tts 로 문장별 합성한다(복제 아님, 사실대로 표기).
+            voice_engine = "edge(pipeline-fallback)"
+        episode = episode_for(item, photo, audios, root)
+        prep_s = round(time.time() - t0, 1)
+        _save_stage(stage / "prep.json", dict(item=item, episode=episode, photo=str(photo or ""),
+                                              photo_source=photo_source, voice_engine=voice_engine,
+                                              voice_preset=voice_preset, intel=intel,
+                                              run_dir=str(root), prep_s=prep_s))
+    render = A._read_json(stage / "render.json", {}) or {}
+    resumed_render = bool(render.get("done"))
+    if not resumed_render:
+        # 이전 호출이 렌더 도중에 잘려도 mp4 는 남는다 — 있으면 다시 렌더하지 않고 QA 부터 한다.
+        cands = sorted(glob.glob(str(STATE / "runs" / "*" / "renders" / item["link"]["slug"] /
+                                     f"{item['link']['slug']}.mp4")), key=os.path.getmtime, reverse=True)
+        if cands and os.path.getsize(cands[0]) > 200_000:
+            video = cands[0]
+            passed = bool(QA.check(video).get("passed"))
+            if passed:
+                _save_stage(stage / "render.json", dict(done=True, video=video, qa_passed=True,
+                                                        error="", render_s=0.0, recovered=True))
+                render = A._read_json(stage / "render.json", {}) or {}
+                resumed_render = True
+            else:                      # 잘린 mp4 — 버리고 다시 렌더한다
+                for bad in cands:
+                    try:
+                        os.remove(bad)
+                    except OSError:
+                        pass
+    if not resumed_render and deadline and deadline - time.time() < RENDER_ESTIMATE:
+        return dict(pending=True, product_id=product.get("id"), stage="render",
+                    id=item["link"]["slug"], prep_s=prep_s)
+    if resumed_render:
+        video, qa_passed, error = render.get("video", ""), bool(render.get("qa_passed")), render.get("error", "")
+        render_s = float(render.get("render_s") or 0.0)
+    else:
+        t0 = time.time()
+        video, qa_passed, error = "", False, ""
+        try:
+            from studio import pipeline as SP
+
+            result = SP.render_episode(episode, out_dir=str(root / "renders" / item["link"]["slug"]),
+                                       ledger_path=os.environ.get("FACTORY_DB") or str(root / "factory.db"))
+            video = result.get("out", "")
+            qa_passed = bool(result.get("passed"))
+            if video and not qa_passed:
+                fixed = RI.fix_loudness(video)
+                if fixed.get("fixed"):
+                    recheck = QA.check(video)
+                    qa_passed = bool(recheck["passed"])
+                    result["checks"] = recheck["checks"]
+            if not qa_passed:
+                error = "qa_failed"
+        except Exception as exc:  # noqa: BLE001
+            error = f"{type(exc).__name__}: {exc}"[:300]
+        render_s = round(time.time() - t0, 1)
+        _save_stage(stage / "render.json", dict(done=True, video=video, qa_passed=qa_passed,
+                                                error=error, render_s=render_s))
+    tags = ["살림템", "쿠팡추천", item["category"]] + [t for t in (intel.get("tags") or []) if t not in (item["category"],)]
+    seen, tag_rows = set(), []
+    for t in tags:
+        if t and t not in seen:
+            seen.add(t)
+            tag_rows.append(t)
+    caption = item["threads"]["text"]
+    if intel.get("review_focus"):
+        caption = caption.rstrip() + "\n· 이런 걸 찾는 분: " + ", ".join(intel["review_focus"][:2])
+    disclosure = next((ln for ln in item["threads"]["text"].splitlines() if "파트너스" in ln), "")
+    if not disclosure:                      # 업로드 게이트가 요구하는 대가성 문구를 캽션에 반드시 넣는다
+        disclosure = "쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."
+    if "파트너스" not in caption:
+        caption = caption.rstrip() + "\n" + disclosure
+    checked = str(product.get("checked_at") or "")[:10]
+    if checked and "기준" not in caption:
+        caption = caption.rstrip() + f"\n가격은 {checked} 확인 기준입니다."
     return dict(id=item["link"]["slug"], item_id=item["item_id"], product_id=item["product_id"],
                 title=item["blog"]["title"], name=item["name"], price_krw=item["price_krw"],
                 category=item["category"], short_url=item["link"]["short_url"],
-                target_url=item["link"]["target_url"],
-                caption=item["threads"]["text"], caption_clip=item["reels"]["caption"],
-                tags=["살림템", "쿠팡추천", item["category"]],
+                target_url=item["link"]["target_url"], target_type=item["link"].get("target_type", ""),
+                caption=caption, caption_clip=item["reels"]["caption"],
+                tags=tag_rows[:12], keywords=(intel.get("tags") or [])[:12],
+                search_intent=intel.get("search_intent", ""), hook_angle=intel.get("hook_angle", ""),
+                review_focus=intel.get("review_focus") or [], intel_source=intel.get("source", ""),
+                voice_preset=voice_preset,
                 blog_body="\n\n".join(x for x in (
-                    item["blog"]["title"], item["threads"]["text"],
-                    f"가격 {item['price_krw']:,}원 · 2026-11-30 수집 기준",
+                    item["blog"]["title"], caption,
+                    f"가격 {item['price_krw']:,}원",
                     f"링크: {item['link']['short_url']}",
                     next((ln for ln in item["threads"]["text"].splitlines() if "파트너스" in ln), "")) if x),
-                disclosure=next((ln for ln in item["threads"]["text"].splitlines() if "파트너스" in ln), ""),
+                disclosure=disclosure,
                 bgm="studio.audio_bed (voice duck -14 LUFS)",
                 script_source=item.get("script_source", ""), voice_engine=voice_engine,
                 photo_source=photo_source, photo=str(photo or ""),
                 video=video if qa_passed else "", qa_passed=qa_passed, error=error,
                 seconds_beats=item["script"]["seconds"], created_at=now_iso(),
-                elapsed_s=round(time.time() - started, 1),
+                elapsed_s=round(time.time() - started, 1), prep_s=prep_s, render_s=render_s,
+                resumed=dict(prep=resumed_prep, render=resumed_render),
+                run_id=run,
                 scenes=[dict(kind=s["kind"], asset=s["asset"], line=s["line"], onscreen=s["onscreen"])
                         for s in episode["scenes"]])
 
@@ -406,28 +607,41 @@ def report_worker(rows: list[dict], api: str, token: str) -> dict:
 
 def run(limit: int = 1, *, dry: bool = False, report: bool = False,
         photo_dir: str = "", publish_mode: str = "dry",
-        channels: list[str] | None = None) -> dict:
+        channels: list[str] | None = None, products_path: str = "",
+        ids: list[str] | None = None) -> dict:
     global PHOTO_DIR
     if photo_dir:
         PHOTO_DIR = Path(photo_dir)
     run_id = A.run_id()
-    products = load_products()
-    picked = pick(products, limit)
+    products = load_products(products_path or None)
+    picked = pick(products, limit, ids)
     if dry:
         rows = [dict(id=p.get("id"), name=p.get("name"), price_krw=p.get("price_krw"),
                      category=p.get("category_name") or p.get("category"), planned=True) for p in picked]
         return dict(ok=True, dry=True, run_id=run_id, planned=len(rows), items=rows,
                     note="계획만 — 다운로드·합성·렌더 없음")
     root = STATE / "runs" / run_id
-    rows = [produce(p, i, run_id, root) for i, p in enumerate(picked)]
+    deadline = (time.time() + TIME_BUDGET) if TIME_BUDGET else None
+    rows, pending = [], []
+    for i, p in enumerate(picked):
+        out = produce(p, i, run_id, root, deadline=deadline)
+        if out.get("pending"):
+            pending.append(out)
+            if out.get("stage") == "prep":
+                break        # 다음 상품 준비조차 못 할 만큼 시간이 없다
+            continue         # 렌더만 시간 부족 — 다음 상품 준비는 계속한다
+        rows.append(out)
     links = register_links(rows)
     for row in rows:
         row["storage"] = store(row) if row.get("qa_passed") else dict(store="none", key="", note="QA 미통과")
+    from publish import channel_plan
+
+    channel_plan_result = channel_plan.assign([r for r in rows if r.get("qa_passed")]) if rows else dict(assigned=[], note="발행할 행 없음")
     if publish_mode and publish_mode != "none":
-        wanted = channels or None
         for row in rows:
             if row.get("qa_passed"):
-                publish_row(row, publish_mode, wanted)
+                ch = (row.get("channel") or {}).get("publish_channel")
+                publish_row(row, publish_mode, channels or ([ch] if ch else None))
     queue_path = queue_local(rows)
     used = A._read_json(STATE / "used.json", {}) or {}
     ids = list(used.get("ids") or [])
@@ -438,12 +652,22 @@ def run(limit: int = 1, *, dry: bool = False, report: bool = False,
                            os.environ.get("STUDIO_API", ""),
                            os.environ.get("ADMIN_TOKEN", "")) if report else dict(posted=0, note="--report 없음")
     ok_rows = [r for r in rows if r["qa_passed"]]
-    return dict(ok=len(ok_rows) == len(rows), run_id=run_id, planned=len(rows),
-                rendered=len(ok_rows), links=links, queue=str(queue_path), report=posted,
+    for row in ok_rows:                     # 다 된 상품의 체크포인트는 지운다(재개용 아님)
+        import shutil as _sh
+
+        _sh.rmtree(_stage_dir(dict(id=row["product_id"])), ignore_errors=True)
+    return dict(ok=len(ok_rows) == len(rows) and not pending, partial=bool(pending),
+                run_id=run_id, planned=len(rows), rendered=len(ok_rows),
+                links=links, queue=str(queue_path), report=posted, pending=pending,
+                channel_plan=channel_plan_result,
                 items=[dict(id=r["id"], qa=r["qa_passed"], video=r["video"], error=r["error"],
                             script=r["script_source"], voice=r["voice_engine"],
+                            voice_preset=(r.get("voice_preset") or {}).get("id", ""),
                             photo=r["photo_source"], bgm=r["bgm"],
+                            channel=(r.get("channel") or {}).get("id"),
+                            keywords=(r.get("keywords") or [])[:8],
                             storage=r.get("storage", {}), publish=r.get("publish", {}),
+                            prep_s=r.get("prep_s"), render_s=r.get("render_s"),
                             seconds=r["elapsed_s"]) for r in rows])
 
 
@@ -456,10 +680,14 @@ def main(argv=None) -> int:
     ap.add_argument("--publish-mode", choices=["none", "dry", "draft", "live"], default="dry",
                     help="렌더 후 채널 발행: none|dry(계획)|draft(임시저장)|live(실게시)")
     ap.add_argument("--channels", action="append", default=None)
+    ap.add_argument("--products", default="", help="상품 DB/제휴 수집 JSON 경로(기본: work/product_db_1000)")
+    ap.add_argument("--ids", default="", help="상품ID 쉼표 목록 — 지정 상품만")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
     out = run(args.limit, dry=args.dry, report=args.report, photo_dir=args.photo_dir,
-              publish_mode=args.publish_mode, channels=args.channels)
+              publish_mode=args.publish_mode, channels=args.channels,
+              products_path=args.products,
+              ids=[x.strip() for x in args.ids.split(",") if x.strip()] or None)
     print(json.dumps(out, ensure_ascii=False, indent=1))
     return 0 if out.get("ok") else 1
 

@@ -295,12 +295,16 @@ class HttpEngine(Engine):
 
 
 class EdgeEngine(Engine):
-    """폴백: edge-tts. 목소리 복제가 아니라 최후 수단."""
+    """폴백: edge-tts. 목소리 복제가 아니라 최후 수단.
+
+    음성·속도·음높이는 `studio.voice.presets` 가 환경변수(SHORTS_TTS_VOICE/RATE/PITCH)로 넘긴다.
+    """
     name = "edge-tts"
 
-    def __init__(self, voice: str = "ko-KR-InJoonNeural", rate: str = "+8%"):
-        self.voice = voice
-        self.rate = rate
+    def __init__(self, voice: str = "", rate: str = "", pitch: str = ""):
+        self.voice = voice or os.environ.get("SHORTS_TTS_VOICE") or "ko-KR-InJoonNeural"
+        self.rate = rate or os.environ.get("SHORTS_TTS_RATE") or "+8%"
+        self.pitch = pitch or os.environ.get("SHORTS_TTS_PITCH") or "+0Hz"
 
     def synthesize(self, prof, text: str, tone: str = "explain",
                    out_path: str = "out.wav", loudnorm: bool = True) -> dict:
@@ -312,7 +316,10 @@ class EdgeEngine(Engine):
         mp3 = out_path + ".mp3"
 
         async def _go():
-            await edge_tts.Communicate(text, self.voice, rate=self.rate).save(mp3)
+            kwargs = dict(rate=self.rate)
+            if self.pitch and self.pitch not in ("+0Hz", "0Hz"):
+                kwargs["pitch"] = self.pitch
+            await edge_tts.Communicate(text, self.voice, **kwargs).save(mp3)
 
         asyncio.run(_go())
         preprocess.run([preprocess.ffmpeg_bin(), "-y", "-v", "error", "-i", mp3,
@@ -326,8 +333,10 @@ class EdgeEngine(Engine):
 
 
 def pick_engine(prof) -> Engine:
-    """프로필/환경설정에 따라 엔진 선택."""
-    want = (getattr(prof, "engine", "auto") or "auto").lower()
+    """프로필/환경설정에 따라 엔진 선택. `SHORTS_TTS_ENGINE` 이 프로필보다 우선한다(공장 배치 제어용)."""
+    want = (os.environ.get("SHORTS_TTS_ENGINE") or getattr(prof, "engine", "auto") if prof is not None
+            else os.environ.get("SHORTS_TTS_ENGINE") or "auto")
+    want = (want or "auto").lower()
     url = os.environ.get("SHORTS_TTS_URL", "").strip()
 
     if want in ("http", "remote") and url:
