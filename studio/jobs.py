@@ -228,8 +228,13 @@ def main(argv: list[str] | None = None) -> int:
                               error=r.get("error") or "", seconds=r.get("seconds"),
                               publish=r.get("publish") or {})
             else:
+                # 왜 안 나왔는지 로그에 그대로 남긴다(추정 금지).
+                brief = {k: payload.get(k) for k in ("ok", "run_id", "planned", "rendered",
+                                                     "partial", "pending", "skipped_photo")}
                 result = dict(short_id=short_id, passed=False,
-                              error="factory: 사진 게이트·렌더에서 이 편이 나오지 않았다")
+                              error=("factory: 이 편이 결과에 없다 — "
+                                     + json.dumps(brief, ensure_ascii=False)[:600]))
+                print(result["error"], file=sys.stderr)
             if not result.get("passed"):
                 failures += 1
             if args.api and args.token:
