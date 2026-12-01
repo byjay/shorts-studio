@@ -38,8 +38,25 @@ POST /api/gate/result            평가 게이트 점수·항목 적재
 `workers/deploy_cf.py put <name> <script.js> <metadata.json>` → `cron <name> "*/10 * * * *"` →
 `secret <name> ADMIN_TOKEN <값>` → 스크립트 하위도메인 활성화(POST `/workers/scripts/<name>/subdomain`).
 
-## 2026-12-01 첫 실행 실측
-- 이미지: 검색 2장(세제·무선청소기)에서 상품 96건 수집 → **R2 95건(17.6MB, 1000×1000 실측)**.
+## 2026-12-01 첫 실행 실측 (KST)
+- **크론 자동 실행 확인**: `crawl_runs` 20:30:17 `cron` 행(이미지 재시도 1건·직접 수집 1건·403 1건 기록), `render_jobs` 20:31:01 4건 생성.
+- 이미지: 검색 2장(세제·무선청소기) + 상품 페이지 1장 → 상품 **96건**, **R2 96건 17.8MB, 전부 1000×1000**(실측 픽셀).
+- 리뷰: 상품 1건(305732568 탐사 파워워시) **원문 6건 D1 적재** → `product_intel` 이 `review_basis="reviews"` 로 전환(실수집 인용만).
 - 대표 렌더: 상품 4286076 → `사진 crawled:1000x1000` 로 사진 게이트 통과(사진 없음 skip 아님).
-- 리뷰: 0건 — 상품 페이지 본문에서만 얻을 수 있는데(리뷰 API `/vp/product/reviews` 조차 403),
-  한국 IP 러너의 페이지 방문이 필요하다. 수집 러너 예약 작업이 이 일을 맡는다.
+- 목소리: 복제 엔진이 없어 `건너뜀 — 목소리 복제 엔진 없음(no_voice_clone)` 으로 **정직하게 멈춤**(edge-tts 대체 금지).
+
+## 목소리(존 님 실명 복제) 경로
+- 샘플·프로필을 R2 에 올렸다: `voice/john_sample_01.m4a`, `voice/profile/{hook,explain,cta}.{wav,txt}`, `profile.json`.
+- 엔진 선택(`studio/voice/engines.py`): `SHORTS_TTS_URL`(OpenAI 호환 복제 서버 = 김뽕 GPU 서버) →
+  `ELEVENLABS_API_KEY`+`ELEVENLABS_VOICE_ID` → `FISH_AUDIO_API_KEY`+`FISH_AUDIO_REFERENCE_ID` → 로컬 CrispASR → (금지) edge-tts.
+- `SHORTS_VOICE_REQUIRED=1` 이면 복제 엔진이 없을 때 **렌더를 만들지 않는다**(잘못된 "존 님 목소리" 보고 방지).
+- 필요한 것: 위 키 3종 중 하나 또는 김뽕 보이스 엔드포인트 주소.
+
+## 배포 전 품질 게이트 (`tools/quality_gate.py`)
+- 검사: 1080×1920 강제(ffprobe, 없으면 `ffmpeg -i` 파싱) · 길이 15~60초 · 중앙 휘도(빈 화면) · prep.json 의 `photo_source` 가 실사진인지 · (선택) Gemini 채점.
+- 95점 미만 또는 치명(fatal) 1개면 `verdict=fail` → `POST /api/gate/result` 로 보내면 발행 대기열이 blocked 로 남는다.
+- 실측 예: 기존 창고 `cp-p0075` → ratio 1080×1920 pass, duration 30.0s pass, photo/prep 없음 fatal → FAIL 20점.
+
+## J-Hub 연결
+- `gisablog` Worker 가 `CLOUD_OVERVIEW_URL`(shorts-factory `/api/overview`)을 60초 캐시로 읽어 `/api/dash/cloud` 로 제공.
+- 대시보드 '작업' 탭 '☁️ Cloudflare 무인 가동' 카드: 오늘 수집 이미지/R2 용량 · 리뷰 붙은 상품 · 차단 수 · 창고 적재/목표 · review_basis 편수 · 발행 대기/차단 · 최근 게이트 점수.
