@@ -516,11 +516,16 @@ def kinetic_type(kicker: str, head: list[str], p: float, accent=(255, 214, 64),
     for (w, x, yy, idx) in placed:
         if idx < shown:
             rise = 0 if idx < shown - 1 else int(10 * max(0.0, 1 - (p - 0.55) / 0.12))
-            d.text((x, yy + rise + 5), w, font=fh, fill=(0, 0, 0, 150),
-                   stroke_width=stroke, stroke_fill=(0, 0, 0, 150))
-            fill = (18, 20, 26, 255) if (hl_boxed and hl_word and w == hl_word) else (255, 255, 255, 255)
-            d.text((x, yy + rise), w, font=fh, fill=fill,
-                   stroke_width=stroke, stroke_fill=(8, 10, 14, 235))
+            boxed = bool(hl_boxed and hl_word and w == hl_word)
+            if not boxed:
+                d.text((x, yy + rise + 5), w, font=fh, fill=(0, 0, 0, 150),
+                       stroke_width=stroke, stroke_fill=(0, 0, 0, 150))
+            # 강조 박스 위 글자는 테두리를 두르지 않는다 — 두르면 획이 붙어 까만 덩어리가 된다
+            # (2026-12-01 검수: `이런 사람은 무조건` 의 '무조건' 이 네모 두 개로 보였다).
+            d.text((x, yy + rise), w, font=fh,
+                   fill=(18, 20, 26, 255) if boxed else (255, 255, 255, 255),
+                   stroke_width=0 if boxed else stroke,
+                   stroke_fill=None if boxed else (8, 10, 14, 235))
 
     # accent bar grows with the reveal — 리빌 중에는 **드러난 글자 밑에** 붙어 자란다.
     # (줄 전체 기준 중앙에 두면, 첫 단어만 나온 프레임에서 바가 글자와 떨어져
@@ -828,10 +833,13 @@ def kinetic_subtitle(caption: str, p: float, accent=(255, 214, 64),
             fill = (16, 18, 24, 255)
         if hot:
             fill = tuple(accent) + (255,)
-        d.text((x, yy + 4), w, font=fh, fill=(0, 0, 0, 165),
-               stroke_width=stroke, stroke_fill=(0, 0, 0, 165))
+        # 액센트 박스 위 글자는 테두리 없이 — 테두리를 두르면 획이 붙어 까만 덩어리가 된다.
+        if not hot_box:
+            d.text((x, yy + 4), w, font=fh, fill=(0, 0, 0, 165),
+                   stroke_width=stroke, stroke_fill=(0, 0, 0, 165))
         d.text((x, yy), w, font=fh, fill=fill,
-               stroke_width=stroke, stroke_fill=(6, 8, 12, 225))
+               stroke_width=0 if hot_box else stroke,
+               stroke_fill=None if hot_box else (6, 8, 12, 225))
     return layer
 
 
