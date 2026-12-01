@@ -95,8 +95,8 @@ def measure(path: Path) -> dict:
 
     mask = np.zeros_like(a, dtype=bool)
     mask[max(0, y0 - 2):y1 + 2, max(0, x0 - 2):x1 + 2] = True
-    bright = (a > 215) & (~mask)
-    rows = np.where(bright.sum(axis=1) > 20)[0]
+    bright = (a > 168) & (~mask)      # 35mm full 마감은 흰 글자를 200 근처까지 내린다(실측 202)
+    rows = np.where(bright.sum(axis=1) > 12)[0]
     bands, start, prev = [], None, None
     for y in rows:
         if start is None:
@@ -165,10 +165,10 @@ def main(argv=None) -> int:
            if args.mid else None)
     ma2 = measure(frame_at(args.after, args.after_t + args.t2_offset, work / "ratio_after2.png"))
 
-    panels = [(fb, "① 수리 전 — 글자 88/76 px · 2D 확대", BAD)]
+    panels = [(fb, f"① 수리 전 — 글자 88/76 px · 2D 확대 · 원근 {mb['skew_px']} px", BAD)]
     if fm:
-        panels.append((fm, "② 황금비 존 (2D 카메라)", ACCENT))
-    panels.append((fa, "③ 황금비 + cam3d 3D · 35mm full", GOOD))
+        panels.append((fm, f"② 황금비 존 — 2D 카메라 · 원근 {mm['skew_px']} px", ACCENT))
+    panels.append((fa, f"③ 황금비 + cam3d 3D — 원근 {ma['skew_px']} px · 35mm full", GOOD))
 
     img = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(img)
@@ -195,7 +195,11 @@ def main(argv=None) -> int:
     ty += 40
 
     def fmt_bands(m):
-        return ", ".join(f"{s}~{e}" for s, e in m["bands"]) or "—"
+        bs = m["bands"]
+        if not bs:
+            return "—"
+        head = ", ".join(f"{s}~{e}" for s, e in bs[:2])
+        return head + (f" (+{len(bs) - 2})" if len(bs) > 2 else "")
 
     rows = [
         ("헤드라인 폰트", "88 px", "58 px", "58 px · 상단 존"),
