@@ -123,7 +123,11 @@ def pick_products(products: list[dict], limit: int, history: dict) -> list[dict]
     return (fresh or ranked)[:limit]
 
 
-def build_item(product: dict, index: int, run: str) -> dict:
+#: 한 실행 안에서 이미 쓴 블로그 제목 — 같은 제목이 두 번 나가지 않게 한다.
+_TITLE_LEDGER: set[str] = set()
+
+
+def build_item(product: dict, index: int, run: str, used_titles: set[str] | None = None) -> dict:
     """상품 DB 값만으로 대본·메타를 조립한다(없는 수치를 만들지 않는다)."""
     pid = str(product.get("id") or f"P{index:04d}")
     name = str(product.get("name") or "")
@@ -166,10 +170,17 @@ def build_item(product: dict, index: int, run: str) -> dict:
         "더 싼 조합은 댓글로 알려주세요", affiliate=True)
     reels_duration = V.audit_reels_duration(script["seconds"])
 
-    blog_title = V.render_blog_title(_shorten(category, 12), 3, "추천")
+    # 2026-12-01 수리: 카테고리만 넣어 제목이 `뷰티 3가지 추천`으로 겹쳤다.
+    # 상품명·가격·구성까지 넣고, 이 실행에서 이미 쓴 제목은 피한다.
+    ledger = used_titles if used_titles is not None else _TITLE_LEDGER
+    blog_title = V.render_product_blog_title(
+        name, category, price, brand=brand, count=3, token="추천",
+        selling=selling or str(product.get("selling_point") or ""), used=ledger)
     blog = V.audit_blog_title(blog_title)
     if not blog["ok"]:
-        blog_title = V.render_blog_title(_shorten(category, 8), 3, "정리")
+        blog_title = V.render_product_blog_title(
+            name, category, price, brand=brand, count=3, token="정리",
+            selling=selling or str(product.get("selling_point") or ""), used=ledger)
         blog = V.audit_blog_title(blog_title)
 
     checks = dict(
@@ -204,7 +215,8 @@ def step_content(args, products: list[dict], run: str) -> tuple[dict, list[dict]
     picked = pick_products(products, args.limit, history)
     if not picked:
         return stage("content", "blocked", False, "상품이 없다"), []
-    items = [build_item(p, i, run) for i, p in enumerate(picked)]
+    titles: set[str] = set()
+    items = [build_item(p, i, run, titles) for i, p in enumerate(picked)]
     rejected = [i for i in items if i["status"] != "content_ready"]
     detail = (f"{len(items)}건 생성 · 규칙 통과 {len(items) - len(rejected)} · "
               f"반려 {len(rejected)} (script_rules v4 · sns_viral_rules v1)")
@@ -522,7 +534,8 @@ def step_sync(args, status: dict, run: str) -> dict:
 def _git_push_gisablog(run: str) -> str:
     paths = ["blog/dash/data/pipeline_status.json", "blog/dash/data/workstreams.json",
              "blog/dash/data/sns_rules.json", "blog/dash/data/published_posts.json",
-             "blog/dash/data/human_tasks.json", "blog/dash/data/snapshot.json"]
+             "blog/dash/data/human_tasks.json", "blog/dash/data/snapshot.json",
+             "blog/dash/data/buffer.json"]
     try:
         subprocess.run(["git", "add", *paths], cwd=GISABLOG, check=True,
                        capture_output=True, text=True, timeout=120)
@@ -550,6 +563,11 @@ REVIEW_CLAIMS = (
 )
 
 
+def _stage_of(row: dict) -> str:
+    """타임라인 단계 이름 — v5 는 `stage`, v4 이하는 `beat` 를 쓴다."""
+    return str(row.get("stage") or row.get("beat") or "")
+
+
 def review_prompt(items: list[dict]) -> str:
     claims = "\n".join(f"{cid}. {txt}" for cid, txt in REVIEW_CLAIMS)
     blocks = []
@@ -559,12 +577,12 @@ def review_prompt(items: list[dict]) -> str:
             f"- 가격 {it['price_krw']:,}원 / 카테고리 {it['category']} / 길이 {it['script']['seconds']}초\n"
             f"- 상품 DB 근거: {it['product_id']} · 쿠팡 파트너스 랭킹 수집 2026-11-30 · "
             f"가격 {it['price_krw']:,}원{(' · 순위 %s' % it['rank_pos']) if it.get('rank_pos') else ''}\n"
-            f"- 타임라인: " + " | ".join(f"{x['at']}~{x['end']}s {x['beat']}"
+            f"- 타임라인: " + " | ".join(f"{x['at']}~{x['end']}s {_stage_of(x)}"
                                        for x in it["script"].get("timeline", [])) + "\n"
             + "- 훅 하위 구간: " + " / ".join(
                 f"{x['at']}~{x['end']}s: {x['text']}"
                 for x in next((t["parts"] for t in it["script"].get("timeline", [])
-                               if t["beat"] == "hook" and t.get("parts")), [])) + "\n"
+                               if _stage_of(t) == "hook" and t.get("parts")), [])) + "\n"
             + f"- 대본(비트 초): " + " | ".join(f"{b['id']}({b['seconds']}s):{b['text']}"
                                               for b in it["script"]["beats"]) + "\n"
             f"- 스레드: {it['threads']['text'].replace(chr(10), ' / ')}\n"

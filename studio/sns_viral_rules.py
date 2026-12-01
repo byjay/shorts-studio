@@ -247,6 +247,98 @@ def render_blog_title(topic: str, count: int, token: str = "추천", brand: str 
     return title
 
 
+def _fit_title(parts: list[str], limit: int = BLOG_TITLE_MAX) -> str:
+    """조각을 순서대로 붙이되 `limit` 자를 넘지 않게 자른다(뜻이 바뀌지 않는 쪽부터)."""
+    text = " ".join(p for p in parts if p).replace("  ", " ").strip()
+    if len(text) <= limit:
+        return text
+    # 긴 조각(상품명)만 줄이고 형식 조각(수량·토큰)은 남긴다.
+    keep = [p for p in parts[1:] if p]
+    room = limit - len(" ".join(keep)) - 2
+    head = parts[0]
+    if room < 4:
+        return " ".join(keep)[-limit:].strip()
+    return " ".join([head[:room].rstrip(" ,·") + "…", *keep])[:limit].strip()
+
+
+def render_product_blog_title(name: str, category: str, price_krw: int = 0, *,
+                              brand: str = "", count: int = 3, token: str = "추천",
+                              selling: str = "", used: set[str] | None = None) -> str:
+    """상품 하나에 붙는 **고유** 블로그 제목.
+
+    2026-12-01 장애: 여러 편이 `뷰티 3가지 추천`으로 똑같이 나와 스팸·중복 위험이 있었다.
+    원인은 제목 조립에 상품명·가격이 아예 안 들어간 것. 여기서는 상품 고유값(이름·가격·
+    구성 문구)을 넣고, 그래도 겹치면 실측 가능한 다른 값(중량·수량·가격대)으로 갈라 놓는다.
+    값은 상품 DB 에 있는 것만 쓴다 — 지어내지 않는다.
+    """
+    if not 2 <= count <= 30:
+        raise ValueError("count는 2~30 — 그 밖의 숫자는 실측 근거가 없다")
+    if token not in BLOG_TOKEN_SETS:
+        raise ValueError(f"token은 {sorted(BLOG_TOKEN_SETS)} 중 하나")
+    seen = used if used is not None else set()
+    cat = (category or "생활용품").strip()
+    full = re.sub(r"\s+", " ", (name or "").strip())
+    head = re.split(r"[,，]", full)[0].strip() or full or cat
+    tail = re.split(r"[,，]", full)[1:] if "," in full or "，" in full else []
+    tail_txt = " ".join(t.strip() for t in tail if t.strip())
+    brand_txt = (brand or "").strip()
+    price_txt = f"{int(price_krw):,}원" if price_krw else ""
+    spec = ""
+    m = re.search(r"(\d+(?:\.\d+)?\s?(?:ml|l|g|kg|개|매|입|m|cm|mm|w|ah|tb|gb))", full, re.I)
+    if m:
+        spec = m.group(1).replace(" ", "")
+    selling_txt = re.sub(r"\s+", " ", (selling or "").strip())[:14]
+
+    def clean(t: str) -> str:
+        t = _BLOG_BRACKET_RE.sub("", t)
+        t = re.sub(r"\s+", " ", t).strip(" ,·-")
+        return t
+
+    candidates: list[str] = []
+    if price_txt:
+        candidates.append(_fit_title([head, price_txt, cat, f"{count}가지 {token}"]))
+        candidates.append(_fit_title([cat, head, price_txt, f"{count}가지 {token}"]))
+    candidates.append(_fit_title([head, cat, f"{count}가지 {token}"]))
+    if brand_txt and brand_txt not in head:
+        candidates.append(_fit_title([head, brand_txt, cat, f"{count}가지 {token}"]))
+    if spec:
+        candidates.append(_fit_title([head, spec, cat, f"{count}가지 {token}"]))
+    if tail_txt:
+        candidates.append(_fit_title([head, tail_txt, cat, f"{count}가지 {token}"]))
+    if selling_txt:
+        candidates.append(_fit_title([head, selling_txt, f"{count}가지 {token}"]))
+    if price_krw:
+        band = int(price_krw) // 10000 * 10000
+        candidates.append(_fit_title([cat, head, f"{band:,}원대", f"{count}가지 {token}"]))
+    candidates.append(_fit_title([head, f"{count}가지 {token} 실사용 기준"], limit=BLOG_TITLE_MAX + 5))
+
+    fallback = ""
+    for raw in candidates:
+        title = clean(raw)
+        if not title:
+            continue
+        if not fallback:
+            fallback = title
+        if title in seen:
+            continue
+        audit = audit_blog_title(title)
+        if audit["ok"]:
+            seen.add(title)
+            return title
+    # 후보가 모두 겹쳤다: 마지막 수단은 고유값(가격·구성)을 덧붙여 갈라놓는다.
+    base = fallback or clean(f"{head} {cat} {count}가지 {token}")
+    for extra in (price_txt, spec, tail_txt, brand_txt, f"{count}가지"):
+        if not extra:
+            continue
+        title = clean(_fit_title([base, extra]))
+        if title and title not in seen:
+            seen.add(title)
+            return title
+    title = clean(_fit_title([base, str(len(seen) + 1)], limit=BLOG_TITLE_MAX))
+    seen.add(title)
+    return title
+
+
 def audit_blog_body(images: int, first_paragraph: str = "", affiliate: bool = False) -> dict:
     problems: list[str] = []
     warnings: list[str] = []

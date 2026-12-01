@@ -1,0 +1,16 @@
+{
+ "schema": "photo_bank@1",
+ "items": {
+  "7869821820": {
+   "cdn": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/27963879415496-3a95dd31-8567-44d1-9068-ed3b7245e918.jpg",
+   "size": [
+    1000,
+    1000
+   ],
+   "mode": "RGB",
+   "source": "coupang_cdn_og",
+   "at": "2026-12-01T15:31:08+09:00"
+  }
+ },
+ "updated_at": "2026-12-01T15:31:08+09:00"
+}

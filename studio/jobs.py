@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import subprocess
 import sys
 import time
 import urllib.error
@@ -111,6 +112,13 @@ def select(args) -> tuple[list[dict], list[str]]:
         return (body.get("episodes") or [])[: args.limit], []
 
     if args.from_plan:
+        # 2026-12-01: 무인 생산 우선 — 사진이 있는 상품이 있으면 상품 편을 먼저 고른다.
+        # (기존 pilot/plan.json 은 샘플·스모크용이라 매일 같은 데모만 나왔다.)
+        source = os.environ.get("SHORTS_SOURCE", "factory").lower()
+        if source != "pilot":
+            picked = _factory_picks(args.limit)
+            if picked:
+                return picked, []
         picked = []
         for short in _plan():
             picked.append(short)
@@ -119,6 +127,49 @@ def select(args) -> tuple[list[dict], list[str]]:
         return picked, []
 
     return [], ["nothing selected: pass --manual, --from-plan, or --api with --token"]
+
+
+def _factory_picks(limit: int) -> list[dict]:
+    """상품 DB + 사진 창고에서 이번에 렌더할 편을 고른다(factory_auto --dry 와 같은 규칙).
+
+    사진이 없는 상품은 빠진다(검은 화면 금지). 후보가 0건이면 빈 목록 — 호출자가 pilot 플랜으로 간다.
+    """
+    out = _run([sys.executable, os.path.join(HERE, "tools", "factory_auto.py"),
+                "--dry", "--limit", str(max(1, limit)), "--json"], timeout=180)
+    if not out:
+        return []
+    rows = []
+    for item in out.get("items") or []:
+        if not item.get("photo_ready"):
+            continue
+        rows.append(dict(id=f"factory-{item.get('id')}", product_id=str(item.get("id")),
+                         title=item.get("name") or "", name=item.get("name") or "",
+                         topic=item.get("category") or "", factory=True))
+    return rows[:limit]
+
+
+def _run(cmd: list[str], timeout: int = 2400) -> dict | None:
+    """하위 도구를 JSON 모드로 실행하고 마지막 JSON 객체를 돌려준다(실패는 None)."""
+    env = dict(os.environ, FACTORY_STATE_DIR=os.environ.get("FACTORY_STATE_DIR")
+               or os.path.join(STATE, "factory"))
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, env=env,
+                              cwd=HERE)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        print(f"factory: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return None
+    text = proc.stdout or ""
+    start = text.find("{")
+    if start < 0:
+        print(f"factory: 출력에 JSON 이 없다 rc={proc.returncode} {(proc.stderr or '')[-300:]}",
+              file=sys.stderr)
+        return None
+    try:
+        return json.loads(text[start:])
+    except ValueError:
+        print(f"factory: JSON 해석 실패 rc={proc.returncode} {(proc.stderr or '')[-300:]}",
+              file=sys.stderr)
+        return None
 
 
 def _plan() -> list[dict]:
@@ -153,6 +204,40 @@ def main(argv: list[str] | None = None) -> int:
     os.makedirs(out_root, exist_ok=True)
 
     failures = 0
+    factory_eps = [e for e in episodes if e.get("factory")]
+    if factory_eps:
+        ids = ",".join(e["product_id"] for e in factory_eps)
+        payload = _run([sys.executable, os.path.join(HERE, "tools", "factory_auto.py"),
+                        "--limit", str(len(factory_eps)), "--ids", ids,
+                        "--publish-mode", "none", "--json"]) or {}
+        done = {str((r.get("product_id") or r.get("id"))) for r in payload.get("items") or []}
+        by_pid = {str(e["product_id"]): e["id"] for e in factory_eps}
+        for e in factory_eps:
+            short_id = e["id"]
+            rows = [r for r in payload.get("items") or [] if str(r.get("product_id")) == e["product_id"]]
+            if rows:
+                r = rows[0]
+                result = dict(short_id=short_id, passed=bool(r.get("qa")), out=r.get("video"),
+                              duration_s=None, r2_key=(r.get("storage") or {}).get("key"),
+                              photo=r.get("photo"), script=r.get("script"), voice=r.get("voice"),
+                              error=r.get("error") or "")
+            else:
+                result = dict(short_id=short_id, passed=False,
+                              error="factory: 사진 게이트·렌더에서 이 편이 나오지 않았다")
+            if not result.get("passed"):
+                failures += 1
+            if args.api and args.token:
+                result["reported"] = report({**result, "status": "passed" if result.get("passed") else "failed"},
+                                            args.api, args.token)
+            with open(os.path.join(out_root, f"{short_id}.json"), "w", encoding="utf-8") as f:
+                json.dump(result, f, ensure_ascii=False, indent=2)
+            print(json.dumps({"short_id": short_id, "passed": result.get("passed"),
+                              "out": result.get("out"), "r2_key": result.get("r2_key")},
+                             ensure_ascii=False))
+        skipped = payload.get("skipped_photo") or []
+        if skipped:
+            print(json.dumps({"factory_skipped_photo": skipped[:8]}, ensure_ascii=False))
+        episodes = [e for e in episodes if not e.get("factory")]
     for short in episodes:
         short_id = short["id"]
         try:

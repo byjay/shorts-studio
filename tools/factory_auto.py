@@ -49,6 +49,14 @@ RENDER_ESTIMATE = float(os.environ.get("FACTORY_RENDER_ESTIMATE") or 270.0)
 TIME_BUDGET = float(os.environ.get("FACTORY_TIME_BUDGET") or 0.0)
 PRODUCTS = A.DEFAULT_PRODUCTS
 PHOTO_DIR = Path(os.environ.get("FACTORY_PHOTO_DIR") or (WORKSPACE / "work" / "product_db_1000" / "images"))
+#: 실사진이 없는 상품은 렌더하지 않는다(검은 화면은 편이 아니라 사고다). 2026-12-01 수리.
+REQUIRE_PHOTO = os.environ.get("FACTORY_REQUIRE_PHOTO", "1") not in ("0", "false", "False", "")
+#: 구간 병렬 렌더(2코어 박스에서 300초 안에 끝내기) — 기본 켜짐.
+RENDER_PARALLEL = os.environ.get("FACTORY_RENDER_PARALLEL", "1") not in ("0", "false", "False", "")
+RENDER_SEG = int(os.environ.get("FACTORY_RENDER_SEG") or 4)
+RENDER_WORKERS = int(os.environ.get("FACTORY_RENDER_WORKERS") or 2)
+#: 쿠팡 파트너스 웹에서 만든 단축링크 파일(사진·제휴주소가 들어 있다).
+MANUAL_GLOB = os.environ.get("FACTORY_MANUAL_LINKS") or str(REPO / "crawlers" / "out" / "products_manual_*.json")
 VOICE_PROFILE = Path(os.environ.get("FACTORY_VOICE_PROFILE") or (WORKSPACE / "work" / "voice_profiles" / "john"))
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
 
@@ -61,10 +69,60 @@ def load_products(path: str | Path | None = None) -> list[dict]:
     """상품 DB 또는 제휴 수집 파일(`crawlers/out/products_manual_*.json`).
 
     제휴 수집 파일은 `offers[0]` 에 실제 단축 링크·썸네일·할인율이 들어 있다 — 그 값을 그대로 쓴다.
+
+    2026-12-01 수리: 기본 DB 1,059건은 `image_url` 이 전부 비어 렌더가 검은 화면으로 나왔다.
+    기본 DB 를 읽을 때는 수동 제휴 파일(사진·단축링크 보유)을 **먼저** 합치고, 같은 상품ID 는
+    사진·링크가 있는 쪽 값을 남긴다(없는 값을 추정으로 채우지 않는다).
     """
-    src = Path(path) if path else PRODUCTS
-    db = json.loads(src.read_text(encoding="utf-8"))
-    return [_normalize(p) for p in (db.get("products") or [])]
+    if path:
+        src = Path(path)
+        db = json.loads(src.read_text(encoding="utf-8"))
+        return [_normalize(p) for p in (db.get("products") or [])]
+
+    merged: dict[str, dict] = {}
+    for extra in sorted(glob.glob(MANUAL_GLOB)):
+        try:
+            manual = json.loads(Path(extra).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        for raw in manual.get("products") or []:
+            row = _normalize(raw)
+            pid = str(row.get("id") or "")
+            if pid:
+                merged[pid] = row
+    base = json.loads(Path(PRODUCTS).read_text(encoding="utf-8")) if Path(PRODUCTS).exists() else {}
+    for raw in base.get("products") or []:
+        row = _normalize(raw)
+        pid = str(row.get("id") or "")
+        if not pid:
+            continue
+        old = merged.get(pid)
+        if old and (old.get("image_url") or old.get("affiliate_url")):
+            continue                     # 사진·링크가 있는 쪽을 유지
+        merged[pid] = row
+    return _apply_photo_overlay(list(merged.values()))
+
+
+def _apply_photo_overlay(rows: list[dict]) -> list[dict]:
+    """`data/photos.json`(사진 창고)의 CDN 주소를 상품 `image_url` 로 붙인다.
+
+    CDN 은 인증이 없어 GitHub Actions 에서도 내려받는다. 창고에 없는 상품은
+    `image_url` 이 빈 상태로 남고, 사진 게이트가 렌더에서 건너뛴다.
+    """
+    path = Path(os.environ.get("FACTORY_PHOTO_OVERLAY") or (REPO / "data" / "photos.json"))
+    if not path.exists():
+        return rows
+    try:
+        items = (json.loads(path.read_text(encoding="utf-8")) or {}).get("items") or {}
+    except (OSError, ValueError):
+        return rows
+    for row in rows:
+        hit = items.get(str(row.get("id") or ""))
+        if hit and hit.get("cdn"):
+            row["image_url"] = hit["cdn"]
+            row["photo_bank"] = dict(size=hit.get("size"), source=hit.get("source"),
+                                      at=hit.get("at"))
+    return rows
 
 
 def _normalize(p: dict) -> dict:
@@ -105,7 +163,16 @@ def large_image_url(url: str, size: int = 1000) -> str:
     return url
 
 
+def photo_ready(product: dict) -> bool:
+    """사진이 실제로 있을 수 있는 상품인가 — 로컬 파일 또는 CDN URL(다운로드 전 판단)."""
+    pid = str(product.get("id") or product.get("product_id") or "")
+    if pid and any((PHOTO_DIR / f"{pid}{ext}").exists() for ext in (".jpg", ".png")):
+        return True
+    return bool(str(product.get("image_url") or product.get("thumbnail") or ""))
+
+
 def pick(products: list[dict], limit: int, ids: list[str] | None = None) -> list[dict]:
+    """이번 실행에서 렌더할 상품 — **사진이 있는 상품을 먼저** 고른다."""
     if ids:
         wanted = [str(i) for i in ids]
         chosen = [p for i in wanted for p in products
@@ -113,8 +180,13 @@ def pick(products: list[dict], limit: int, ids: list[str] | None = None) -> list
         if chosen:
             return chosen[:limit]
     history = A._read_json(STATE / "used.json", {}) or {}
-    picked = A.pick_products(products, limit, {"used_product_ids": history.get("ids") or []})
-    return picked
+    used = set(history.get("ids") or [])
+    ranked = sorted(products, key=lambda p: (0 if (not REQUIRE_PHOTO or photo_ready(p)) else 1,
+                                             -(p.get("conversion_fit") or 0),
+                                             -(p.get("est_commission_krw") or 0),
+                                             str(p.get("id") or "")))
+    fresh = [p for p in ranked if str(p.get("id")) not in used]
+    return (fresh or ranked)[:limit]
 
 
 # ---------------------------------------------------------------- 대본
@@ -427,6 +499,47 @@ def fit_audio_to_beats(audios: list[dict], beats: list[dict], *, max_ratio: floa
     return out
 
 
+def render_fast(episode: dict, out_dir: Path, *, seg: int | None = None,
+                workers: int | None = None) -> dict | None:
+    """구간 병렬 렌더 → 합치기 → QA. 실패하면 None(호출자가 순차 렌더로 되돌린다).
+
+    `render_parallel.py` 를 그대로 쓴다(같은 프레임 함수·같은 QA). 300초 타임아웃 안에
+    30초 편을 끝내려면 구간을 나눠 두 프로세스로 그리는 것이 기본이다.
+    """
+    if not RENDER_PARALLEL:
+        return None
+    seg = max(1, int(seg or RENDER_SEG))
+    workers = max(1, int(workers or RENDER_WORKERS))
+    if seg <= 1:
+        return None
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    ep_path = out / "episode.json"
+    ep_path.write_text(json.dumps(episode, ensure_ascii=False), encoding="utf-8")
+    tool = str(REPO / "tools" / "render_parallel.py")
+    try:
+        groups = [[str(k) for k in range(i, min(i + workers, seg))]
+                  for i in range(0, seg, workers)]
+        for group in groups:
+            proc = subprocess.run([sys.executable, tool, "--episode", str(ep_path),
+                                   "--out", str(out), "--seg", str(seg),
+                                   "--run", ",".join(group)],
+                                  capture_output=True, text=True, timeout=1500)
+            if proc.returncode != 0:
+                raise RuntimeError(f"segment {group}: rc={proc.returncode} {(proc.stderr or '')[-200:]}")
+        done = subprocess.run([sys.executable, tool, "--episode", str(ep_path),
+                               "--out", str(out), "--seg", str(seg), "--concat"],
+                              capture_output=True, text=True, timeout=900)
+        tail = (done.stdout or "").strip().splitlines()
+        payload = json.loads(tail[-1]) if tail else {}
+        if not payload.get("out"):
+            raise RuntimeError(f"concat 실패: rc={done.returncode} {(done.stderr or '')[-200:]}")
+        return dict(out=payload["out"], passed=bool(payload.get("passed")),
+                    checks=payload.get("checks"), parallel=f"seg{seg}x{workers}")
+    except Exception:  # noqa: BLE001 — 병렬 렌더 불가 환경이면 순차로 간다
+        return None
+
+
 def produce(product: dict, index: int, run: str, root: Path,
             deadline: float | None = None, force: bool = False) -> dict:
     """한 상품을 대본 → 더빙 → 카드 → 렌더 → QA 까지.
@@ -443,6 +556,10 @@ def produce(product: dict, index: int, run: str, root: Path,
     if not resumed_prep and deadline and deadline - time.time() < PREP_ESTIMATE:
         return dict(pending=True, product_id=product.get("id"), stage="prep")
     if resumed_prep:
+        if REQUIRE_PHOTO and not prep.get("photo"):
+            return dict(skipped="no_photo", product_id=product.get("id"),
+                        photo_source=prep.get("photo_source") or "none",
+                        name=product.get("name"), reason="사진 없는 상품 — 렌더 보류")
         item, episode = prep["item"], prep["episode"]
         photo = Path(prep["photo"]) if prep.get("photo") else None
         photo_source = prep.get("photo_source", "")
@@ -455,6 +572,10 @@ def produce(product: dict, index: int, run: str, root: Path,
         intel = product_intel.plan(product)
         item = build_item(product, index, run, intel)
         photo, photo_source = photo_for(product, root / "photos")
+        if REQUIRE_PHOTO and not photo:
+            return dict(skipped="no_photo", product_id=product.get("id"),
+                        photo_source=photo_source or "none", name=product.get("name"),
+                        reason="실사진 없음(수집 실패·URL 없음) — 검은 화면 방지 게이트가 보류")
         # 리뷰 유형·상품 성격에 맞는 6프리셋 중 하나(같은 상품은 항상 같은 목소리)
         voice_preset = voice_presets.apply_env(
             voice_presets.get(os.environ["FACTORY_VOICE_PRESET"]) if os.environ.get("FACTORY_VOICE_PRESET")
@@ -502,10 +623,14 @@ def produce(product: dict, index: int, run: str, root: Path,
         t0 = time.time()
         video, qa_passed, error = "", False, ""
         try:
-            from studio import pipeline as SP
+            out_path = root / "renders" / item["link"]["slug"]
+            result = render_fast(episode, out_path) or {}
+            if not result.get("out"):
+                # 병렬 경로를 못 쓴 환경(구간 도구 부재·실패)은 순차로 그린다 — 결과는 같다.
+                from studio import pipeline as SP
 
-            result = SP.render_episode(episode, out_dir=str(root / "renders" / item["link"]["slug"]),
-                                       ledger_path=os.environ.get("FACTORY_DB") or str(root / "factory.db"))
+                result = SP.render_episode(episode, out_dir=str(out_path),
+                                           ledger_path=os.environ.get("FACTORY_DB") or str(root / "factory.db"))
             video = result.get("out", "")
             qa_passed = bool(result.get("passed"))
             if video and not qa_passed:
@@ -678,23 +803,35 @@ def run(limit: int = 1, *, dry: bool = False, report: bool = False,
         PHOTO_DIR = Path(photo_dir)
     run_id = A.run_id()
     products = load_products(products_path or None)
-    picked = pick(products, limit, ids)
+    want = max(1, int(limit))
+    # 후보 풀은 넉넉히: 사진 없는 상품이 걸러져도 모자란 편수를 다음 후보로 채운다.
+    pool = pick(products, want if ids else max(want * 4, want + 8), ids)
+    picked = pool[:want]
     if dry:
         rows = [dict(id=p.get("id"), name=p.get("name"), price_krw=p.get("price_krw"),
+                     photo_ready=photo_ready(p),
                      category=p.get("category_name") or p.get("category"), planned=True) for p in picked]
         return dict(ok=True, dry=True, run_id=run_id, planned=len(rows), items=rows,
+                    photo_gate=REQUIRE_PHOTO, render_parallel=RENDER_PARALLEL,
                     note="계획만 — 다운로드·합성·렌더 없음")
     root = STATE / "runs" / run_id
     deadline = (time.time() + TIME_BUDGET) if TIME_BUDGET else None
-    rows, pending = [], []
+    rows, pending, skipped = [], [], []
     if force:
         # 일괄 재렌더: 예전 플레이트·episode 체크포인트를 버리고 이번 소스로 다시 만든다.
         import shutil as _sh
 
-        for p in picked:
+        for p in pool:
             _sh.rmtree(_stage_dir(p), ignore_errors=True)
-    for i, p in enumerate(picked):
+    attempts = 0
+    while len(rows) < want and attempts < len(pool):
+        p = pool[attempts]
+        i = attempts
+        attempts += 1
         out = produce(p, i, run_id, root, deadline=deadline, force=force)
+        if out.get("skipped"):
+            skipped.append(out)      # 실사진 없음/기타 게이트 — 다음 후보로 넘어간다
+            continue
         if out.get("pending"):
             pending.append(out)
             if out.get("stage") == "prep":
@@ -727,6 +864,9 @@ def run(limit: int = 1, *, dry: bool = False, report: bool = False,
 
         _sh.rmtree(_stage_dir(dict(id=row["product_id"])), ignore_errors=True)
     return dict(ok=len(ok_rows) == len(rows) and not pending, partial=bool(pending),
+                skipped_photo=[dict(id=s.get("product_id"), name=s.get("name"),
+                                    photo=s.get("photo_source")) for s in skipped],
+                photo_gate=REQUIRE_PHOTO, render_parallel=RENDER_PARALLEL,
                 run_id=run_id, planned=len(rows), rendered=len(ok_rows),
                 links=links, queue=str(queue_path), report=posted, pending=pending,
                 channel_plan=channel_plan_result,
