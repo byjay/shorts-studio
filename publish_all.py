@@ -279,6 +279,12 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--hoist-disclosure", action="store_true",
                      help="대가성 문구를 캡션 맨 위로 올린다(문장은 그대로)")
     run.add_argument("--verify-slug", action="store_true", help="go 링크가 실제로 열리는지 확인")
+    # [elicit] live(되돌릴 수 없는 공개 발행)에서 대상 이름을 직접 입력받는 확인 게이트.
+    # 대화형이면 물어보고, 비대화형(자동화·CI)은 경고만 남기고 그대로 진행한다(기존 동작 보존).
+    run.add_argument("--confirm", default="", metavar="TARGET",
+                     help="live 발행 시 대상을 그대로 적는다(go-slug 또는 job id)")
+    run.add_argument("--confirm-target", default="",
+                     help="확인 대상을 직접 지정(기본: go_slug → job.id → 영상 파일명)")
     run.add_argument("--no-skip", action="store_true", help="이미 게시된 채널도 다시 시도")
     run.add_argument("--headed", action="store_true", help="네이버 채널 브라우저를 화면에 띄운다")
     run.add_argument("--json", action="store_true")
@@ -313,6 +319,28 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_log(args)
 
     job = load_job(args)
+
+    # [elicit] 되돌릴 수 없는 작업(live 공개 발행)은 대상 이름을 그대로 입력받아 확인한다.
+    # 실수로 다른 편을 공개하지 않도록 이름이 정확히 같아야 통과한다.
+    if getattr(args, "mode", "dry") == "live":
+        from studio.elicit import Declined, Gate
+        target = (args.confirm_target or getattr(job, "go_slug", "")
+                  or getattr(job, "id", "")
+                  or os.path.splitext(os.path.basename(getattr(job, "video", "") or ""))[0])
+        if target:
+            _egate = Gate(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                       "state", "elicit.jsonl"))
+            _why = f"live 공개 발행: {target}"
+            try:
+                if args.confirm:
+                    _egate.confirm("publish", target, args.confirm, _why, interactive=False)
+                elif sys.stdin.isatty():
+                    _egate.confirm("publish", target, None, _why, interactive=True)
+                else:
+                    print(f"경고: 비대화형 live 발행 — 확인 입력 없이 진행(대상 {target})")
+            except Declined as e:
+                print("막힘:", e)
+                return 2
     if getattr(args, "tistory_blog", ""):
         job.tistory_blog = args.tistory_blog
     if getattr(args, "link", ""):
