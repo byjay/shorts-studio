@@ -2,13 +2,21 @@
 """파이프라인 원고 → 세로 영상 렌더 (무인).
 
 `autopilot_pipeline.py` 의 비트 원고(②)를 그대로 받아 **1080x1920 MP4 + SRT** 로
-만든다. 상품 사진이 없어도 되도록, 각 비트를 브랜드 텍스트 카드로 그려
+만든다. 상품 사진이 없어도 되도록, 각 비트를 브랜드 플레이트로 그려
 `studio.pipeline.render_episode` 에 넘긴다(모션·자막·믹싱·QA 는 기존 렌더러 그대로).
 
 지키는 것
 - 원고에 있는 문장만 쓴다(가격·순위는 원고 값 그대로).
 - 렌더 실패는 실패로 남긴다(반쪽 mp4 를 성공이라 하지 않는다 — QA 통과 여부를 함께 본다).
 - 같은 슬러그를 두 번 렌더하면 덮어쓴다(원고가 바뀌면 영상도 바뀐다).
+
+2026-12-01 수리 — 플레이트는 **그림만** 담는다.
+  · 카드 안에 대본 글자를 구워 넣으면 카메라가 확대·이동하며 좌우 여백(≈80~150 px)을
+    잘라내 글자가 잘렸다. 이제 글자는 `studio.motion` 이 프레임 위에서 직접 그린다
+    (자막 밴드와 겹치지 않게 배치 계산도 파이프라인이 한다).
+  · 상품 사진은 원본 해상도로 중앙 스튜디오 카드에 앉힌다(원본 비율 유지·라운딩·그림자).
+    212 px 썸네일을 1080 px 로 강제 확대해 배경으로 깔던 방식은 뭉개져서 버렸다.
+  · 배경은 사진을 크게 흐린 "색 번짐" + 브랜드 그라데이션 — 사진의 색만 쓰고 형태는 안 쓴다.
 
     python3 tools/render_items.py --from-run 20261201-004632   # state/autopilot/items_<run>.json
     python3 tools/render_items.py --items path/items.json --out out/render
@@ -25,7 +33,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 
-from PIL import Image, ImageDraw, ImageFont  # noqa: E402
+from PIL import Image, ImageDraw, ImageFilter, ImageFont  # noqa: E402
 
 W, H = 1080, 1920
 FONT_DIR = REPO / "assets" / "fonts"
@@ -37,6 +45,12 @@ FONTS = {
 ACCENT = {"hook": (255, 197, 61), "value": (94, 210, 255), "proof": (114, 231, 160),
           "review": (255, 138, 171), "cta": (122, 162, 255)}
 BG_TOP, BG_BOTTOM = (13, 15, 20), (26, 32, 44)
+
+# 플레이트 안에서 그림이 놓이는 자리(px). 카메라가 최대 96 px 씩 잘라내므로
+# (overscan 1.04 · dolly_zoom z1.16) 좌우 140 px 안쪽에만 둔다.
+CARD_MAX_W = 800
+CARD_TOP_HERO = 350
+CARD_TOP = 350
 
 
 def _font(kind: str, size: int) -> ImageFont.FreeTypeFont:
@@ -73,93 +87,151 @@ def _wrap(draw, text: str, font, max_width: int) -> list[str]:
     return lines
 
 
-def make_card(text: str, path: Path, *, kicker: str = "", accent=(255, 197, 61),
-              index: int = 0, total: int = 1, footer: str = "", price_badge: str = "",
-              photo: Path | None = None) -> Path:
-    """비트 하나를 9:16 카드로 그린다.
+# ------------------------------------------------------------------ plate
+def _background(accent, wash: Image.Image | None = None, spot: tuple[int, int, int] | None = None) -> Image.Image:
+    """브랜드 세로 그라데이션 + 액센트 글로우 + (사진이 있으면) 색 번짐 + 제품 뒤 스포트라이트.
 
-    `photo` 가 있으면 크롤링한 상품 실물 사진을 배경으로 깔고(어둡게+살짝 블러)
-    글자를 위에 얹는다. 없으면 그라데이션 배경만 쓴다 — 사진이라고 속이지 않는다.
+    스포트라이트는 카드 뒤에서 오는 빛 — 제품이 배경에서 떨어져 보이게 하는 장치다.
     """
-    img = Image.new("RGB", (W, H), BG_TOP)
+    grad = Image.new("RGB", (1, H))
+    gd = ImageDraw.Draw(grad)
+    for y in range(H):
+        k = y / (H - 1)
+        gd.point((0, y), fill=tuple(int(BG_TOP[i] + (BG_BOTTOM[i] - BG_TOP[i]) * k)
+                                    for i in range(3)))
+    img = grad.resize((W, H), Image.BILINEAR)
+
+    glow = Image.new("RGB", (W, H), (0, 0, 0))
+    gdr = ImageDraw.Draw(glow)
+    gdr.ellipse([-320, -520, 700, 460], fill=tuple(int(c * 0.22) for c in accent))
+    glow = glow.filter(ImageFilter.GaussianBlur(150))
+    img = Image.blend(img, Image.blend(img, glow, 0.5), 0.7)
+
+    if wash is not None:
+        # 사진의 색만 남긴 저해상도 판 — 형태는 지우고 분위기만 쓴다
+        small = wash.convert("RGB").resize((12, 21), Image.BOX)
+        small = small.resize((W, H), Image.BICUBIC).filter(ImageFilter.GaussianBlur(110))
+        img = Image.blend(img, small, 0.22)
+
+    if spot is not None:
+        cx, cy, r = spot
+        light = Image.new("RGB", (W, H), (0, 0, 0))
+        ImageDraw.Draw(light).ellipse([cx - r, cy - int(r * 0.95), cx + r, cy + int(r * 0.95)],
+                                      fill=(52, 56, 66))
+        light = light.filter(ImageFilter.GaussianBlur(int(r * 0.55)))
+        img = Image.blend(img, Image.blend(img, light, 0.8), 0.75)
+    return img
+
+
+def _wash(photo: Image.Image) -> Image.Image:
+    """사진의 평균 색을 뽑기 좋게 1/8 로 줄인 판(투명 배경은 흰색으로 눌러 깐다)."""
+    im = photo.convert("RGBA")
+    if im.getextrema()[3][0] < 250:                      # 알파가 있으면 흰 배경에 합성
+        base = Image.new("RGBA", im.size, (255, 255, 255, 255))
+        base.alpha_composite(im)
+        im = base
+    return im.convert("RGB")
+
+
+def _studio_card(photo: Image.Image, box_w: int, box_h: int, radius: int = 34) -> Image.Image:
+    """상품 사진을 원본 해상도로 유지한 '스튜디오 카드'.
+
+    · 확대는 최대 1.35배까지만 — 그 이상은 픽셀이 늘어나 뭉개진다
+    · 알파가 있는 팩샷은 흰 카드 위에 얹어 제품 컷처럼 보이게
+    · LANCZOS + 약한 언샵으로 축소 손실을 보정
+    """
+    im = photo.convert("RGBA")
+    has_alpha = im.getextrema()[3][0] < 250
+    src_w, src_h = im.size
+    scale = min(box_w / src_w, box_h / src_h, 1.35 if max(src_w, src_h) < 900 else 1.0)
+    tw, th = max(1, int(round(src_w * scale))), max(1, int(round(src_h * scale)))
+    resample = Image.LANCZOS
+    scaled = im.resize((tw, th), resample)
+    if scale != 1.0:
+        scaled = scaled.filter(ImageFilter.UnsharpMask(radius=1.6, percent=45, threshold=2))
+
+    card = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
+    if has_alpha:
+        card.alpha_composite(scaled)
+    else:
+        mask = Image.new("L", (tw, th), 0)
+        ImageDraw.Draw(mask).rounded_rectangle([0, 0, tw - 1, th - 1], radius, fill=255)
+        card.paste(scaled, (0, 0), mask)
+    mask = Image.new("L", (tw, th), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, tw - 1, th - 1], radius, fill=255)
+    out = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
+    out.paste(card, (0, 0), mask)
+    return out
+
+
+def make_plate(path: Path, *, photo: Path | None = None, accent=(255, 197, 61),
+               hero: bool = False, panel: bool = True) -> Path:
+    """비트 하나의 9:16 플레이트(그림만, 글자 없음).
+
+    `photo` 가 있으면 가운데 스튜디오 카드로 앉힌다. 없으면 브랜드 그라데이션 +
+    액센트 글로우 + 아주 옅은 격자만 남긴다(글자는 파이프라인이 얹는다).
+    """
+    src = None
     if photo and Path(photo).exists():
         try:
-            shot = Image.open(photo).convert("RGB")
-            scale = max(W / shot.width, H / shot.height)
-            shot = shot.resize((max(1, int(shot.width * scale)), max(1, int(shot.height * scale))),
-                               Image.LANCZOS)
-            left, top = (shot.width - W) // 2, (shot.height - H) // 2
-            shot = shot.crop((left, top, left + W, top + H))
-            from PIL import ImageFilter
+            src = Image.open(photo).convert("RGBA")
+        except Exception:                       # noqa: BLE001 — 사진이 깨져도 플레이트는 만든다
+            src = None
+    card_y = CARD_TOP_HERO if hero else CARD_TOP
+    card_h = 700 if hero else 580
+    img = _background(accent, _wash(src) if src is not None else None,
+                      spot=(W // 2, card_y + card_h // 2, 560) if src is not None else None)
 
-            shot = shot.filter(ImageFilter.GaussianBlur(6))
-            shot = Image.blend(shot, Image.new("RGB", (W, H), (8, 10, 14)), 0.55)
-            img = shot
-        except Exception:  # noqa: BLE001 — 사진이 깨져도 카드는 만든다
-            pass
-    draw = ImageDraw.Draw(img)
-    # 세로 그라데이션 + 좌상단 액센트 글로우(사진 위에도 글자 대비를 만든다)
-    for y in range(H):
-        k = y / H
-        band = tuple(int(BG_TOP[i] + (BG_BOTTOM[i] - BG_TOP[i]) * k) for i in range(3))
-        if photo and Path(photo).exists():
-            overlay = Image.new("RGB", (W, 1), band)
-            img.paste(Image.blend(img.crop((0, y, W, y + 1)), overlay, 0.45), (0, y))
-        else:
-            draw.line([(0, y), (W, y)], fill=band)
-    glow = Image.new("RGB", (W, H), (0, 0, 0))
-    gd = ImageDraw.Draw(glow)
-    gd.ellipse([-260, -420, 780, 520], fill=tuple(int(c * 0.28) for c in accent))
-    img = Image.blend(img, Image.blend(img, glow, 0.55), 0.55)
-    draw = ImageDraw.Draw(img)
-
-    # 액센트 바
-    draw.rounded_rectangle([72, 300, 96, 300 + 150], radius=12, fill=accent)
-    if kicker:
-        draw.text((124, 300), kicker, font=_font("bold", 44), fill=(196, 205, 220))
-
-    # 본문(자동 축소: 카드 안에 들어오는 가장 큰 글자)
-    size, lines = 96, []
-    while size >= 52:
-        font = _font("black", size)
-        lines = _wrap(draw, text, font, W - 176)
-        if len(lines) * int(size * 1.32) <= 900:
-            break
-        size -= 6
-    font = _font("black", size)
-    y = 520
-    for line in lines[:9]:
-        draw.text((76, y), line, font=font, fill=(248, 250, 252))
-        y += int(size * 1.32)
-
-    if price_badge:
-        bfont = _font("black", 64)
-        tw = draw.textlength(price_badge, font=bfont)
-        draw.rounded_rectangle([76, y + 40, 76 + tw + 56, y + 40 + 108], radius=24,
-                               fill=tuple(int(c * 0.20) for c in accent),
-                               outline=accent, width=3)
-        draw.text((104, y + 62), price_badge, font=bfont, fill=accent)
-        y += 160
-
-    # 진행 점 + 푸터(대가성 문구)
-    dot_y = H - 190
-    for i in range(total):
-        cx = 80 + i * 34
-        color = accent if i == index else (70, 78, 92)
-        draw.ellipse([cx, dot_y, cx + 14, dot_y + 14], fill=color)
-    if footer:
-        ffont = _font("bold", 30)
-        for i, line in enumerate(_wrap(draw, footer, ffont, W - 160)[:3]):
-            draw.text((76, H - 140 + i * 40), line, font=ffont, fill=(150, 158, 172))
+    if src is not None:
+        box_w = CARD_MAX_W if hero else int(CARD_MAX_W * 0.78)
+        card = _studio_card(src, box_w, card_h)
+        x = (W - card.width) // 2
+        y = card_y
+        # 바닥 그림자 → 카드가 배경에 붙지 않고 떠 보이게
+        sh = Image.new("RGBA", (card.width + 140, card.height + 160), (0, 0, 0, 0))
+        ImageDraw.Draw(sh).rounded_rectangle(
+            [70, 90, card.width + 70, card.height + 96], 40, fill=(0, 0, 0, 150))
+        sh = sh.filter(ImageFilter.GaussianBlur(34))
+        img = img.convert("RGBA")
+        img.alpha_composite(sh, (x - 70, y - 70))
+        if panel:
+            # 얇은 테두리 — 밝은 제품 사진이 배경과 붙는 것을 막는다
+            edge = Image.new("RGBA", (card.width, card.height), (0, 0, 0, 0))
+            ImageDraw.Draw(edge).rounded_rectangle(
+                [0, 0, card.width - 1, card.height - 1], 34,
+                outline=(255, 255, 255, 46), width=2)
+            img.alpha_composite(edge, (x, y))
+        img.alpha_composite(card, (x, y))
+        img = img.convert("RGB")
+    else:
+        # 아주 옅은 격자 — RGB 에 (…, alpha) 로 그리면 알파가 무시되어 흰 줄이 된다.
+        # RGBA 레이어에 그린 뒤 합성해야 '옅게'가 된다.
+        grid = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        gd = ImageDraw.Draw(grid)
+        for gy in range(0, H, 96):
+            gd.line([(0, gy), (W, gy)], fill=(255, 255, 255, 9), width=1)
+        img = Image.alpha_composite(img.convert("RGBA"), grid).convert("RGB")
 
     path.parent.mkdir(parents=True, exist_ok=True)
     img.save(path, "PNG")
     return path
 
 
-ONSCREEN = {"hook": "이거 진짜 쓸 만할까?", "value": "한 가지면 됩니다", "proof": "가격 근거",
+def make_card(text: str, path: Path, *, kicker: str = "", accent=(255, 197, 61),
+              index: int = 0, total: int = 1, footer: str = "", price_badge: str = "",
+              photo: Path | None = None, hero: bool = False) -> Path:
+    """예전 이름 유지용 래퍼 — 이제 글자를 굽지 않고 플레이트만 만든다.
+
+    `text`·`kicker`·`footer`·`price_badge` 는 파이프라인의 타입 레이어
+    (`studio.motion.kinetic_type`)로 옮겨졌다. 호출자는 장면 dict 에
+    onscreen·kicker·badge·footer 를 넣어 넘기면 된다.
+    """
+    return make_plate(path, photo=photo, accent=accent, hero=hero)
+
+
+ONSCREEN = {"hook": "", "value": "한 가지면 됩니다", "proof": "가격 근거",
             "review": "아쉬운 점 1가지", "cta": "프로필 링크 1번"}
-MOTION = ["push_in", "screen_scroll", "push_in", "pan_right", "push_in"]
+MOTION = ["snap_push", "dolly_zoom", "push_in", "dolly_zoom", "push_in"]
 SFX = ["whoosh_soft", "tap", "ding", "tap", "rise"]
 
 
@@ -170,20 +242,21 @@ def episode_from_item(item: dict, card_dir: Path) -> dict:
     disclosure = next((ln for ln in (item["threads"]["text"] or "").splitlines()
                        if "파트너스" in ln), "")
     price_badge = f"{item['price_krw']:,}원" if item.get("price_krw") else ""
+    photo = Path(item["photo"]) if item.get("photo") else None
     scenes = []
     for i, beat in enumerate(beats):
         beat_id = beat.get("id", f"b{i}")
         accent = ACCENT.get(beat_id, ACCENT["value"])
-        card = make_card(
-            beat.get("text", ""), card_dir / f"{item['link']['slug']}_{i:02d}.png",
-            kicker=f"{item.get('category', '')} · {i + 1}/{len(beats)}".strip(" ·"),
-            accent=accent, index=i, total=len(beats),
-            footer=disclosure if beat_id == "cta" else "",
-            price_badge=price_badge if beat_id == "proof" else "")
+        plate = make_plate(card_dir / f"{item['link']['slug']}_{i:02d}.png",
+                           photo=photo, accent=accent, hero=(i == 0))
         entry = timeline[i] if i < len(timeline) else {}
         scenes.append(dict(
-            kind="still", asset=str(card), motion=MOTION[i % len(MOTION)],
+            kind="still", asset=str(plate), motion=MOTION[i % len(MOTION)],
             line=beat.get("text", ""), onscreen=ONSCREEN.get(beat_id, ""),
+            kicker=f"{item.get('category', '')} · {i + 1}/{len(beats)}".strip(" ·"),
+            badge=price_badge if beat_id == "proof" else "",
+            footer=disclosure if beat_id == "cta" else "",
+            accent=accent, look="product_studio", caption_size=76 if i == 0 else 0,
             sfx=SFX[i % len(SFX)], start_s=entry.get("at", 0.0), end_s=entry.get("end", 0.0)))
     duration = sum(float(b.get("seconds") or 0) for b in beats) or 20.0
     return dict(
@@ -191,7 +264,7 @@ def episode_from_item(item: dict, card_dir: Path) -> dict:
         angle="affiliate-v4", hook=beats[0].get("text", "") if beats else "",
         narration=" ".join(b.get("text", "") for b in beats),
         cta=beats[-1].get("text", "") if beats else "", bpm=96,
-        captions=True, safe_overlay="shorts", scenes=scenes, duration_s=duration,
+        captions=True, scenes=scenes, duration_s=duration,
         fp=f"autopilot:{item.get('item_id', '')}")
 
 

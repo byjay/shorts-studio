@@ -114,6 +114,14 @@ LOOKS: dict[str, dict] = {
         head_size=70, kicker_size=28, type_y=1360, accent=(255, 210, 150),
         scrim=(0.24, 0.16), capture=False,
     ),
+    # 2026-12-01: 쿠팡 제휴 제품 편 — 실물 사진 카드 + 타이포. 플레이트가 이미 어두운
+    # 스튜디오 배경이라 스크림은 약하게, 전환은 '컷'으로 리텐션을 만든다.
+    "product_studio": dict(
+        label="제품 스튜디오 카드 (실물 사진 + 타이포)",
+        camera="dolly_zoom", transition="cut",
+        head_size=88, kicker_size=34, type_y=1100, accent=(255, 205, 60),
+        scrim=(0.46, 0.34), capture=False,
+    ),
 }
 
 DEFAULT_LOOK = "clean_typography"
@@ -203,6 +211,26 @@ def t_glitch_cut(a: Image.Image, b: Image.Image, k: float) -> Image.Image:
     return Image.fromarray(arr)
 
 
+def t_flash_punch(a: Image.Image, b: Image.Image, k: float, strength: float = 0.30) -> Image.Image:
+    """Retention cut: 하드 컷 + 인커밍 프레임 위의 흰 플래시(감쇠 0.06초).
+
+    처음 구현은 줌펀치 블렌드라 전환 프레임에 두 장이 이중 노출됐다(제품 카드가
+    두 장 겹쳐 보이던 문제). 지금은 **컷은 하드하게**, 플래시만 짧게 — 그래서
+    프레임 하나하나가 깨끗하고 '번쩍'은 움직임에서만 느껴진다.
+    """
+    k = min(1.0, max(0.0, k))
+    if k < 0.5:
+        return a
+    out = b
+    fade = max(0.0, 1.0 - (k - 0.5) / 0.12)
+    flash = strength * fade * fade
+    if flash <= 0.004:
+        return out
+    arr = np.asarray(out.convert("RGB"), dtype=np.float32)
+    arr = arr + (255.0 - arr) * flash
+    return _u8(arr)
+
+
 def t_fade_black(a: Image.Image, b: Image.Image, k: float) -> Image.Image:
     k = min(1.0, max(0.0, k))
     if k < 0.5:
@@ -220,6 +248,7 @@ TRANSITIONS = {
     "luma_wipe": t_luma_wipe,
     "glitch_cut": t_glitch_cut,
     "fade_black": t_fade_black,
+    "flash_punch": t_flash_punch,
 }
 
 
@@ -260,10 +289,15 @@ def safe_bottom(platform: str = "universal", size: tuple[int, int] = (W, H)) -> 
 
 
 def type_y(look_def: dict, lines: int = 2, platform: str = "universal") -> int:
-    """Clamp a look's headline y so the whole block stays above platform UI."""
+    """Clamp a look's headline y so the whole block stays above platform UI.
+
+    `lines` 는 **줄바꿈 후 실제 줄 수**여야 한다(motion.head_layout 결과). 소스
+    문장 수를 넣으면 두 줄로 접힌 헤드라인이 자막 밴드에 가려진다(2026-12-01 실사고).
+    행간은 motion.LINE_H(1.18)와 같은 값을 쓴다.
+    """
     head = int(look_def.get("head_size") or 92)
     want = int(look_def.get("type_y") or 1180)
-    room = safe_bottom(platform) - int(head * 1.13 * max(1, lines)) - 8
+    room = safe_bottom(platform) - int(head * 1.18 * max(1, lines)) - 34
     return max(900, min(want, room))
 
 
@@ -401,7 +435,7 @@ def validate() -> list[str]:
         if int(p.get("type_y") or 0) < 900 or int(p.get("type_y") or 0) > 1500:
             errs.append(f"{name}: type_y outside lower third")
     missing = set(TRANSITIONS) - {"cut", "crossfade", "whip_left", "zoom_punch",
-                                  "luma_wipe", "glitch_cut", "fade_black"}
+                                  "luma_wipe", "glitch_cut", "fade_black", "flash_punch"}
     if missing:
         errs.append(f"transitions missing: {sorted(missing)}")
     for name, f in FORMATS.items():

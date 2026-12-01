@@ -7,6 +7,12 @@ draws any of them as an affine transform with sub-frame motion blur.
 
 Presets are intentionally few and named after how they feel, because the writer
 agent picks one by name from `presets.json`.
+
+Typography rule (2026-12-01 수리): **글자는 카메라 밖에서 그린다.** 카메라 프리셋은
+소스를 최대 13 % 확대하며 잘라내므로, 카드 이미지 안에 글자를 구워 넣으면 좌우가
+잘린다(실사고). 그래서 카드 플레이트는 그림만 담고, 모든 텍스트는 이 모듈의
+`kinetic_type`/`caption_band` 가 프레임 위에 직접 얹는다. 여백은 좌우 최소
+`MARGIN`(80 px)을 지키고, 한 글자도 프레임 밖으로 나가지 않는다.
 """
 from __future__ import annotations
 
@@ -14,9 +20,16 @@ import math
 import os
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+from studio import finish35
 
 W, H = 1080, 1920
+
+MARGIN = 80                 # 좌우 최소 여백 — 이 값 아래로는 어떤 글자도 내려가지 않는다
+LINE_H = 1.18               # Pretendard Black 한글 행간(받침·내림자까지 겹치지 않는 값)
+SAFE_BOTTOM = 1459          # universal 안전영역 하단(플랫폼 UI 가 덮는 구간 위)
+KICKER_Y = 190              # 헤더 존(키커·배지) 고정 y — 모든 컷에서 같은 자리
 
 # Type is set in Pretendard (SIL Open Font License 1.1) — the two weights the
 # channel uses. SHORTS_FONT_DIR overrides for a system font install.
@@ -64,11 +77,14 @@ class Camera:
     """A still frame moved by one preset; call .frame(p) for p in 0..1."""
 
     def __init__(self, img: Image.Image, preset: str = "push_in", seed: int = 0,
-                 overscan: float = 1.14):
+                 overscan: float = 1.14, max_zoom: float | None = None):
         self.im = img.convert("RGB")
         self.p = PRESETS.get(preset) or PRESETS[ALIASES.get(preset, "push_in")]
         self.rng = np.random.RandomState(seed)
         self.overscan = overscan
+        # 카드 플레이트처럼 가장자리에 헤더(키커·배지)가 있는 소스는 확대를 제한한다:
+        # z 만큼 확대하면 상하 (H*overscan - H/z)/2 px 이 잘려 나간다.
+        self.max_zoom = max_zoom
         self.base = max(W / self.im.width, H / self.im.height) * overscan
         # scale the source up once so affine sampling stays cheap
         tw, th = int(self.im.width * self.base) + 2, int(self.im.height * self.base) + 2
@@ -83,6 +99,8 @@ class Camera:
         pr = self.p
         e = _ease(p, pr.get("ease", "inout"))
         z = pr["z0"] + (pr["z1"] - pr["z0"]) * e
+        if self.max_zoom:
+            z = min(z, self.max_zoom)
         px = pr["p0"][0] + (pr["p1"][0] - pr["p0"][0]) * e
         py = pr["p0"][1] + (pr["p1"][1] - pr["p0"][1]) * e
         rot = pr["rot"] * math.pi / 180 * e
@@ -99,6 +117,15 @@ class Camera:
         c = cx - (a * (W / 2 + px * W) + b * (H / 2 + py * H))
         f = cy - (d * (W / 2 + px * W) + ee * (H / 2 + py * H))
         return (a, b, c, d, ee, f)
+
+    def crop_px(self, p: float = 1.0) -> tuple[int, int]:
+        """이 프레임이 잘라내는 좌우 여백(px). 플레이트 안전영역 계산에 쓴다."""
+        pr = self.p
+        e = _ease(p, pr.get("ease", "inout"))
+        z = pr["z0"] + (pr["z1"] - pr["z0"]) * e
+        px = abs(pr["p0"][0] + (pr["p1"][0] - pr["p0"][0]) * e)
+        left = (self.big.width - W / z) / 2 - px * W * 0.5
+        return max(0, int(round(left))), max(0, int(round(abs(px) * W)))
 
     def frame(self, p: float, seconds_per_frame: float = 1 / 30) -> Image.Image:
         """One output frame, motion-blurred along the move for this frame."""
@@ -156,37 +183,50 @@ def _finish_tables(bottom: float, start: float = 0.0):
 
 
 def grade(im: Image.Image, grain: float = 0.0, seed: int = 0, bottom: float = 0.0,
-          start: float = 0.0) -> Image.Image:
-    """One-pass finish: contrast, vignette, bottom scrim (from `start`), grain.
+          start: float = 0.0, film: str | None = None) -> Image.Image:
+    """One-pass finish: contrast, vignette, bottom scrim (from `start`), 35mm, grain.
 
     Processed in row bands so peak memory stays ~1 frame instead of five, which
     matters when the render farm also runs ffmpeg on the same box.
+
+    `film` selects the optical finish (`studio.finish35`): full | lite | off.
+    None → SHORTS_FINISH 환경변수(기본 full). 필름 마감을 켜면 그레인은 그쪽이
+    휘도 가중으로 넣으므로 여기서는 넣지 않는다(이중 그레인 방지).
     """
+    if film is None:
+        # 공장은 편당 900~1,100 프레임을 3~4분 안에 내야 한다. 실측(이 박스, 1080x1920)
+        # off 176 ms / lite 333 ms / full 484 ms per frame → 기본은 lite,
+        # SHORTS_FINISH=full 로 5단 전부(CA·파티나·비네트)를 켠다.
+        film = finish35.selected_mode("lite")
     k, b = _finish_tables(bottom, start)
     a = np.asarray(im, dtype=np.uint8)
     out = np.empty((H, W, 3), dtype=np.uint8)
     band = 512
     buf = np.empty((band, W, 3), dtype=np.float32)
     o8 = np.empty((band, W, 3), dtype=np.uint8)
-    noise = _noise_band(seed, band, W) if grain else None # [upgrade]
+    use_grain = grain and film == "off"
+    noise = _noise_band(seed, band, W) if use_grain else None  # [upgrade]
     for y in range(0, H, band):
         h = min(band, H - y)
         blk = buf[:h]
         np.multiply(a[y:y + h], k[y:y + h], out=blk, dtype=np.float32)
         blk += b[y:y + h]
-        if grain:
+        if use_grain:
             blk += noise[:h] * grain
         np.clip(blk, 0, 255, out=blk)
         o8[:h] = blk.astype(np.uint8)
         out[y:y + h] = o8[:h]
-    return Image.fromarray(out)
+    graded = Image.fromarray(out)
+    if film != "off":
+        graded = finish35.finish(graded, seed=seed, grain=max(1.6, grain * 1.5), mode=film)
+    return graded
 
 
 _NOISE_CACHE: dict = {}
 
 
 def _noise_tile(seed: int) -> np.ndarray:
-    """96x54 grain tile (cached). Full-frame float caches cost ~200 MB."""# [upgrade]
+    """96x54 grain tile (cached). Full-frame float caches cost ~200 MB."""  # [upgrade]
     key = seed % 8
     if key not in _NOISE_CACHE:
         rng = np.random.RandomState(key)
@@ -205,83 +245,177 @@ _fonts: dict = {}
 
 
 def font(weight: str, size: int):
-    key = (weight, size)
+    key = (weight, int(size))
     if key not in _fonts:
-        _fonts[key] = ImageFont.truetype(os.path.join(FONT_DIR, f"Pretendard-{weight}.otf"), size)
+        _fonts[key] = ImageFont.truetype(os.path.join(FONT_DIR, f"Pretendard-{weight}.otf"),
+                                         int(size))
     return _fonts[key]
+
+
+_PROBE = ImageDraw.Draw(Image.new("RGB", (8, 8)))
+
+
+def text_w(s: str, f) -> float:
+    return _PROBE.textlength(s, font=f)
+
+
+def _split_word(word: str, f, max_w: int) -> list[str]:
+    """한 어절이 폭을 넘을 때만 글자 단위로 쪼갠다."""
+    parts, cur = [], ""
+    for ch in str(word):
+        if cur and text_w(cur + ch, f) > max_w:
+            parts.append(cur)
+            cur = ch
+        else:
+            cur += ch
+    if cur:
+        parts.append(cur)
+    return parts
+
+
+def wrap_paragraph(para: str, f, max_w: int) -> list[str]:
+    """어절(공백) 단위 줄바꿈 — 한국어는 어절 중간에서 끊으면 읽기가 나빠진다."""
+    lines, cur = [], ""
+    for word in str(para).split():
+        cand = f"{cur} {word}" if cur else word
+        if text_w(cand, f) <= max_w:
+            cur = cand
+            continue
+        if cur:
+            lines.append(cur)
+        if text_w(word, f) <= max_w:
+            cur = word
+        else:
+            parts = _split_word(word, f, max_w)
+            lines.extend(parts[:-1])
+            cur = parts[-1]
+    if cur:
+        lines.append(cur)
+    return lines
 
 
 _FIT_CACHE: dict = {}
 
 
-def _fit_head(head, size: int, max_width: int, max_lines: int = 3):
-    """헤드라인을 화면 폭에 맞춘다 — 한국어 문장은 공백이 적어 넘치는 일이 잦다.
+def head_layout(head, size: int, max_width: int | None = None, max_lines: int = 3,
+                min_size: int | None = None):
+    """헤드라인을 (줄 목록, 실제 폰트 크기, 폰트) 로 맞춘다.
 
-    글자 단위로 줄바꿈하고, 3줄을 넘으면 폰트를 줄여 다시 맞춘다. 결과는 캐시(프레임마다 호출됨).
+    어절 단위로 줄을 바꾸고, 3줄(또는 주어진 줄 수)을 넘으면 폰트를 줄여 다시 맞춘다.
+    폭을 넘는 줄이 하나라도 남으면 한 번 더 줄인다 — "한 글자도 잘리지 않는다"가 계약.
+    프레임마다 호출되므로 결과를 캐시한다.
     """
-    key = (tuple(head), int(size), int(max_width))
+    head = [str(h) for h in (head or [""])]
+    max_width = int(max_width or (W - MARGIN * 2))
+    floor = int(min_size if min_size is not None else max(24, size * 0.48))
+    key = (tuple(head), int(size), max_width, int(max_lines), floor)
     if key in _FIT_CACHE:
         return _FIT_CACHE[key]
-    s = int(size)
-    lines: list[str] = []
-    f = font("Black", s)
-    for s in range(int(size), max(20, int(size * 0.45)), -2):
+    lines, s, f = head, int(size), font("Black", int(size))
+    for s in range(int(size), floor - 1, -2):
         f = font("Black", s)
         lines = []
-        for raw in head:
-            cur = ""
-            for ch in str(raw):
-                if f.getlength(cur + ch) <= max_width or not cur:
-                    cur += ch
-                else:
-                    lines.append(cur)
-                    cur = ch
-            if cur:
-                lines.append(cur)
-        if len(lines) <= max_lines:
+        for para in head:
+            lines.extend(wrap_paragraph(para, f, max_width))
+        if len(lines) <= max_lines and all(text_w(ln, f) <= max_width for ln in lines):
             break
     _FIT_CACHE[key] = (lines, s, f)
     return _FIT_CACHE[key]
 
 
+def _fit_head(head, size: int, max_width: int, max_lines: int = 3):
+    return head_layout(head, size, max_width, max_lines)
+
+
 def kinetic_type(kicker: str, head: list[str], p: float, accent=(255, 214, 64),
-                 y: int = 1180, head_size: int = 92, kicker_size: int = 40) -> Image.Image:
-    """Transparent type layer: kicker, up to 3 headline lines revealed by word.
+                 y: int = 1180, head_size: int = 92, kicker_size: int = 40,
+                 bottom: int | None = None, badge: str = "", footer: str = "") -> Image.Image:
+    """Transparent type layer: kicker, headline revealed by eojeol, optional badge.
 
     Reveal is driven by the narration clock (p), so type lands on the syllable
     instead of sliding in decoratively -- the single biggest 'cheap vs premium'
     tell in short-form.
+
+    `bottom` is the top of the caption band (or the safe-area bottom): the block
+    never grows past it, so the headline can't be covered by the caption. All
+    lines are measured after wrapping, so nothing leaves the 80 px margins.
     """
     layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
-    margin = 84
+    accent = tuple(accent)[:3]
 
+    # 글자 획(stroke)이 여백 밖으로 삐져나가지 않도록 6 px 안쪽에서 시작한다
+    inset = 6
+    lines, hs, fh = head_layout(head, head_size, W - (MARGIN + inset) * 2)
+    line_h = int(round(hs * LINE_H))
+    block_h = line_h * max(1, len(lines))
+    bar_h = 8
+    total_h = block_h + 26
+
+    limit = (bottom if bottom is not None else SAFE_BOTTOM) - 8
+    y = min(int(y), limit - total_h)
+    y = max(y, KICKER_Y + 150)
+
+    # 헤더 존(고정): 좌상단 액센트 바 + 키커, 우상단 가격 배지 — 본문 텍스트와 분리
+    # 해서 어떤 비트에서도 같은 자리에 선다.
     if kicker:
         fk = font("Bold", kicker_size)
         kp = min(1.0, max(0.0, (p - 0.02) / 0.18))
         if kp > 0:
-            d.text((margin, y - int(kicker_size * 2.1)), kicker, font=fk,
-                   fill=(255, 255, 255, int(210 * kp)))
+            bar_h_ = int(kicker_size * 1.55)
+            d.rounded_rectangle([MARGIN, KICKER_Y, MARGIN + 12, KICKER_Y + bar_h_], radius=6,
+                                fill=accent + (int(240 * kp),))
+            lines_k = wrap_paragraph(kicker, fk, W - MARGIN * 2 - 40)[:1]
+            d.text((MARGIN + 32, KICKER_Y + int(kicker_size * 0.22)), lines_k[0], font=fk,
+                   fill=(226, 232, 240, int(215 * kp)),
+                   stroke_width=2, stroke_fill=(0, 0, 0, int(120 * kp)))
 
-    fit_lines, fit_size, fh = _fit_head(head, head_size, W - margin * 2)
-    words = [w for line in fit_lines for w in line.split()]
+    if badge:
+        bf = font("Black", max(30, int(kicker_size * 0.92)))
+        pad_x, pad_y = 22, 12
+        tw = text_w(badge, bf)
+        bw_ = tw + pad_x * 2
+        bh_ = int(kicker_size * 0.92) + pad_y * 2
+        box = [W - MARGIN - bw_, KICKER_Y - 4, W - MARGIN, KICKER_Y - 4 + bh_]
+        d.rounded_rectangle(box, radius=bh_ // 2, fill=tuple(int(c * 0.20) for c in accent) + (210,),
+                            outline=accent + (235,), width=2)
+        d.text((box[0] + pad_x, box[1] + pad_y - 3), badge, font=bf, fill=accent + (255,))
+
+    words = [w for line in lines for w in line.split()]
     total = max(1, len(words))
-    shown = int(round(total * min(1.0, p / 0.55)))
+    shown = int(round(total * min(1.0, p / 0.6)))
+    stroke = max(3, hs // 16)
     i = 0
-    for line in fit_lines:
-        x = margin
+    cy = y
+    for line in lines:
+        x = MARGIN + inset
         for w in line.split():
             a = 255 if i < shown else 0
             if a:
-                d.text((x, y), w, font=fh, fill=(255, 255, 255, a))
-            x += d.textlength(w + " ", font=fh)
+                rise = 0 if i < shown - 1 else int(10 * max(0.0, 1 - (p - 0.55) / 0.12))
+                d.text((x, cy + rise + 5), w, font=fh, fill=(0, 0, 0, 150),
+                       stroke_width=stroke, stroke_fill=(0, 0, 0, 150))
+                d.text((x, cy + rise), w, font=fh, fill=(255, 255, 255, a),
+                       stroke_width=stroke, stroke_fill=(8, 10, 14, 235))
+            x += text_w(w + " ", fh)
             i += 1
-        y += int(fit_size * 1.13)
+        cy += line_h
 
-    # accent bar grows with the reveal
-    bw = int((W - margin * 2) * min(1.0, p / 0.7))
+    # accent bar grows with the reveal (짧게 유지 — 넓은 막대는 싸구려로 읽힌다)
+    by = y + block_h + 10 if lines else y
+    bar_max = min(260, W - MARGIN * 2)
+    bw = int(bar_max * min(1.0, max(0.0, (p - 0.1) / 0.6))) if lines else 0
     if bw > 0:
-        d.rectangle([margin, y + 18, margin + bw, y + 26], fill=accent + (235,))
+        d.rounded_rectangle([MARGIN, by, MARGIN + bw, by + bar_h], radius=bar_h // 2,
+                            fill=accent + (240,))
+
+    if footer:
+        # 대가성 고지 같은 법정 문구 — 자막 밴드 아래, 쇼츠 UI 위(1574)에 둔다
+        ff = font("Bold", 26)
+        flines = wrap_paragraph(footer, ff, W - MARGIN * 2)[:2]
+        for i, ln in enumerate(flines):
+            d.text((MARGIN, 1476 + i * 32), ln, font=ff, fill=(176, 182, 194, 220),
+                   stroke_width=2, stroke_fill=(0, 0, 0, 140))
     return layer
 
 
@@ -323,29 +457,12 @@ PRESETS.update({
                        shake=0.0, shutter=0.0, ease="inout"),
     "sway_left":  dict(z0=1.05, z1=1.06, p0=(0.0, 0.0), p1=(0.0, 0.0), rot=-0.9,
                        shake=0.7, shutter=0.8, ease="inout"),
-})
+    # [retention] 첫 0.4초에 붙는 스냅 푸시 — 이징을 뒤로 몰아 시작이 빠르다
+    "snap_push":  dict(z0=1.10, z1=1.00, p0=(0.0, 0.0), p1=(0.0, 0.0), rot=0.0,
+                       shake=0.0, shutter=0.6, ease="out"),})
 
 
-# [upgrade] ---- karaoke captions (word-synced, the thing viewers judge editors on)
-def _fit_words(words, fnt, max_w):
-    lines = [[]]
-    cur = 0
-    probe = ImageDraw.Draw(Image.new("RGB", (8, 8)))
-    for w in words:
-        width = int(probe.textlength(w + " ", font=fnt))
-        if lines[-1] and cur + width > max_w:
-            lines.append([w])
-            cur = width
-        else:
-            lines[-1].append(w)
-            cur += width
-    keep = [ln for ln in lines if ln][:3]
-    for ln in keep:
-        if sum(len(x) + 1 for x in ln) > 0 and len(ln) == 1 and len(ln[0]) > 12:
-            pass
-    return keep
-
-
+# ------------------------------------------------------------- karaoke captions
 def word_times(text: str):
     """(char_start, char_end, t0, t1) per word, weighted by spoken length."""
     words = text.split()
@@ -359,61 +476,84 @@ def word_times(text: str):
     return out
 
 
+def caption_layout(caption: str, size: int = 60, max_w: int | None = None, max_lines: int = 3):
+    """캡션 줄/폰트 — fit_head 와 같은 규칙(어절 우선, 넘으면 축소)."""
+    max_w = int(max_w or (W - MARGIN * 2))
+    return head_layout([caption], size, max_w, max_lines, min_size=max(34, int(size * 0.72)))
+
+
 def caption_box(caption: str, head_size: int = 64, y: int = 1540,
-                max_w: int = 840, margin: int = 84):
-    fh = font("Black", head_size)
-    lines = _fit_words(caption.split(), fh, max_w)
-    h = int(head_size * 1.22) * max(1, len(lines))
-    return (margin, y, margin + max_w, y + h)
+                max_w: int | None = None, margin: int = MARGIN):
+    lines, s, fh = caption_layout(caption, head_size, max_w)
+    h = int(round(s * LINE_H)) * max(1, len(lines))
+    return (margin, y, W - margin, y + h)
+
+
+def _word_owner(lines: list[str], src_words: list[str]) -> list[list[int]]:
+    """줄별 단어가 원본 몇 번째 단어인지 — 어절 쪼김(head_layout 이 긴 어절을 자를 때)도 추적."""
+    owners: list[list[int]] = []
+    i, consumed = 0, 0
+    for line in lines:
+        row = []
+        for w in line.split():
+            row.append(min(i, len(src_words) - 1))
+            consumed += len(w)
+            if i < len(src_words) - 1 and consumed >= len(src_words[i]):
+                i += 1
+                consumed = 0
+        owners.append(row)
+    return owners
 
 
 def kinetic_subtitle(caption: str, p: float, accent=(255, 214, 64),
-                     y: int = 1540, size: int = 64, max_w: int = 840,
+                     y: int = 1540, size: int = 64, max_w: int | None = None,
                      stroke: int = 6) -> Image.Image:
-    """Whole phrase visible, the word being spoken lit up in the accent color."""
+    """Whole phrase visible, the word being spoken lit up in the accent color.
+
+    한 가지 크기만 쓴다: 단어마다 폰트 크기를 바꾸면 폭이 흔들려 줄이 넘치고,
+    PIL 폰트 캐시가 단어 수만큼 늘어나 렌더가 OOM 으로 죽는다(2026-11-30 실사고).
+    """
     layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
-    words = caption.split()
-    if not words:
+    src = caption.split()
+    if not src:
         return layer
-    fh = font("Black", size)
-    fs = font("Bold", size)
-    lines = _fit_words(words, fh, max_w)
+    lines, s, fh = caption_layout(caption, size, max_w)
+    owners = _word_owner(lines, src)
     timing = word_times(caption)
     p = min(1.0, max(0.0, p))
     active = 0
-    for i, (_, _, t0, t1) in enumerate(timing):
+    for i, (_, _, t0, _t1) in enumerate(timing):
         if t0 <= p:
             active = i
-    margin = 84
+    stroke = max(3, int(s * 0.09))
     cy = y
-    flat = 0
-    for line in lines:
-        x = margin
-        for w in line:
-            t0, t1 = timing[flat][2], timing[flat][3]
-            seen = p >= t0 - 1e-6
-            hot = seen and (p < t1 or flat == active)
-            # two font sizes only: a per-frame size key made PIL cache a font
-            # for every word of every frame and OOM-killed the render
-            f = font("Black", size + 4) if hot else fs
-            fill = (255, 255, 255, 255 if seen else 90)
+    line_h = int(round(s * LINE_H))
+    for li, line in enumerate(lines):
+        line_words = line.split()
+        width = sum(text_w(w + " ", fh) for w in line_words)
+        x = max(MARGIN, (W - int(width)) // 2)      # 캡션은 가운데 정렬이 읽기 좋다
+        for wi, w in enumerate(line_words):
+            idx = owners[li][wi]
+            seen = p >= timing[idx][2] - 1e-6
+            hot = seen and idx == active
+            fill = (255, 255, 255, 255 if seen else 120)
             if hot:
                 fill = tuple(accent) + (255,)
-            d.text((x + 3, cy + 4), w, font=f, fill=(0, 0, 0, 170),
-                   stroke_width=stroke, stroke_fill=(0, 0, 0, 170))
-            d.text((x, cy), w, font=f, fill=fill,
-                   stroke_width=stroke, stroke_fill=(0, 0, 0, 210))
-            x += int(d.textlength(w + " ", font=f))
-            flat += 1
-        cy += int(size * 1.22)
+            d.text((x, cy + 4), w, font=fh, fill=(0, 0, 0, 165),
+                   stroke_width=stroke, stroke_fill=(0, 0, 0, 165))
+            d.text((x, cy), w, font=fh, fill=fill,
+                   stroke_width=stroke, stroke_fill=(6, 8, 12, 225))
+            x += int(text_w(w + " ", fh))
+        cy += line_h
     return layer
 
 
 def caption_band(caption: str, p: float, accent=(255, 214, 64), y: int = 1540,
-                 size: int = 64) -> Image.Image:
+                 size: int = 64, max_w: int | None = None) -> Image.Image:
     layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    l, t, r, b = caption_box(caption, size, y)
-    ImageDraw.Draw(layer).rounded_rectangle([l - 22, t - 14, r + 22, b + 14], 18,
-                                            fill=(0, 0, 0, 120))
-    return Image.alpha_composite(layer, kinetic_subtitle(caption, p, accent, y, size))
+    l, t, r, b = caption_box(caption, size, y, max_w)
+    lines, s, _f = caption_layout(caption, size, max_w)
+    l, r = MARGIN - 18, W - MARGIN + 18
+    ImageDraw.Draw(layer).rounded_rectangle([l, t - 12, r, b + 12], 18, fill=(0, 0, 0, 118))
+    return Image.alpha_composite(layer, kinetic_subtitle(caption, p, accent, y, size, max_w))

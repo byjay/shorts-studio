@@ -77,11 +77,30 @@ def _normalize(p: dict) -> dict:
         price_krw=int(o.get("price_krw") or 0), rank_pos=0,
         selling_point=(f"{disc}% 할인" if disc else "") or (o.get("category") or "기본 구성"),
         keyword=p.get("keyword") or "",
-        image_url=str(o.get("image_url") or "").replace("212x212ex", "492x492ex"),
+        image_url=large_image_url(str(o.get("image_url") or "")),
         affiliate_url=o.get("affiliate_url") or "", product_url=o.get("url") or "",
         commission_rate=o.get("commission_rate"), discount_pct=disc,
         checked_at=o.get("checked_at") or p.get("collected_at") or "",
         origin_price_krw=(o.get("extras") or {}).get("origin_price_krw") or 0)
+
+
+# ------------------------------------------------------------ 상품 사진 해상도
+def large_image_url(url: str, size: int = 1000) -> str:
+    """쿠팡 CDN 썸네일 URL 의 기하(`212x212ex`)를 큰 값으로 바꿔 고해상도를 받아온다.
+
+    2026-12-01 실측: `thumbnail4.coupangcdn.com/thumbnails/remote/{W}x{H}ex/...` 는
+    212/492/780/1000/1200/1600/2000 을 모두 200 으로 돌려주고, `thumbnails/remote`
+    접두사를 뺀 원본 경로는 해당 상품의 진짜 원본(예: 1000x1000)이다. CDN 이
+    업스케일해 주는 위쪽 구간은 디테일이 늘지 않으므로(라플라시안 분산 592→30)
+    기본은 1000, 원본 크기를 넘겨 달라고 하지 않는다.
+    """
+    if not url or "coupangcdn" not in url:
+        return url
+    import re
+    m = re.search(r"/thumbnails/remote/(\d+)x(\d+)ex/", url)
+    if m:
+        return url[:m.start()] + f"/thumbnails/remote/{size}x{size}ex/" + url[m.end():]
+    return url
 
 
 def pick(products: list[dict], limit: int, ids: list[str] | None = None) -> list[dict]:
@@ -225,7 +244,13 @@ def build_item(product: dict, index: int, run: str, intel: dict | None = None) -
 
 # ---------------------------------------------------------------- 사진
 def photo_for(product: dict, cache: Path, *, download: bool = True) -> tuple[Path | None, str]:
-    """상품 실물 사진 경로. 없으면 (None, 'none') — 카드로 대체한다."""
+    """상품 실물 사진 경로. 없으면 (None, 'none') — 플레이트만으로 간다.
+
+    2026-12-01 수리: 212/492 px 썸네일을 1080 px 로 강제 확대하면 뭉개진다.
+    URL 기하를 1000x1000ex 로 올려 받고, 받은 실제 크기를 `photo_source` 에 남긴다
+    (예: `crawled:1000x1000`). 원본이 492 px 뿐인 상품은 492 로 남고, 그 사실이
+    렌더 로그·QA 에 보인다 — 작은 사진을 큰 사진이라고 하지 않는다.
+    """
     pid = str(product.get("id") or "")
     local = [PHOTO_DIR / f"{pid}.jpg", PHOTO_DIR / f"{pid}.png", cache / f"{pid}.jpg"]
     for path in local:
@@ -233,19 +258,34 @@ def photo_for(product: dict, cache: Path, *, download: bool = True) -> tuple[Pat
             return path, "local"
     url = str(product.get("image_url") or product.get("thumbnail") or "")
     if url and download:
-        try:
-            cache.mkdir(parents=True, exist_ok=True)
-            target = cache / f"{pid}.jpg"
-            req = urllib.request.Request(url, headers={"User-Agent": UA, "Referer": "https://www.coupang.com/"})
-            with urllib.request.urlopen(req, timeout=20) as res:
-                data = res.read(4_000_000)
-            target.write_bytes(data)
-            from PIL import Image
+        from PIL import Image
 
-            Image.open(target).verify()
-            return target, "crawled"
-        except Exception:  # noqa: BLE001 — 이미지 실패는 카드로 내려간다
-            return None, "download_failed"
+        cache.mkdir(parents=True, exist_ok=True)
+        target = cache / f"{pid}.jpg"
+        last_err = ""
+        for candidate in (large_image_url(url, 1000), url):
+            try:
+                req = urllib.request.Request(candidate, headers={"User-Agent": UA,
+                                                                 "Referer": "https://www.coupang.com/"})
+                with urllib.request.urlopen(req, timeout=25) as res:
+                    data = res.read(6_000_000)
+                target.write_bytes(data)
+                im = Image.open(target)
+                im.verify()
+                im = Image.open(target)
+                if max(im.size) < 200:
+                    raise ValueError(f"too small {im.size}")
+                # 알파 팩샷은 JPEG 로 변환하지 않고 PNG 로 남긴다(흰 배경에 눌러 깔려면 알파가 필요)
+                if im.mode in ("RGBA", "LA", "P"):
+                    png = target.with_suffix(".png")
+                    im.convert("RGBA").save(png)
+                    target.unlink(missing_ok=True)
+                    target = png
+                return target, f"crawled:{im.size[0]}x{im.size[1]}"
+            except Exception as exc:  # noqa: BLE001 — 다음 후보 URL 로
+                last_err = f"{type(exc).__name__}: {exc}"[:120]
+                continue
+        return None, f"download_failed:{last_err}"
     return None, "none"
 
 
@@ -288,29 +328,75 @@ def voice_scenes(beats: list[dict], out_dir: Path) -> tuple[list[dict], str]:
 
 
 # ---------------------------------------------------------------- 에피소드
+#: 비트별 룩 — 훅은 펀치(스냅 줌 + 플래시 컷), 나머지는 제품 스튜디오 카드.
+LOOK_BY_BEAT = {"hook": "product_studio", "value": "product_studio", "proof": "product_studio",
+                "review": "product_studio", "cta": "product_studio"}
+#: 카메라 무빙도 비트마다 — 같은 카드가 5번 반복되지 않게.
+MOTION_BY_BEAT = {"hook": "snap_push", "value": "dolly_zoom", "proof": "push_in",
+                  "review": "pull_out", "cta": "dolly_zoom"}
+#: 헤드라인은 대본이 아니라 '라벨'이다 — 자막(대본 전문)과 겹쳐 두 번 읽히지 않게.
+#: 훅은 라벨을 비우고 자막을 크게(76 px) 써서 "한 문장이 화면을 지배"하게 한다.
+HEADLINE = {"hook": "", "value": "한 가지면 됩니다", "proof": "가격 근거",
+            "review": "아쉬운 점 1가지", "cta": "프로필 링크 1번"}
+
+
+def disclosure_for(item: dict) -> str:
+    """대가성 고지 문구 — 대본 비트 → 스레드 → 릴스 → 블로그 순으로 찾는다(없으면 빈 값).
+
+    고지 문장만 따로 떨어져 있는 줄을 먼저 쓰고, 없으면 "쿠팡 파트너스" 부터 문장 끝까지
+    잘라 쓴다(대본 CTA 비트는 홍보 문장과 고지가 한 줄에 붙어 있는 경우가 많다).
+    """
+    cands: list[str] = []
+    for key in ("threads", "reels", "blog"):
+        block = item.get(key) or {}
+        if isinstance(block, dict):
+            cands.extend(str(block.get(k) or "") for k in ("text", "caption", "body"))
+    for b in (item.get("script") or {}).get("beats") or []:
+        cands.append(str(b.get("text") or ""))
+    lines = [ln.strip() for c in cands for ln in str(c).splitlines() if "파트너스" in ln]
+    for ln in lines:                                  # 고지만 따로 있는 줄이 가장 깔끔하다
+        if ln.startswith("쿠팡 파트너스"):
+            return ln[:70]
+    for ln in lines:
+        i = ln.find("쿠팡 파트너스")
+        if i < 0:
+            i = max(0, ln.find("파트너스"))
+        tail = ln[i:]
+        end = tail.find("다.")
+        return tail[:end + 2] if 0 < end < 62 else tail[:62]
+    return ""
+
+
 def episode_for(item: dict, photo: Path | None, audios: list[dict], out_root: Path) -> dict:
     beats = item["script"]["beats"]
-    disclosure = next((ln for ln in (item["threads"]["text"] or "").splitlines() if "파트너스" in ln), "")
-    cards = out_root / "cards" / item["link"]["slug"]
+    disclosure = disclosure_for(item)
+    plates = out_root / "cards" / item["link"]["slug"]
     scenes = []
     audio_by_index = {row["index"]: row["audio"] for row in audios}
     for i, beat in enumerate(beats):
         beat_id = beat.get("id", f"b{i}")
         accent = RI.ACCENT.get(beat_id, RI.ACCENT["value"])
-        card = RI.make_card(
-            beat.get("text", ""), cards / f"{i:02d}.png",
-            kicker=f"{item.get('category', '')} · {i + 1}/{len(beats)}", accent=accent,
-            index=i, total=len(beats), footer=disclosure if beat_id == "cta" else "",
-            price_badge=f"{item['price_krw']:,}원" if beat_id == "proof" else "",
-            photo=photo if i == 0 else None)          # 첫 비트에만 실물 사진을 크게
-        scenes.append(dict(kind="still", asset=str(card), motion=RI.MOTION[i % len(RI.MOTION)],
-                           line=beat.get("text", ""), onscreen=RI.ONSCREEN.get(beat_id, ""),
+        # 글자는 플레이트에 굽지 않는다 — 카메라가 잘라내면 끝이 잘린 글자가 남는다.
+        # 대신 비트마다 그림만 다른 플레이트(훅은 큰 히어로 카드)를 만들고,
+        # 텍스트는 파이프라인 타입 레이어가 80 px 여백을 지켜 그린다.
+        plate = RI.make_plate(plates / f"{i:02d}.png", photo=photo, accent=accent,
+                              hero=(i == 0))
+        scenes.append(dict(kind="still", asset=str(plate),
+                           motion=MOTION_BY_BEAT.get(beat_id, RI.MOTION[i % len(RI.MOTION)]),
+                           look=LOOK_BY_BEAT.get(beat_id), accent=accent,
+                           transition="flash_punch" if i == 1 else "",
+                           line=beat.get("text", ""),
+                           onscreen=HEADLINE.get(beat_id, ""),
+                           kicker=f"{item.get('category', '')} · {i + 1}/{len(beats)}".strip(" ·"),
+                           badge=f"{item['price_krw']:,}원" if beat_id == "proof" and item.get("price_krw") else "",
+                           footer=disclosure if beat_id == "cta" else "",
+                           caption_size=76 if beat_id == "hook" else 0,
                            sfx=RI.SFX[i % len(RI.SFX)], audio=audio_by_index.get(i, "")))
     return dict(id=item["link"]["slug"], title=item.get("blog", {}).get("title") or item.get("name", ""),
                 angle="factory-v4", hook=beats[0].get("text", "") if beats else "",
                 narration=" ".join(b.get("text", "") for b in beats),
                 cta=beats[-1].get("text", "") if beats else "", bpm=96, captions=True,
-                safe_overlay="shorts", scenes=scenes,
+                scenes=scenes,
                 duration_s=sum(float(b.get("seconds") or 0) for b in beats) or 20.0,
                 fp=f"factory:{item.get('item_id', '')}")
 

@@ -33,6 +33,7 @@ from studio import audio_bed as bed_kit  # noqa: E402
 from studio import motion as M  # noqa: E402
 from studio import mixer  # [upgrade]
 from studio import presets as P  # [upgrade]
+from studio import timing as T  # [timing] 손그림 타법(2·3프레임)·홀드
 from studio import qa as QA  # noqa: E402
 from studio.assets import resolve  # noqa: E402,F401  (re-exported for callers)
 from studio.ledger import Ledger  # noqa: E402
@@ -165,6 +166,85 @@ def sfx_signal(name):
 
 # --------------------------------------------------------------------- render
 
+def scene_look(scene: dict) -> dict:
+    """장면 룩 + 장면별 accent 덮어쓰기(한 편 안에서 색을 바꾸지 않을 때 쓴다)."""
+    lk = P.look_for_scene(scene)
+    if scene.get("accent"):
+        lk = dict(lk, accent=tuple(scene["accent"]))
+    return lk
+
+
+def type_plan(sc: dict, lk: dict, captions: bool) -> dict:
+    """한 장면의 텍스트 배치를 계산한다 — 줄바꿈·자막 밴드·헤드라인 y 를 함께.
+
+    핵심: 헤드라인 줄 수는 **소스 문자열이 아니라 줄바꿈 후 줄 수**다. 소스 줄 수로
+    자리를 계산하면 두 줄로 접힌 헤드라인이 자막 밴드 아래로 밀려 가려졌다(2026-12-01).
+    """
+    head = [h for h in str(sc.get("onscreen", "")).split(" · ") if h] or [""]
+    head_size = int(lk.get("head_size", 92))
+    line = (sc.get("line") or "").strip()
+    cap_size = int(sc.get("caption_size") or lk.get("caption_size") or 60)
+    cap_y, cap_n = None, 0
+    if captions and line:
+        cap_ls, cs, _f = M.caption_layout(line, cap_size)
+        cap_n = len(cap_ls)                     # cap_lines 는 **줄 수(int)** 로 돌려준다
+        cap_y = P.caption_y(cap_size, lines=max(1, cap_n))
+    room = (cap_y - 40 if cap_y else P.safe_bottom("universal")) - 940
+    max_lines = max(1, min(3, int(room / (head_size * M.LINE_H))))
+    lines, hs, _fh = M.head_layout(head, head_size, M.W - M.MARGIN * 2, max_lines=max_lines)
+    ty = P.type_y(lk, lines=max(1, len(lines)))
+    if cap_y:
+        # 헤드라인 블록 + 액센트 바(26 px) + 간격(30 px)이 자막 밴드 위에 들어간다
+        ty = min(ty, cap_y - int(hs * M.LINE_H) * max(1, len(lines)) - 56)
+    return dict(head=head, head_size=hs, lines=len(lines), ty=ty, cap_y=cap_y,
+                cap_lines=cap_n, cap_size=cap_size,
+                kicker=str(sc.get("kicker", "") or ""), badge=str(sc.get("badge", "") or ""),
+                footer=str(sc.get("footer", "") or ""))
+
+
+def compose_frame(now: float, timeline, cams, scenes, staged, looks,
+                  captions: bool = True, safe_platform: str | None = None) -> Image.Image:
+    """이 시각의 완성 프레임 1장(카메라 → 그레이드 → 타입 → 자막)."""
+    live = []
+    for i, (s0, s1, d) in enumerate(timeline):
+        if s0 - 1e-6 <= now < s1:
+            live.append((i, (now - s0) / d, cams[i].frame((now - s0) / d)))
+    if len(live) >= 2:
+        (i0, p0, a), (i1, p1, b) = live[0], live[1]
+        k = min(1.0, (now - timeline[i1][0]) / XFADE)
+        # 장면이 전환을 직접 지정하면 그 것이 우선 — 리텐션 컷(flash_punch)은
+        # 훅 → 본문 같은 특정 컷에만 넣고 싶을 때 쓴다.
+        trans = scenes[i1].get("transition") or looks[i1].get("transition") or "crossfade"
+        im = P.mix_frames(a, b, trans, k)
+        idx, pp = (i1, p1) if k > 0.25 else (i0, p0)
+    else:
+        idx, pp, im = live[0][0], live[0][1], live[0][2]
+    sc, is_cap, lk = scenes[idx], staged[idx][1], looks[idx]
+    accent = tuple(lk.get("accent") or (255, 214, 64))
+    bottom, start = lk.get("scrim") or ((0.62, 0.64) if is_cap else (0.55, 0.45))
+    im = M.grade(im, grain=1.6, seed=int(now * FPS), bottom=bottom, start=start)
+    plan = type_plan(sc, lk, captions)
+    # [timing] 타입 리빌을 손그림 타법으로 내린다. 30fps 연속 보간은 '템플릿'으로 읽히고,
+    # 2프레임 타법(f//2)은 한 장을 2프레임 보여주는 셀 애니메이션 리듬을 만든다.
+    # `hand_drawn: false` 를 장면/look 에 두면 끈다. 자막은 가독성 때문에 그대로 둔다.
+    hand = sc.get("hand_drawn", lk.get("hand_drawn", True)) is not False
+    pp_type = T.profile("type").p(pp, max(1, int(round(timeline[idx][2] * FPS)))) if hand else pp
+    layer = M.kinetic_type(plan["kicker"], plan["head"], pp_type, y=plan["ty"],
+                           head_size=int(lk.get("head_size", 92)),
+                           kicker_size=int(lk.get("kicker_size", 40)),
+                           accent=accent, bottom=plan["cap_y"], badge=plan["badge"],
+                           footer=plan["footer"])
+    im = Image.alpha_composite(im.convert("RGBA"), layer).convert("RGB")
+    if plan["cap_y"]:
+        band = M.caption_band((sc.get("line") or "").strip(), pp, accent=accent,
+                              y=plan["cap_y"], size=plan["cap_size"])
+        im = Image.alpha_composite(im.convert("RGBA"), band).convert("RGB")
+    if safe_platform:
+        im = Image.alpha_composite(im.convert("RGBA"),
+                                   P.safe_zone_overlay(safe_platform)).convert("RGB")
+    return im
+
+
 def _feed_frames(proc, n_frames: int, timeline, cams, scenes, staged,
                  looks=None, captions: bool = True, safe_platform: str | None = None) -> None:
     """Write every rendered frame into the encoder's stdin.
@@ -174,44 +254,32 @@ def _feed_frames(proc, n_frames: int, timeline, cams, scenes, staged,
     sets `captions: false`), clipped to the platform safe zone — no longer one
     hard-coded crossfade for every Short.
     """
-    looks = looks or [P.look_for_scene(sc) for sc in scenes]
+    looks = looks or [scene_look(sc) for sc in scenes]
     for f in range(n_frames):
-        now = f / FPS
-        live = []
-        for i, (s0, s1, d) in enumerate(timeline):
-            if s0 - 1e-6 <= now < s1:
-                live.append((i, (now - s0) / d, cams[i].frame((now - s0) / d)))
-        if len(live) >= 2:
-            (i0, p0, a), (i1, p1, b) = live[0], live[1]
-            k = min(1.0, (now - timeline[i1][0]) / XFADE)
-            im = P.mix_frames(a, b, looks[i1].get("transition") or "crossfade", k)
-            idx, pp = (i1, p1) if k > 0.25 else (i0, p0)
-        else:
-            idx, pp, im = live[0][0], live[0][1], live[0][2]
-        sc, is_cap, lk = scenes[idx], staged[idx][1], looks[idx]
-        bottom, start = lk.get("scrim") or ((0.62, 0.64) if is_cap else (0.55, 0.45))
-        im = M.grade(im, grain=1.6, seed=f, bottom=bottom, start=start)
-        head = sc.get("onscreen", "").split(" · ") or [""]
-        ty = P.type_y(lk, lines=max(1, len(head)))
-        cap_y = None
-        if captions and (sc.get("line") or "").strip():
-            cb = M.caption_box(sc["line"].strip(), 60, 0)
-            cap_y = P.caption_y(60, lines=max(1, round((cb[3] - cb[1]) / 73.2)))
-            ty = min(ty, cap_y - int(lk.get("head_size", 70) * 1.13 * max(1, len(head))) - 56)
-        layer = M.kinetic_type(sc.get("kicker", "기사클럽"), head, pp, y=ty,
-                               head_size=lk.get("head_size", 92),
-                               kicker_size=lk.get("kicker_size", 40),
-                               accent=tuple(lk.get("accent") or (255, 214, 64)))
-        im = Image.alpha_composite(im.convert("RGBA"), layer).convert("RGB")
-        if captions and (sc.get("line") or "").strip():
-            band = M.caption_band(sc["line"].strip(), pp,
-                                  accent=tuple(lk.get("accent") or (255, 214, 64)),
-                                  y=cap_y, size=60)
-            im = Image.alpha_composite(im.convert("RGBA"), band).convert("RGB")
-        if safe_platform:
-            im = Image.alpha_composite(im.convert("RGBA"),
-                                       P.safe_zone_overlay(safe_platform)).convert("RGB")
-        proc.stdin.write(im.tobytes())
+        proc.stdin.write(compose_frame(f / FPS, timeline, cams, scenes, staged, looks,
+                                       captions=captions, safe_platform=safe_platform).tobytes())
+
+
+def _screen_safe(preset: str, is_cap: bool) -> str:
+    # never crash-zoom or whip a product screen: the UI text must stay readable
+    if is_cap and preset in ("crash_zoom", "whip_pan", "handheld"):
+        return "push_in"
+    # 카드 플레이트도 같은 이유로 강한 팬/휩은 피한다(가장자리가 드러나고
+    # 제품이 화면 밖으로 나간다). 첫 컷의 펀치는 타입과 플래시 컷이 만든다.
+    if not is_cap and preset in ("whip_pan", "crash_zoom"):
+        return "snap_push"
+    return preset
+
+
+def mount(scenes: list[dict]):
+    """장면 → (플레이트, 룩, 카메라). 렌더와 프레임 미리보기가 같은 것을 쓴다."""
+    staged = [stage(sc) for sc in scenes]
+    looks = [scene_look(sc) for sc in scenes]
+    cams = [M.Camera(im, _screen_safe(sc.get("motion") or lk.get("camera") or "push_in", is_cap), i,
+                     overscan=1.02 if is_cap else (1.03 if sc.get("kind") == "still" else 1.14),
+                     max_zoom=1.06 if sc.get("kind") == "still" else None)
+            for i, ((im, is_cap), sc, lk) in enumerate(zip(staged, scenes, looks))]
+    return staged, looks, cams
 
 
 def render(short: dict, wdir: str, out_path: str, ledger: Ledger, run_id: str) -> dict:
@@ -272,17 +340,7 @@ def render(short: dict, wdir: str, out_path: str, ledger: Ledger, run_id: str) -
         w.writeframes((stereo * 32767).astype(np.int16).tobytes())
 
     # 3) frames
-    staged = [stage(sc) for sc in scenes]
-    def screen_safe(preset: str, is_cap: bool) -> str:
-        # never crash-zoom or whip a product screen: the UI text must stay readable
-        if is_cap and preset in ("crash_zoom", "whip_pan", "handheld"):
-            return "push_in"
-        return preset
-
-    looks = [P.look_for_scene(sc) for sc in scenes]  # [upgrade]
-    cams = [M.Camera(im, screen_safe(sc.get("motion") or lk.get("camera") or "push_in", is_cap), i,
-                     overscan=1.02 if is_cap else 1.14)
-            for i, ((im, is_cap), sc, lk) in enumerate(zip(staged, scenes, looks))]
+    staged, looks, cams = mount(scenes)  # [upgrade]
     cmd = [ffmpeg(), "-y", "-loglevel", "error",
            "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{M.W}x{M.H}",
            "-r", str(FPS), "-i", "-", "-i", wav_path,
@@ -297,10 +355,13 @@ def render(short: dict, wdir: str, out_path: str, ledger: Ledger, run_id: str) -
            "-shortest", out_path]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     n_frames = int(round(total * FPS))
+    # 안전영역 가이드는 편집 확인용이다(SHORTS_SAFE_OVERLAY=shorts 일 때만).
+    # 예전에는 대본의 safe_overlay 가 그대로 최종 영상에 빨간 박스로 구워졌다.
+    overlay = os.environ.get("SHORTS_SAFE_OVERLAY") or None
     try:
         _feed_frames(proc, n_frames, timeline, cams, scenes, staged,
                          looks=looks, captions=short.get("captions", True) is not False,
-                         safe_platform=short.get("safe_overlay"))  # [upgrade]
+                         safe_platform=overlay)  # [upgrade]
     except BrokenPipeError:
         # 인코더가 먼저 끝났더라도 이미 쓴 프레임은 남는다. 아래에서 rc 를 확인한다.
         pass
