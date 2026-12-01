@@ -30,13 +30,26 @@ def _clean(text: str) -> str:
 
 
 def _cut(text: str, limit: int) -> str:
+    """길이 제한 컷 — **단어 중간에서 끊지 않는다**(2026-12-01 검수).
+
+    실측: 상품명이 `OYEAH 다용도 핸디형 4…` 처럼 잘려 화면·자막에 그대로 나가고,
+    말줄임표 뒤에 마침표가 붙어 `….` 가 되는 문장도 있었다. 상품명·제목은 쉼표로
+    항목이 나뉘는 경우가 많아 쉼표·가운데점 경계를 먼저 쓰고, 그런 경계가 없을
+    때만 어절 경계 + 말줄임표로 내려간다.
+    """
     s = _clean(text)
     if len(s) <= limit:
         return s
-    cut = s[:limit]
-    if " " in cut:
-        cut = cut[: cut.rfind(" ")]
-    return cut.rstrip(" ,·-") + "…"
+    window = s[:limit]
+    for sep in (",", "·", "/"):
+        i = window.rfind(sep)
+        if i >= max(6, limit // 3):
+            head = window[:i].rstrip(" ,·/-\u2026")
+            if head:
+                return head
+    if " " in window:
+        window = window[: window.rfind(" ")]
+    return window.rstrip(" ,·-/\u2026") + "…"
 
 
 # ---------------------------------------------------------------- 프롬프트
@@ -271,8 +284,9 @@ def template(product: dict, intel: dict | None = None) -> list[dict]:
     change = str(intel.get("before_after_effect") or "").rstrip(".")
     target = str(intel.get("target_who") or "").rstrip(".")
     bad = str(intel.get("drawback") or "").rstrip(".")
-    hook = ((f"{head} {price:,}원. {core} 하나로 끝납니다" if price and core
-             else f"{head}. {core} 하나로 끝납니다" if core else head))
+    hook = ((f"{head}{'' if head.endswith('…') else '.'} {price:,}원. {core} 하나로 끝납니다"
+             if price and core
+             else f"{head}{'' if head.endswith('…') else '.'} {core} 하나로 끝납니다" if core else head))
     pros_text = ". ".join([p for p in pros[:3] if p]) or "리뷰에서 강점으로 꼽힌 구성이 알찬 편"
     if change and change not in pros_text:
         pros_text = _add_sentence(pros_text, change)

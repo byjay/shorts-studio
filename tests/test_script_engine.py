@@ -129,3 +129,23 @@ class ScreenMaterialTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CutBoundaryTest(unittest.TestCase):
+    """길이 제한 컷이 단어·문장을 망가뜨리지 않는다 — 2026-12-01 검수."""
+
+    def test_short_name_is_untouched(self):
+        from studio import script_engine as SE
+        self.assertEqual(SE._cut("탐사 실속형 배변패드, 100개입, 1개", 22),
+                         "탐사 실속형 배변패드, 100개입, 1개")
+
+    def test_comma_boundary_is_preferred_without_ellipsis(self):
+        from studio import script_engine as SE
+        out = SE._cut("가나다라마바사, 아자차카타파하, 1개", 18)
+        self.assertNotIn("…", out)
+        self.assertTrue("가나다라마바사" in out, out)
+
+    def test_ellipsis_never_precedes_a_period(self):
+        from studio import script_engine as SE
+        out = SE._cut("OYEAH 다용도 핸디형 4 in 1 무선 진공청소기, 화이트", 22)
+        self.assertNotIn("….", out)
