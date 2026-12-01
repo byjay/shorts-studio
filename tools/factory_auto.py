@@ -455,7 +455,7 @@ def fit_audio_to_beats(audios: list[dict], beats: list[dict], *, max_ratio: floa
 
 
 def produce(product: dict, index: int, run: str, root: Path,
-            deadline: float | None = None) -> dict:
+            deadline: float | None = None, force: bool = False) -> dict:
     """한 상품을 대본 → 더빙 → 카드 → 렌더 → QA 까지.
 
     단계 산출물을 `state/factory/staging/<상품ID>/` 에 체크포인트한다.
@@ -694,7 +694,7 @@ def report_worker(rows: list[dict], api: str, token: str) -> dict:
 def run(limit: int = 1, *, dry: bool = False, report: bool = False,
         photo_dir: str = "", publish_mode: str = "dry",
         channels: list[str] | None = None, products_path: str = "",
-        ids: list[str] | None = None) -> dict:
+        ids: list[str] | None = None, force: bool = False) -> dict:
     global PHOTO_DIR
     if photo_dir:
         PHOTO_DIR = Path(photo_dir)
@@ -709,8 +709,14 @@ def run(limit: int = 1, *, dry: bool = False, report: bool = False,
     root = STATE / "runs" / run_id
     deadline = (time.time() + TIME_BUDGET) if TIME_BUDGET else None
     rows, pending = [], []
+    if force:
+        # 일괄 재렌더: 예전 플레이트·episode 체크포인트를 버리고 이번 소스로 다시 만든다.
+        import shutil as _sh
+
+        for p in picked:
+            _sh.rmtree(_stage_dir(p), ignore_errors=True)
     for i, p in enumerate(picked):
-        out = produce(p, i, run_id, root, deadline=deadline)
+        out = produce(p, i, run_id, root, deadline=deadline, force=force)
         if out.get("pending"):
             pending.append(out)
             if out.get("stage") == "prep":
@@ -768,12 +774,15 @@ def main(argv=None) -> int:
     ap.add_argument("--channels", action="append", default=None)
     ap.add_argument("--products", default="", help="상품 DB/제휴 수집 JSON 경로(기본: work/product_db_1000)")
     ap.add_argument("--ids", default="", help="상품ID 쉼표 목록 — 지정 상품만")
+    ap.add_argument("--force", action="store_true",
+                    help="기존 단계 체크포인트를 버리고 다시 렌더(타이포·플레이트 수리 후 일괄 재렌더)")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
     out = run(args.limit, dry=args.dry, report=args.report, photo_dir=args.photo_dir,
               publish_mode=args.publish_mode, channels=args.channels,
               products_path=args.products,
-              ids=[x.strip() for x in args.ids.split(",") if x.strip()] or None)
+              ids=[x.strip() for x in args.ids.split(",") if x.strip()] or None,
+              force=args.force)
     print(json.dumps(out, ensure_ascii=False, indent=1))
     return 0 if out.get("ok") else 1
 
