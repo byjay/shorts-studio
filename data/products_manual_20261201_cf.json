@@ -1,0 +1,2582 @@
+{
+ "schema": "affiliate.products_multi/1",
+ "generated_at": "2026-12-01T20:30:00+09:00",
+ "note": "Cloudflare shorts-crawler 가 D1/R2 에 적재한 실제 쿠팡 상품 이미지 95건. 가격은 아직 미수집(0).",
+ "networks": [
+  {
+   "name": "coupang",
+   "label": "쿠팡",
+   "status": "PARTIAL",
+   "status_label": "이미지 수집 완료·가격 미수집",
+   "products": 95,
+   "offers": 95
+  }
+ ],
+ "products": [
+  {
+   "product_id": "4286076",
+   "name": "세븐스제너레이션 내추럴 디쉬 리퀴드 주방세제 1.47L 4개",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "4286076",
+     "name": "세븐스제너레이션 내추럴 디쉬 리퀴드 주방세제 1.47L 4개",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/5e77/ae4492be47c6317ce3f80c362f9273512b24d50c67463622aa764fe09ff0.jpg",
+     "url": "https://www.coupang.com/vp/products/4286076",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/4286076.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "9122043090",
+   "name": "세븐스제너레이션 식기세척기용 주방세제 1.28kg 3개",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "9122043090",
+     "name": "세븐스제너레이션 식기세척기용 주방세제 1.28kg 3개",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/74d3/0f6f67bd27d24f39386963c16bb971b0288f4b68d50dbe76959911d3df54.jpg",
+     "url": "https://www.coupang.com/vp/products/9122043090",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/9122043090.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "9061270360",
+   "name": "큐큣토 클리어 주방세제 레몬 향 리필용 5개",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "9061270360",
+     "name": "큐큣토 클리어 주방세제 레몬 향 리필용 5개",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/bebb/2bb57a9d3b5a7bfd870634a538c871f938189220fcdccedaa21388e6ca18.jpg",
+     "url": "https://www.coupang.com/vp/products/9061270360",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/9061270360.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "9061627279",
+   "name": "큐큣토 주방세제 오렌지향 리필용 1.25L",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "9061627279",
+     "name": "큐큣토 주방세제 오렌지향 리필용 1.25L",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/fe8f/ed2aebb4574102c6e9272916d33cdfb122b3b8ad2ff57ec6277a1a5e032d.jpg",
+     "url": "https://www.coupang.com/vp/products/9061627279",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/9061627279.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "7617701041",
+   "name": "큐큣토 주방세제 머스캣 향 리필용 1.25L",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "7617701041",
+     "name": "큐큣토 주방세제 머스캣 향 리필용 1.25L",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/b4d8/dd7f5b9de148c8475da86c62fc1ab6a0cee1919a452cfdddb51bb2882e0b.jpg",
+     "url": "https://www.coupang.com/vp/products/7617701041",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/7617701041.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "8339858260",
+   "name": "큐큣토 펌프형 주방세제 오렌지향 480ml",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "8339858260",
+     "name": "큐큣토 펌프형 주방세제 오렌지향 480ml",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/8ef3/d4cc0bba0faf4a7c2d24de50ddd211df93210d5d1dffe9070e543c6a5538.jpg",
+     "url": "https://www.coupang.com/vp/products/8339858260",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/8339858260.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "1500214842",
+   "name": "Cascade 클리어 디쉬워셔 세제 레몬 2.12kg",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "1500214842",
+     "name": "Cascade 클리어 디쉬워셔 세제 레몬 2.12kg",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/d0f3/87102f3fa131302bfeb9632ad181da6467e5ac732a6a757e888f061d18d3.jpg",
+     "url": "https://www.coupang.com/vp/products/1500214842",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/1500214842.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "90774405",
+   "name": "게인 액상 주방세제 오리지널 향 236ml",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "90774405",
+     "name": "게인 액상 주방세제 오리지널 향 236ml",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/images/2019/03/20/11/9/2f2ef6a6-cfb5-48b3-85da-aade12c22bcc.jpg",
+     "url": "https://www.coupang.com/vp/products/90774405",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/90774405.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "8339858278",
+   "name": "큐큣토 클리어 주방세제 레몬향 10개 220ml",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "8339858278",
+     "name": "큐큣토 클리어 주방세제 레몬향 10개 220ml",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/da24/a8e70eb486cbc1dfaecbe011c864fd2e61f5f7078cea0ff3784cd50c02bc.jpg",
+     "url": "https://www.coupang.com/vp/products/8339858278",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/8339858278.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "9023567877",
+   "name": "큐큣토 클리어 주방세제 리필용 370ml",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "9023567877",
+     "name": "큐큣토 클리어 주방세제 리필용 370ml",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/1009/bc58d2b722f92e41356e01308fd88cba85c2fbfb1e7f029b52bbd8cd1431.jpg",
+     "url": "https://www.coupang.com/vp/products/9023567877",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/9023567877.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "8339858331",
+   "name": "큐큣토 클리어 펌프형 주방세제 480ml",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "8339858331",
+     "name": "큐큣토 클리어 펌프형 주방세제 480ml",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/65fc/2683b491102e467be26c571218c75ae1c763267cec8385c8747dbb82359d.jpg",
+     "url": "https://www.coupang.com/vp/products/8339858331",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/8339858331.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "174097591",
+   "name": "게인 울트라 주방세제 오리지널 2개 638ml",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "174097591",
+     "name": "게인 울트라 주방세제 오리지널 2개 638ml",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/2a2f/78728a0f405dca2f4cd42c884e8fa63a5b2f3c8b1f99e6fa72272e102509.jpg",
+     "url": "https://www.coupang.com/vp/products/174097591",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/174097591.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "7885657688",
+   "name": "큐큣토 핸드 마일드 주방세제 5개 210ml",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "7885657688",
+     "name": "큐큣토 핸드 마일드 주방세제 5개 210ml",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/0a3e/475214d29786fd1112ca78155aef89e22dfc98be7c9e1985dc6b4aed44dd.jpg",
+     "url": "https://www.coupang.com/vp/products/7885657688",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/7885657688.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "8440195864",
+   "name": "큐큣토 클리어 주방세제 6개 220ml",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "8440195864",
+     "name": "큐큣토 클리어 주방세제 6개 220ml",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/0d44/63a7a65dabace850a4915f3c5161969856be0e44a6b38ec9a48b56b341ae.jpg",
+     "url": "https://www.coupang.com/vp/products/8440195864",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/8440195864.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "9081458685",
+   "name": "맘스온 고농축 캡슐세제 코튼향 50개입",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "9081458685",
+     "name": "맘스온 고농축 캡슐세제 코튼향 50개입",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/c975/7619fc3c93a3a58f21f11d6aebc73d25803049ec256808fe98953135627e.jpg",
+     "url": "https://www.coupang.com/vp/products/9081458685",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/9081458685.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "6583484325",
+   "name": "소소이지 이지 캡슐 세제 그리너리 머스크 30개입 2개",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "6583484325",
+     "name": "소소이지 이지 캡슐 세제 그리너리 머스크 30개입 2개",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/5a00/ce5fe91f6f884dbf8efb685069c6ce4ce109e2ffeb07e72a2d365e60feb7.jpg",
+     "url": "https://www.coupang.com/vp/products/6583484325",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/6583484325.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "7825605298",
+   "name": "테크 베이킹소다 플러스 구연산 실내건조 액체세제 리필 2L 4개",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "7825605298",
+     "name": "테크 베이킹소다 플러스 구연산 실내건조 액체세제 리필 2L 4개",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/486108869072039-cce68610-c5c9-460f-beee-78f894835866.jpg",
+     "url": "https://www.coupang.com/vp/products/7825605298",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/7825605298.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "9335439456",
+   "name": "스파크 오리지널 분말세제 본품 5.5kg",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "9335439456",
+     "name": "스파크 오리지널 분말세제 본품 5.5kg",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/64a2/3a55564092a889b2ba83b119dc9c51f42c150b49f45f48cd87060410a54b.jpg",
+     "url": "https://www.coupang.com/vp/products/9335439456",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/9335439456.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "7767038461",
+   "name": "퍼실 딥클린 초미세세탁 파워젤 겸용 액체세제 리필 1.5L 2개",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "7767038461",
+     "name": "퍼실 딥클린 초미세세탁 파워젤 겸용 액체세제 리필 1.5L 2개",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/rs_quotation_api/7hwvbo30/f8bdb93e980149f88c11bd1d953c15d4.png",
+     "url": "https://www.coupang.com/vp/products/7767038461",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/7767038461.png",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "2299858861",
+   "name": "비트 진드기 침투 세탁 액상세제 리필 2L 4개입",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "2299858861",
+     "name": "비트 진드기 침투 세탁 액상세제 리필 2L 4개입",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/1025_amir_coupang_oct_80k/6030/2a36ae9ccf797130b8825542bdc9347d11ed16f6c07d185cc1e9ed85fcc9.jpg",
+     "url": "https://www.coupang.com/vp/products/2299858861",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/2299858861.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "7560641504",
+   "name": "유한젠 냄새얼룩리무버 분말 1.4kg 2개",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "7560641504",
+     "name": "유한젠 냄새얼룩리무버 분말 1.4kg 2개",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/183529584833262-21033511-49dc-40ab-bf75-416cdb1f1da7.png",
+     "url": "https://www.coupang.com/vp/products/7560641504",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/7560641504.png",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "7837544772",
+   "name": "테크 3D 캡슐세제 3챔버 일반 드럼 겸용 리필 7개입 4개",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "7837544772",
+     "name": "테크 3D 캡슐세제 3챔버 일반 드럼 겸용 리필 7개입 4개",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/642660503438772-d5c351ef-10f7-4138-bf11-d8947986629b.jpg",
+     "url": "https://www.coupang.com/vp/products/7837544772",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/7837544772.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "8291852949",
+   "name": "타이드 파워클린 액상세제 본품 3L 3개",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "8291852949",
+     "name": "타이드 파워클린 액상세제 본품 3L 3개",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/62679998535838-993d7cb1-72d4-4654-b194-41ef835755bb.jpg",
+     "url": "https://www.coupang.com/vp/products/8291852949",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/8291852949.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "8539599691",
+   "name": "타이드 파워클린 액상세제 본품 3L",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "8539599691",
+     "name": "타이드 파워클린 액상세제 본품 3L",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/1078515327515405-7f45e1bb-780c-4556-a08f-fe4d3e76627b.png",
+     "url": "https://www.coupang.com/vp/products/8539599691",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/8539599691.png",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "9412210192",
+   "name": "퍼실 딥클린 초미세세탁 라벤더젤 맥스 드럼용 액체세제 2.5L",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "9412210192",
+     "name": "퍼실 딥클린 초미세세탁 라벤더젤 맥스 드럼용 액체세제 2.5L",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2026/03/04/18/7/b9ee3a28-e1aa-40dd-8364-a50beb2bb1f8.jpg",
+     "url": "https://www.coupang.com/vp/products/9412210192",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/9412210192.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "9515928703",
+   "name": "허글리 8IN1 딥 클린 초고농축 캡슐 세탁세제 노벨라코튼 향",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "9515928703",
+     "name": "허글리 8IN1 딥 클린 초고농축 캡슐 세탁세제 노벨라코튼 향",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/images/458d7ba4-8278-4112-9786-0aeaab77ac3e13044745440576707160.jpg",
+     "url": "https://www.coupang.com/vp/products/9515928703",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/9515928703.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "8814734874",
+   "name": "허글리 8IN1 딥 클린 초고농축 캡슐 세탁세제 파우더브리즈 향",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "8814734874",
+     "name": "허글리 8IN1 딥 클린 초고농축 캡슐 세탁세제 파우더브리즈 향",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/141f/477ba9454be87e24d36ee6ab3c9b90d67971f5efca2003c640ba2806f358.png",
+     "url": "https://www.coupang.com/vp/products/8814734874",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/8814734874.png",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "9744236856",
+   "name": "액츠 퍼펙트 실내건조 드럼용 프레시 플로럴향 액상세제 3.2L",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "9744236856",
+     "name": "액츠 퍼펙트 실내건조 드럼용 프레시 플로럴향 액상세제 3.2L",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/57158790568082-4fac19a7-27b4-48e8-8771-beef79bcacfe.jpg",
+     "url": "https://www.coupang.com/vp/products/9744236856",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/9744236856.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "8457659514",
+   "name": "스너글 블루스파클 플러스 실내건조 액상세탁세제 본품 2.7L",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "8457659514",
+     "name": "스너글 블루스파클 플러스 실내건조 액상세탁세제 본품 2.7L",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/54c7/682230ddc9299dcabbc6b71685ab16341f8064b0f2eb8bb5e866b2ba08df.jpg",
+     "url": "https://www.coupang.com/vp/products/8457659514",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/8457659514.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "9797766073",
+   "name": "맘스럽 스윗코튼 액체세제 2.5L 4개",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "9797766073",
+     "name": "맘스럽 스윗코튼 액체세제 2.5L 4개",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/9cdd/589cd0d9cec003218c934c974dbf7e0f95acf288fb5b8a980dac341163fc.jpg",
+     "url": "https://www.coupang.com/vp/products/9797766073",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/9797766073.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "9116096390",
+   "name": "리퀴드 실내건조 중성 세탁 액체세제 4개 2.5L",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "9116096390",
+     "name": "리퀴드 실내건조 중성 세탁 액체세제 4개 2.5L",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2026/10/09/12/9/fd52db95-2c34-4381-8e1d-d81a465f1c49.jpg",
+     "url": "https://www.coupang.com/vp/products/9116096390",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/9116096390.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "9614568860",
+   "name": "퍼플리 프리미엄 액체세제 본품 4개 2.5L",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "9614568860",
+     "name": "퍼플리 프리미엄 액체세제 본품 4개 2.5L",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/82852882924441-3e8a569c-9076-4af9-9539-2804388e6735.jpg",
+     "url": "https://www.coupang.com/vp/products/9614568860",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/9614568860.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "9009385594",
+   "name": "터치 프리미엄 초고농축 캡슐세제 딥블루 100개입 4개",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "9009385594",
+     "name": "터치 프리미엄 초고농축 캡슐세제 딥블루 100개입 4개",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/05ef/71d59fe66c4a4a982f876b8dc47a279769908fa1cb607a92fc28b59b9671.jpg",
+     "url": "https://www.coupang.com/vp/products/9009385594",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/9009385594.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "181981575",
+   "name": "줌 베이직 베이킹소다 담은 액체 세탁세제 본품 2.5L 4개",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "181981575",
+     "name": "줌 베이직 베이킹소다 담은 액체 세탁세제 본품 2.5L 4개",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/212291854766403-87ec1621-2f79-495f-ac14-1ccbdd8f9099.jpg",
+     "url": "https://www.coupang.com/vp/products/181981575",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/181981575.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "1443576519",
+   "name": "쉬슬러 액체세제 에이프릴 본품 3.05L 2개",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "1443576519",
+     "name": "쉬슬러 액체세제 에이프릴 본품 3.05L 2개",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/1035786741690245-070f308e-5264-4205-866c-1540f2e445d8.jpeg",
+     "url": "https://www.coupang.com/vp/products/1443576519",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/1443576519.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "990781",
+   "name": "비트 진드기 침투세탁 액상세제 일반용 본품 3L",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "990781",
+     "name": "비트 진드기 침투세탁 액상세제 일반용 본품 3L",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/1835612480750296-d515484e-8327-4324-8eb6-ed479610bdf8.jpg",
+     "url": "https://www.coupang.com/vp/products/990781",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/990781.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "7642063108",
+   "name": "진캐어 올인원 실내건조 초고농축 캡슐 세탁세제 64개입 2개",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "7642063108",
+     "name": "진캐어 올인원 실내건조 초고농축 캡슐 세탁세제 64개입 2개",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/images/e0e1f54c-0b10-46e4-952d-e57bf90bebde3507974940319524605.jpg",
+     "url": "https://www.coupang.com/vp/products/7642063108",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/7642063108.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "8527004003",
+   "name": "피지 모락셀라 냄새제거 세탁세제 코튼향 2.1L",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "8527004003",
+     "name": "피지 모락셀라 냄새제거 세탁세제 코튼향 2.1L",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2026/04/06/16/1/1b23d043-ce1e-46e9-b7af-f803a16c6132.jpg",
+     "url": "https://www.coupang.com/vp/products/8527004003",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/8527004003.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "7211863348",
+   "name": "터치 고농축 액체세제 이레인 3.05L 4개",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "7211863348",
+     "name": "터치 고농축 액체세제 이레인 3.05L 4개",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/8598/8b83b4b7e5c51563ce03150d7841715dd01dfd2b35ce8984c0a3773a1bf6.jpg",
+     "url": "https://www.coupang.com/vp/products/7211863348",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/7211863348.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "305732568",
+   "name": "탐사 파워워시 액체세제 본품 2.5L 4개",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "305732568",
+     "name": "탐사 파워워시 액체세제 본품 2.5L 4개",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/37798732751039-9155167b-385c-4976-b5aa-def64293eec8.jpg",
+     "url": "https://www.coupang.com/vp/products/305732568",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/305732568.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "8915603116",
+   "name": "탐사 딥클린 코튼향 세탁세제 본품 3L",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "8915603116",
+     "name": "탐사 딥클린 코튼향 세탁세제 본품 3L",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/444097242089109-5f3d9c8e-3ed9-41eb-94c3-4ee59adb6f71.jpg",
+     "url": "https://www.coupang.com/vp/products/8915603116",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/8915603116.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "8034891009",
+   "name": "터치 라이트 고농축 세탁세제 라벤더 2.5L 4개",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "8034891009",
+     "name": "터치 라이트 고농축 세탁세제 라벤더 2.5L 4개",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/6481/a19cda8a3902ae9970a9b2e53df0e3ab397eccc492871845a329d9f8e166.jpg",
+     "url": "https://www.coupang.com/vp/products/8034891009",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/8034891009.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "7206437724",
+   "name": "터치 고농축 액체세제 코델리아 세탁세제 3.05L 4개",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "7206437724",
+     "name": "터치 고농축 액체세제 코델리아 세탁세제 3.05L 4개",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/db89/8eb39c7eeb7a6ffc5fc624827f1558ccf7862696e14f5e98433b339d9f24.jpg",
+     "url": "https://www.coupang.com/vp/products/7206437724",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/7206437724.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "9491755451",
+   "name": "퍼실 딥클린 초미세세탁 라벤더젤 겸용 액체세제 리필 2L 2개",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "9491755451",
+     "name": "퍼실 딥클린 초미세세탁 라벤더젤 겸용 액체세제 리필 2L 2개",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/9166b985-e2eb-482e-b9ed-cb35f31a338f12419303625419161701.png",
+     "url": "https://www.coupang.com/vp/products/9491755451",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/9491755451.png",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "9402731819",
+   "name": "퍼실 딥클린 초미세세탁 라벤더젤 겸용 액체세제 2.5L",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "9402731819",
+     "name": "퍼실 딥클린 초미세세탁 라벤더젤 겸용 액체세제 2.5L",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/355437645827149-ae82df10-e69f-44f2-83f6-a8dc06992afe.jpg",
+     "url": "https://www.coupang.com/vp/products/9402731819",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/9402731819.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "9711973763",
+   "name": "액츠 퍼펙트 실내건조 일반용 프레시 플로럴향 액상세제 본품 3.2L",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "9711973763",
+     "name": "액츠 퍼펙트 실내건조 일반용 프레시 플로럴향 액상세제 본품 3.2L",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/57158726844058-5f532d39-0cbe-4379-ac54-9f6c2593b978.jpg",
+     "url": "https://www.coupang.com/vp/products/9711973763",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/9711973763.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "9611500702",
+   "name": "라버비 독일더마 비건 냄새제거 초고농축 캡슐세제 허그코튼",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "9611500702",
+     "name": "라버비 독일더마 비건 냄새제거 초고농축 캡슐세제 허그코튼",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/f34d/882ebaa56732f9f10fe980699d9e2b5c3244fa8303a0f078a07784900c65.png",
+     "url": "https://www.coupang.com/vp/products/9611500702",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/9611500702.png",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "8687771994",
+   "name": "허글리 8IN1 딥 클린 초고농축 캡슐 세탁세제 코튼캔디 향",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "8687771994",
+     "name": "허글리 8IN1 딥 클린 초고농축 캡슐 세탁세제 코튼캔디 향",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/images/8e4aa365-6a4a-436c-b469-0097319a7fe4344458701544552249.jpg",
+     "url": "https://www.coupang.com/vp/products/8687771994",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/8687771994.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "7897810528",
+   "name": "홈니즈 A10 BLDC 무선청소기 HNZ-XC505V",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "7897810528",
+     "name": "홈니즈 A10 BLDC 무선청소기 HNZ-XC505V",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2024/04/07/17/7/87ed888d-923f-46d7-8b3d-73103378b574.jpg",
+     "url": "https://www.coupang.com/vp/products/7897810528",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/7897810528.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "7672285780",
+   "name": "신일 USB 무선청소기 SVC-K7500P",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "7672285780",
+     "name": "신일 USB 무선청소기 SVC-K7500P",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/eb79/67119553d5cc2857e71843bdda7738195b51f0260baf1e2acc712711207c.jpg",
+     "url": "https://www.coupang.com/vp/products/7672285780",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/7672285780.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "6714204787",
+   "name": "iRoom 싸이클 무선 스틱형청소기 D10 PLUS",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "6714204787",
+     "name": "iRoom 싸이클 무선 스틱형청소기 D10 PLUS",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2798861694193912-6db6095f-99ed-4f7a-82f5-6ca3a60ca004.jpg",
+     "url": "https://www.coupang.com/vp/products/6714204787",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/6714204787.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "1441010905",
+   "name": "JUSTONE 무선 진공청소기 SN-XR330V",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "1441010905",
+     "name": "JUSTONE 무선 진공청소기 SN-XR330V",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2020/04/01/15/7/5353119e-b64f-4b15-a919-4e66c938db76.jpg",
+     "url": "https://www.coupang.com/vp/products/1441010905",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/1441010905.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "9196737038",
+   "name": "컴스 배터리 착탈식 물걸레 청소기 KM744",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "9196737038",
+     "name": "컴스 배터리 착탈식 물걸레 청소기 KM744",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2025/11/19/11/0/19724d5e-1630-43aa-ade3-79d6f82983a6.jpg",
+     "url": "https://www.coupang.com/vp/products/9196737038",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/9196737038.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "8762988452",
+   "name": "마이디어 건습식 진공 무선 청소기 MX05PAPGY",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "8762988452",
+     "name": "마이디어 건습식 진공 무선 청소기 MX05PAPGY",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/737371797636018-7e992467-0c83-44be-819e-911bc98b0b28.jpg",
+     "url": "https://www.coupang.com/vp/products/8762988452",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/8762988452.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "8135004392",
+   "name": "베이직스 무선청소기 CVCD821222FW 퍼펙트 케어",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "8135004392",
+     "name": "베이직스 무선청소기 CVCD821222FW 퍼펙트 케어",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2024/05/30/11/9/a282e064-a83c-42e8-95d0-31ce6963621c.jpg",
+     "url": "https://www.coupang.com/vp/products/8135004392",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/8135004392.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "4891937377",
+   "name": "디베아 무선청소기 올인원 뉴 ALL IN 1 NEW",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "4891937377",
+     "name": "디베아 무선청소기 올인원 뉴 ALL IN 1 NEW",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/1025_amir_coupang_oct_80k/595e/dda1d33aaa6aa5c0085614dd889dd22fddaf89beb2b82dbe7806b25489eb.jpg",
+     "url": "https://www.coupang.com/vp/products/4891937377",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/4891937377.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "6609837620",
+   "name": "IMMU 더스트백 BLDC모터 무선 스틱형청소기 IMMU-VC01",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "6609837620",
+     "name": "IMMU 더스트백 BLDC모터 무선 스틱형청소기 IMMU-VC01",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/1660808155015842-010404c4-bc45-44a8-8d8c-71303ab69d57.jpg",
+     "url": "https://www.coupang.com/vp/products/6609837620",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/6609837620.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "8371448464",
+   "name": "iRoom 윈드포스 무선 스틱형청소기 F9",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "8371448464",
+     "name": "iRoom 윈드포스 무선 스틱형청소기 F9",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/890c/09575cae9edc9a8d334dc0ea398c3bc1c941fe44e8cd0e813f0625418bbe.jpg",
+     "url": "https://www.coupang.com/vp/products/8371448464",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/8371448464.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "7842114774",
+   "name": "비룸 리부트 BLDC 무선 스틱청소기 29000 V9-RB1",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "7842114774",
+     "name": "비룸 리부트 BLDC 무선 스틱청소기 29000 V9-RB1",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2024/01/18/11/9/bf299ffa-b1e6-45a3-97f0-6a92e50eaf53.jpg",
+     "url": "https://www.coupang.com/vp/products/7842114774",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/7842114774.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "7727953508",
+   "name": "대웅모닝컴 스마트클린 싸이클론 무선청소기 DWVC-420SG",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "7727953508",
+     "name": "대웅모닝컴 스마트클린 싸이클론 무선청소기 DWVC-420SG",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2023/11/20/10/6/34f6a0f7-81a9-4a7e-9415-33bb1600d76e.jpg",
+     "url": "https://www.coupang.com/vp/products/7727953508",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/7727953508.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "8844033092",
+   "name": "코코민트 BLDC 차이슨 무선 청소기 OP-050R",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "8844033092",
+     "name": "코코민트 BLDC 차이슨 무선 청소기 OP-050R",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/155761273748412-79895a60-5f47-4a6e-ade5-22184536449c.jpg",
+     "url": "https://www.coupang.com/vp/products/8844033092",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/8844033092.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "7708674354",
+   "name": "디베아 무선 스틱청소기 세트 ALL IN 1 COMPACT",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "7708674354",
+     "name": "디베아 무선 스틱청소기 세트 ALL IN 1 COMPACT",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/47169921042841-1d936296-1d88-4145-9448-64fff09cf232.jpg",
+     "url": "https://www.coupang.com/vp/products/7708674354",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/7708674354.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "9126460962",
+   "name": "최신형 차이슨 AI 자동 충전 먼지 비움 스마트 타워 무선청소기",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "9126460962",
+     "name": "최신형 차이슨 AI 자동 충전 먼지 비움 스마트 타워 무선청소기",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/a023/fdaf3eae9a1a44786baa762d3a9845a796a000f33d9f9fca055d173d3e2a.jpg",
+     "url": "https://www.coupang.com/vp/products/9126460962",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/9126460962.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "9738889089",
+   "name": "아이룸 차이슨 자동 먼지 비움 AI 타워형 무선청소기 X9S",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "9738889089",
+     "name": "아이룸 차이슨 자동 먼지 비움 AI 타워형 무선청소기 X9S",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/53db/155a3f0e9a985729478687073b2a6b1f6d226a199bed59eedc8a5c4b23d3.jpg",
+     "url": "https://www.coupang.com/vp/products/9738889089",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/9738889089.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "9752256014",
+   "name": "차맥스 무선 핸디+스틱 청소기 강력 흡입",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "9752256014",
+     "name": "차맥스 무선 핸디+스틱 청소기 강력 흡입",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/cc55/f621ec472ca2166d4758963c7565cbcabf134ccb5e0df6b2d46380c76695.jpg",
+     "url": "https://www.coupang.com/vp/products/9752256014",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/9752256014.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "5225707661",
+   "name": "홈플래닛 2 IN 1 유선 청소기 MC607B",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "5225707661",
+     "name": "홈플래닛 2 IN 1 유선 청소기 MC607B",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/1025_amir_coupang_oct_80k/676a/206051366fa1a6c13b6a46e120b517674709c9c58dd65149acb8b49da1a3.jpg",
+     "url": "https://www.coupang.com/vp/products/5225707661",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/5225707661.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "9574871949",
+   "name": "틴도우 올인원 무선 물걸레 진공청소기 V08",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "9574871949",
+     "name": "틴도우 올인원 무선 물걸레 진공청소기 V08",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/5c1f/f3b5976a39851529fb315d3f58f98b1bce62b8afa3a7561a7e01af34ab64.png",
+     "url": "https://www.coupang.com/vp/products/9574871949",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/9574871949.png",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "9489054769",
+   "name": "신일 무선 청소기 500W BLDC 모터 최신형",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "9489054769",
+     "name": "신일 무선 청소기 500W BLDC 모터 최신형",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/b2fe/fa7329c2c1cbaa3abfef92f64ef740787d7f3d74d4be76b741ef41a40a75.jpg",
+     "url": "https://www.coupang.com/vp/products/9489054769",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/9489054769.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "9785447536",
+   "name": "다이슨 디지털 슬림 청소기 630942-01",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "9785447536",
+     "name": "다이슨 디지털 슬림 청소기 630942-01",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2026/10/21/11/8/4f7f6ece-127e-473a-832e-9bad9b975ed9.jpg",
+     "url": "https://www.coupang.com/vp/products/9785447536",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/9785447536.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "7853549992",
+   "name": "OYEAH 다용도 핸디형 4 in 1 무선 진공청소기",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "7853549992",
+     "name": "OYEAH 다용도 핸디형 4 in 1 무선 진공청소기",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/2f5a/d9a2f8d39316d89318798d05b1131d311f487ed1a9465ca462997ac89d7b.jpg",
+     "url": "https://www.coupang.com/vp/products/7853549992",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/7853549992.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "9719516424",
+   "name": "비브르 V38 BLDC 무선 스틱청소기 거치대 풀세트",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "9719516424",
+     "name": "비브르 V38 BLDC 무선 스틱청소기 거치대 풀세트",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/74df/a6069725f79021731ff65c2fbd076be57e453ae75d761b0180474718fef9.png",
+     "url": "https://www.coupang.com/vp/products/9719516424",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/9719516424.png",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "1471908737",
+   "name": "블랙앤데커 피벗 소형 무선 진공청소기 18V",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "1471908737",
+     "name": "블랙앤데커 피벗 소형 무선 진공청소기 18V",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/244031911958452-6d42440a-f0ca-4d1d-9766-da2069ef974c.jpg",
+     "url": "https://www.coupang.com/vp/products/1471908737",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/1471908737.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "48616808",
+   "name": "무궁화전자 무선 핸디스틱 청소기 MC-B250",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "48616808",
+     "name": "무궁화전자 무선 핸디스틱 청소기 MC-B250",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/image_audit/prod/017e1f53-a17c-4968-aca7-28bdc203c4b2_fixing_v2.png",
+     "url": "https://www.coupang.com/vp/products/48616808",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/48616808.png",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "310170383",
+   "name": "신일 핸디형 무선청소기 SVC-499WS",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "310170383",
+     "name": "신일 핸디형 무선청소기 SVC-499WS",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/a4d8/5af1eec99720a52edd47f316279bd3eefe77c9e8036584341fa12b3f8bb1.png",
+     "url": "https://www.coupang.com/vp/products/310170383",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/310170383.png",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "2123858216",
+   "name": "캐치웰 텀블러 핸디형 무선 청소기 THC1000",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "2123858216",
+     "name": "캐치웰 텀블러 핸디형 무선 청소기 THC1000",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/1025_amir_coupang_oct_80k/ee36/4ffa780a4a25325e69c2540d1873450db12f2bbf9b70d4ec63401830ce43.jpg",
+     "url": "https://www.coupang.com/vp/products/2123858216",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/2123858216.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "5071254266",
+   "name": "자일렉 에이블 핸디형 무선청소기 ZL-274H",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "5071254266",
+     "name": "자일렉 에이블 핸디형 무선청소기 ZL-274H",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/607544701072047-214bdbf9-fe94-4525-8a30-c31bfc50f561.jpg",
+     "url": "https://www.coupang.com/vp/products/5071254266",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/5071254266.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "4672662016",
+   "name": "홈플래닛 휴대용 무선 진공 컴팩트 핸디 청소기",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "4672662016",
+     "name": "홈플래닛 휴대용 무선 진공 컴팩트 핸디 청소기",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/189835807121176-4a598345-f56b-4a8f-83c5-73e9ef5d9a5b.jpg",
+     "url": "https://www.coupang.com/vp/products/4672662016",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/4672662016.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "38722736",
+   "name": "iRoom 싸이클론 차이슨 무선청소기 AST-009 PLUS",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "38722736",
+     "name": "iRoom 싸이클론 차이슨 무선청소기 AST-009 PLUS",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/1025_amir_coupang_oct_80k/89c7/dea11d98f07230ed8bdde957e9011cd433007527e1a1483ff1b49173cb04.jpg",
+     "url": "https://www.coupang.com/vp/products/38722736",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/38722736.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "1279673092",
+   "name": "홈마블 무선 핸디형 청소기 H80",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "1279673092",
+     "name": "홈마블 무선 핸디형 청소기 H80",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/b929/803a1ad79d7e8865b47e8458bcf31184a370a53db2b5d8b050c2e2f09f22.jpg",
+     "url": "https://www.coupang.com/vp/products/1279673092",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/1279673092.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "1826238973",
+   "name": "미라스 핸디형 무선 청소기 무광화이트 FX-178VC",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "1826238973",
+     "name": "미라스 핸디형 무선 청소기 무광화이트 FX-178VC",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/1025_amir_coupang_oct_80k/bc78/70b204f8324891a96dbca283eb5957d76a8f685bf971621572c140ea5698.jpg",
+     "url": "https://www.coupang.com/vp/products/1826238973",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/1826238973.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "1898256151",
+   "name": "테팔 에어포스라이트 무선 스틱청소기",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "1898256151",
+     "name": "테팔 에어포스라이트 무선 스틱청소기",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/1025_amir_coupang_oct_80k/8ee8/d9c9e22d07c872d6968d0c02acdb847edf89836d71052e939bd1bb00f8d4.jpg",
+     "url": "https://www.coupang.com/vp/products/1898256151",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/1898256151.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "2151236357",
+   "name": "일렉트로룩스 Well Q6 무선 스틱청소기 그라나이트그레이",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "2151236357",
+     "name": "일렉트로룩스 Well Q6 무선 스틱청소기 그라나이트그레이",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/1025_amir_coupang_oct_80k/25d2/4ded3fd8794b1eccdcbaff882f3e87e3d4cd436ae6466980235f2ff0c478.jpg",
+     "url": "https://www.coupang.com/vp/products/2151236357",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/2151236357.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "1557065493",
+   "name": "일렉트로룩스 에르고라피도 핸디 스틱 무선 청소기 데님블루",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "1557065493",
+     "name": "일렉트로룩스 에르고라피도 핸디 스틱 무선 청소기 데님블루",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/1025_amir_coupang_oct_80k/7585/109304af0aedcde17b10f12f929863a382a39f019947e3a142b20775ba4e.jpg",
+     "url": "https://www.coupang.com/vp/products/1557065493",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/1557065493.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "9627497029",
+   "name": "비브르 최신형 무선 청소기 거치대+물걸레+침구브러쉬",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "9627497029",
+     "name": "비브르 최신형 무선 청소기 거치대+물걸레+침구브러쉬",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/0602/84591abf8434031ea94d201b832d30c60516ac12c257ba40ee73201f539e.jpg",
+     "url": "https://www.coupang.com/vp/products/9627497029",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/9627497029.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "9640416323",
+   "name": "신형 차이슨 무선청소기 500W 강력흡입 60분",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "9640416323",
+     "name": "신형 차이슨 무선청소기 500W 강력흡입 60분",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/c232/8ce30cf349e0fc7c2d50b123446a7c3d31f6bdbcedee9bcdb5e71aab4e73.png",
+     "url": "https://www.coupang.com/vp/products/9640416323",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/9640416323.png",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "8234329353",
+   "name": "홈리아 BLDC 무선 진공청소기 HA-330w 화이트",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "8234329353",
+     "name": "홈리아 BLDC 무선 진공청소기 HA-330w 화이트",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/ec2c/02d9b7e0905e1ad5709d52a26345a55c4983717ab780a8e99cd905868094.jpg",
+     "url": "https://www.coupang.com/vp/products/8234329353",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/8234329353.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "8428051337",
+   "name": "차이슨 무선청소기 + 플렉시블호스 + 스탠드거치대",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "8428051337",
+     "name": "차이슨 무선청소기 + 플렉시블호스 + 스탠드거치대",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/aa17/5554257d2d1f204138005ebb33a7392bbe97c6d07d29921ff9213b105160.png",
+     "url": "https://www.coupang.com/vp/products/8428051337",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/8428051337.png",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "9122955382",
+   "name": "클래파 초경량 자동먼지비움 BLDC 무선 청소기",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "9122955382",
+     "name": "클래파 초경량 자동먼지비움 BLDC 무선 청소기",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/ca64/5f95ede08eebd1815fbede3206f4002f32f8f2c53845f3c04634454bc4b9.jpg",
+     "url": "https://www.coupang.com/vp/products/9122955382",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/9122955382.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "9747166962",
+   "name": "에어르 더 그램 무선 핸디청소기 샌드스톤",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "9747166962",
+     "name": "에어르 더 그램 무선 핸디청소기 샌드스톤",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/a049/d96ef06929b5eda2f01438b4af1c92623e43f4acdec703b3f8435441594e.png",
+     "url": "https://www.coupang.com/vp/products/9747166962",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/9747166962.png",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "9572397910",
+   "name": "디에스가추몰 무선 청소기 건습식 물걸레 일체형",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "9572397910",
+     "name": "디에스가추몰 무선 청소기 건습식 물걸레 일체형",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/b4ca/df0cd8a71ca5d87a4c2baf27a42a6b219a58bec7df5f8406b9df613cddf6.png",
+     "url": "https://www.coupang.com/vp/products/9572397910",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/9572397910.png",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "4548468621",
+   "name": "클래파 DC모터 다용도 미니 핸디형 무선청소기 그레이",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "4548468621",
+     "name": "클래파 DC모터 다용도 미니 핸디형 무선청소기 그레이",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/3639/ea5fa8ffecb7dd80693a5e90db3c6a8a0ec430028ea7158871c126419a09.jpg",
+     "url": "https://www.coupang.com/vp/products/4548468621",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/4548468621.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "9427713974",
+   "name": "디에스가추몰 충전식 무선 멀티 핸디 청소기",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "9427713974",
+     "name": "디에스가추몰 충전식 무선 멀티 핸디 청소기",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/650b/79ec61ae07b1646a354e91f38d68f2c0e30750b54f1e79d6002d0840c05d.jpg",
+     "url": "https://www.coupang.com/vp/products/9427713974",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/9427713974.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "7920407663",
+   "name": "비브르 스톰파워 무선청소기 + 물걸레기트 + 스탠드거치대",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "7920407663",
+     "name": "비브르 스톰파워 무선청소기 + 물걸레기트 + 스탠드거치대",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/f953/f22632d2bb0d95591444599c839afc3ca0c44f570d736a659baf1ee33580.jpg",
+     "url": "https://www.coupang.com/vp/products/7920407663",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/7920407663.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "7706232248",
+   "name": "최신형 비브르 무선 스틱 청소기 BLDC 흡입력 좋은 진공",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "7706232248",
+     "name": "최신형 비브르 무선 스틱 청소기 BLDC 흡입력 좋은 진공",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/2f35/9dc36c51805633e6b7f30fd9be2d8a540de44cc1e442c900ff11dfc0d849.png",
+     "url": "https://www.coupang.com/vp/products/7706232248",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/7706232248.png",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "product_id": "7869821820",
+   "name": "스피디 슬림 듀얼 10000 보조배터리 + C타입 케이블",
+   "brand": "",
+   "category": "",
+   "offers": [
+    {
+     "network": "coupang",
+     "network_product_id": "7869821820",
+     "name": "스피디 슬림 듀얼 10000 보조배터리 + C타입 케이블",
+     "price_krw": 0,
+     "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/27963879415496-3a95dd31-8567-44d1-9068-ed3b7245e918.jpg",
+     "url": "https://www.coupang.com/vp/products/7869821820",
+     "affiliate_url": "",
+     "category": "",
+     "extras": {
+      "discount_pct": 0,
+      "source": "cloudflare-crawler",
+      "r2_key": "images/7869821820.jpg",
+      "image_size": [
+       1000,
+       1000
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}
