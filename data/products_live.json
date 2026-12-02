@@ -1,8 +1,8 @@
 {
  "schema": "products_live@1",
- "updated_at": "2026-12-03T05:05:26+09:00",
+ "updated_at": "2026-12-03T05:46:40+09:00",
  "source": "shorts-crawler D1(media_products/media_images) + shorts-factory /api/jobs/next",
- "count": 279,
+ "count": 327,
  "note": "",
  "products": [
   {
@@ -13,7 +13,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/1138720564",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2019/12/30/11/7/b0f8ffe9-2609-4334-b91e-71af16839a50.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -26,7 +26,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/1279673092",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/b929/803a1ad79d7e8865b47e8458bcf31184a370a53db2b5d8b050c2e2f09f22.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -39,7 +39,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/1387602348",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/c716/6795d601e8761ea213b9cba7a3db6414984d552e4b65043ca8271db5b2f2.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -52,7 +52,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/1441010905",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2020/04/01/15/7/5353119e-b64f-4b15-a919-4e66c938db76.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -65,7 +65,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/1443576519",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/1035786741690245-070f308e-5264-4205-866c-1540f2e445d8.jpeg",
-   "updated_at": "2026-12-03T05:05:26+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products",
     "factory:jobs"
@@ -79,7 +79,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/1459597335",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/217998999266375-b4f8a4b3-ffe4-40aa-9c8f-57c413740966.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -92,7 +92,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/1471908737",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/244031911958452-6d42440a-f0ca-4d1d-9766-da2069ef974c.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -105,7 +105,33 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/1500214842",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/d0f3/87102f3fa131302bfeb9632ad181da6467e5ac732a6a757e888f061d18d3.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
+   ]
+  },
+  {
+   "id": "150220098",
+   "name": "빌보드 레트로 All in One 휴대용 FM라디오 블루투스 스피커, RT-02, 내추럴",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/150220098",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2018/10/30/18/1/334e6cf9-d524-4b1a-a321-7dd56a04c3a1.jpg",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
+   ]
+  },
+  {
+   "id": "1524056",
+   "name": "아이리버 블랭크 사운드드럼 시즌2 블루투스 스피커, BTS-D1, 블랙",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/1524056",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/1025_amir_coupang_oct_80k/d6af/9ba5d96e9d80903712ac842e6cd723a7bf6bc22b8d1e164375cd56591fd3.jpg",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -118,7 +144,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/1557065493",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/1025_amir_coupang_oct_80k/7585/109304af0aedcde17b10f12f929863a382a39f019947e3a142b20775ba4e.jpg",
-   "updated_at": "2026-12-03T05:05:26+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products",
     "factory:jobs"
@@ -132,7 +158,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/1730725229",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/9034/5ce5f7414e4c67924a84e2a2b4cc490b3c0e7e8f96285a84e5a08e1a9d7c.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -145,7 +171,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/1731843220",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2020/06/22/17/4/bb7edd92-f28b-4994-9d5d-aa815050c048.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -158,7 +184,20 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/174097591",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/2a2f/78728a0f405dca2f4cd42c884e8fa63a5b2f3c8b1f99e6fa72272e102509.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
+   ]
+  },
+  {
+   "id": "1770284455",
+   "name": "앱코 BEATONIC 캠핑 램프 무드등 블루투스 스피커, BSL110, 카키",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/1770284455",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/4d72/5bf12d9166331969e52645e27e3ef306ce7b22f2e67280c94cf2c2d03638.jpg",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -171,7 +210,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/181981575",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/212291854766403-87ec1621-2f79-495f-ac14-1ccbdd8f9099.jpg",
-   "updated_at": "2026-12-03T05:05:26+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products",
     "factory:jobs"
@@ -185,7 +224,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/1826238973",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/1025_amir_coupang_oct_80k/bc78/70b204f8324891a96dbca283eb5957d76a8f685bf971621572c140ea5698.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -198,7 +237,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/1879044083",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2374560391938312-44bbad9b-0f38-4a5b-892a-fee2918ff73f.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -211,7 +250,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/1886069428",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/3d0e/62130427de3a2cda2011fc326b7aa2b5bb45b8eb09a54b9c7ae1c3afee78.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -224,7 +263,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/1898256151",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/1025_amir_coupang_oct_80k/8ee8/d9c9e22d07c872d6968d0c02acdb847edf89836d71052e939bd1bb00f8d4.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -237,7 +276,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/1921073288",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/936c/cbcdc8ff6d54746206a5d7163a25f80e5166b7f6d54c26c4194da5bb3379.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -250,7 +289,20 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/2068932759",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/1025_amir_coupang_oct_80k/7ee2/189c2a945b4cf40229b71a9b0fad53a8e1b874a7548600a6ab13664002ce.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
+   ]
+  },
+  {
+   "id": "2091398909",
+   "name": "앤커 파워 컨퍼런스콜 블루투스 스피커폰, A3301, 블랙",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/2091398909",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/7390/617663fae7a2b2841e14422d0ded338c389d6e033bc96106da845ca8d4bc.jpg",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -263,7 +315,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/2123858216",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/1025_amir_coupang_oct_80k/ee36/4ffa780a4a25325e69c2540d1873450db12f2bbf9b70d4ec63401830ce43.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -276,7 +328,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/2151236357",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/1025_amir_coupang_oct_80k/25d2/4ded3fd8794b1eccdcbaff882f3e87e3d4cd436ae6466980235f2ff0c478.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -289,7 +341,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/2251588094",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/d589/49e12760cc461be5c8c9bce3515e1fff1e867fd155345bccce61aa8c93cf.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -302,7 +354,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/2275267420",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/d202/7c070f91a6d1e334d067fffcfba28d51ea7d25f4484d3491a56efcabc46e.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -315,7 +367,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/2299858861",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/1025_amir_coupang_oct_80k/6030/2a36ae9ccf797130b8825542bdc9347d11ed16f6c07d185cc1e9ed85fcc9.jpg",
-   "updated_at": "2026-12-03T05:05:26+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products",
     "factory:jobs"
@@ -329,7 +381,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/305732568",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/37798732751039-9155167b-385c-4976-b5aa-def64293eec8.jpg",
-   "updated_at": "2026-12-03T05:05:26+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products",
     "factory:jobs"
@@ -343,7 +395,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/307919053",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/2188/90525515fba4cb2923f3094ed13d6dc75d5a28d476fbce75bd8d56051f4e.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -356,7 +408,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/310170383",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/a4d8/5af1eec99720a52edd47f316279bd3eefe77c9e8036584341fa12b3f8bb1.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -369,7 +421,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/319688139",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/1025_amir_coupang_oct_80k/7a6d/94bab6f0ce3b30f99d24ce5da39aec4a1fee91ec482133cc292f4da09e48.jpg",
-   "updated_at": "2026-12-03T05:05:26+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products",
     "factory:jobs"
@@ -383,7 +435,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/324788226",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/26159416953419-37907c07-742f-4851-af1e-1d2a176b996f.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -396,7 +448,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/38722736",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/1025_amir_coupang_oct_80k/89c7/dea11d98f07230ed8bdde957e9011cd433007527e1a1483ff1b49173cb04.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -409,7 +461,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/4286076",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/5e77/ae4492be47c6317ce3f80c362f9273512b24d50c67463622aa764fe09ff0.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -422,7 +474,20 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/4548468621",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/3639/ea5fa8ffecb7dd80693a5e90db3c6a8a0ec430028ea7158871c126419a09.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
+   ]
+  },
+  {
+   "id": "4630557952",
+   "name": "앱코 비토닉 블루투스 스피커, BSA20, 핑크",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/4630557952",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/5048003346393729-ea037ffe-f3ca-4549-8de9-ff811189e8e1.jpg",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -435,7 +500,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/4672662016",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/189835807121176-4a598345-f56b-4a8f-83c5-73e9ef5d9a5b.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -448,7 +513,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/48616808",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/image_audit/prod/017e1f53-a17c-4968-aca7-28bdc203c4b2_fixing_v2.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -461,7 +526,20 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/4891937377",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/1025_amir_coupang_oct_80k/595e/dda1d33aaa6aa5c0085614dd889dd22fddaf89beb2b82dbe7806b25489eb.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
+   ]
+  },
+  {
+   "id": "5023043962",
+   "name": "앤커 사운드코어3 블루투스 스피커 A3117, Black",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/5023043962",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/4798/12b773fa0587f452966c5f9622b91257d9b046052c8df03c657dc2a0d686.jpg",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -474,7 +552,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/5071254266",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/607544701072047-214bdbf9-fe94-4525-8a30-c31bfc50f561.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -487,7 +565,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/52244018",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/1025_amir_coupang_oct_80k/737b/d93cbfb488e30fbbf893a8a262d52d3898f318d06631e3da6bbc296cd5d3.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -500,7 +578,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/5225707661",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/1025_amir_coupang_oct_80k/676a/206051366fa1a6c13b6a46e120b517674709c9c58dd65149acb8b49da1a3.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -513,10 +591,23 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/5257954155",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/1025_amir_coupang_oct_80k/6bc6/0f4eaea7e90f9b2bb57464376506a35c12d98866b3ea9b49279166c14662.jpg",
-   "updated_at": "2026-12-03T05:05:26+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products",
     "factory:jobs"
+   ]
+  },
+  {
+   "id": "53607773",
+   "name": "아이리버 사운드에펠 블루투스 스피커, TWS-EF7, 밀키화이트",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/53607773",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2017/12/15/9/2/e023c6e4-75ed-41ba-ba74-dae58c4b8ace.jpg",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
    ]
   },
   {
@@ -527,7 +618,20 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/54610901",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/879141756526888-61bbb606-8352-4a23-b2b0-2e4980984f62.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
+   ]
+  },
+  {
+   "id": "5531628154",
+   "name": "컴스 포터블 블루투스 스피커, HT224, 블랙",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/5531628154",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/1025_amir_coupang_oct_80k/eb8f/d8365db9aac79f909e8dccf5067e9119e125d39cf35e9f40a1140b8c38b6.jpg",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -540,7 +644,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/5562885266",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/1759719361812259-80399b9c-2897-47ee-a6bb-81a45029bad0.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -553,7 +657,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/6067113090",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/186922590680693-a85eab5a-ebf3-4b9b-8663-90ed1351c15d.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -566,7 +670,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/6126022361",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/110729764301312-aea1bb10-d0c5-44c1-ab85-0b87a06ee8a6.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -579,7 +683,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/6161843696",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/181430803966170-ce59e300-1abd-47aa-bff7-7f1611c1da82.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -592,7 +696,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/6183728084",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/image_audit/stage/manual/2a24cb156f14729511076c93c13f7e3c1fc2ece287a2a3b2fa81250f550a_1772778737203.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -605,7 +709,33 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/6216945309",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2023/11/13/11/7/7a374458-d49b-4bff-bc5c-facd1cf9a595.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
+   ]
+  },
+  {
+   "id": "6496128022",
+   "name": "밸류엠 캠핑용 LED 랜턴 블루투스 스피커 VM-BTS5200 + 5핀 케이블, 블랙",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/6496128022",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/1602148972702237-3bc65084-a878-4220-8659-535141504f44.jpg",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
+   ]
+  },
+  {
+   "id": "6564088326",
+   "name": "더하우스오브말리 말리 Get Together 2 Mini 블루투스 스피커, EM-JA021",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/6564088326",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/rs_quotation_api/mtc6retu/69b7a521769f463ab55d8279a86e228f.jpg",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -618,7 +748,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/6572373138",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/552038751270526-1c6ddfb7-dbb4-4994-81b9-1cb263377f76.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -631,7 +761,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/6577822503",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/216318260019180-9ccdc395-5ba3-4bf1-bdb5-14c20123b318.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -644,7 +774,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/6583484325",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/5a00/ce5fe91f6f884dbf8efb685069c6ce4ce109e2ffeb07e72a2d365e60feb7.jpg",
-   "updated_at": "2026-12-03T05:05:26+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products",
     "factory:jobs"
@@ -658,7 +788,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/6609837620",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/1660808155015842-010404c4-bc45-44a8-8d8c-71303ab69d57.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -671,7 +801,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/6689957333",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/15c0/79ebf33378e974c93256ff7f3056903323623fe2cddf9dad914d9d08d3cd.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -684,7 +814,46 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/6714204787",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2798861694193912-6db6095f-99ed-4f7a-82f5-6ca3a60ca004.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
+   ]
+  },
+  {
+   "id": "6740821336",
+   "name": "잇포미 블루투스 스피커, NC04, 그린",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/6740821336",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/6652/6238308fa91540cc43a5bda467490cf482232b552caa9a02afa9159d0ff0.jpg",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
+   ]
+  },
+  {
+   "id": "6988756455",
+   "name": "카카오프렌즈 춘식이 블루투스 스피커, CSSPK-01, 최고춘식이",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/6988756455",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2022/12/20/16/4/ecbb9b8c-167e-4f5e-8636-975fb5165e0b.jpg",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
+   ]
+  },
+  {
+   "id": "7116407145",
+   "name": "미라클엠 무선 블루투스 스피커 + 휴대용 마이크 세트 화이트, M63, 아이보리",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/7116407145",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/9196/a8fc6d512a1ef395bc78056ac262e6a4feffb05a27e5e024114c6f13411d.png",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -697,7 +866,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/7127395475",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2023/12/14/10/0/3ca9f1a1-0bc9-455d-b185-bd6436c03aee.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -710,7 +879,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/7144493477",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/1b6c/9183223c2d01c778e60e3e6af128cd0163f0141c61cb2375af1b6887f536.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -723,7 +892,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/7177979658",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/9b6d/041f486653c64aca1a270cce7a98a43f43fe04563a687e258a7d6241f7f1.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -736,7 +905,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/7206437724",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/db89/8eb39c7eeb7a6ffc5fc624827f1558ccf7862696e14f5e98433b339d9f24.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -749,7 +918,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/7211863348",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/8598/8b83b4b7e5c51563ce03150d7841715dd01dfd2b35ce8984c0a3773a1bf6.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -762,7 +931,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/7295770123",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/01fe/0c65c522ff75ea59f27ecd17dfe2ac9ac006db14c8d2df43f17cb9427953.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -775,7 +944,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/7325661830",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/1242291296407014-336310c7-5aaa-4dbb-8236-dca8c130934d.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -788,7 +957,20 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/7435053662",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/1025_amir_coupang_oct_80k/ae7a/c914955d2940cc89b50e2b1dae1c36e4622494913d48ca21dc5ca6b6edfe.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
+   ]
+  },
+  {
+   "id": "7456542331",
+   "name": "PLEIGO LED 패브릭 블루투스 스피커, BS15, 블랙",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/7456542331",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/196179157974179-22244c1b-1626-4cd9-a7b7-67a85f5a71ee.jpg",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -801,7 +983,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/7463762390",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/784425629834484-d3c6f8f6-9f45-4c4e-b430-5fa9132bf09b.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -814,7 +996,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/7506054272",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/1595786734475096-9a24b1b9-3c8b-42ac-a190-45145713a462.jpg",
-   "updated_at": "2026-12-03T05:05:26+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products",
     "factory:jobs"
@@ -828,7 +1010,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/7523360828",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/6347/55200559951635612e91bea70467a6feffaf96ad3b2cdf661194612110e9.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -841,7 +1023,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/7560641504",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/183529584833262-21033511-49dc-40ab-bf75-416cdb1f1da7.png",
-   "updated_at": "2026-12-03T05:05:26+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products",
     "factory:jobs"
@@ -855,7 +1037,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/7606255128",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/433436831873006-8e4730f4-db91-4313-894a-72f0f0d210e1.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -868,7 +1050,20 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/7617701041",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/b4d8/dd7f5b9de148c8475da86c62fc1ab6a0cee1919a452cfdddb51bb2882e0b.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
+   ]
+  },
+  {
+   "id": "7619757830",
+   "name": "캡스톤 360도 사운드 블루투스 미니 스피커, SoundBlock, 블랙",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/7619757830",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2023/09/25/16/3/4b1e5dff-f3d9-4ad5-a54b-22aec98a5d1c.jpg",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -881,7 +1076,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/7642063108",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/images/e0e1f54c-0b10-46e4-952d-e57bf90bebde3507974940319524605.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -894,7 +1089,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/7658558540",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2023/10/17/9/7/22782a06-5529-4384-b3f6-a1ded2371493.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -907,7 +1102,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/7665243377",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2023/11/10/15/3/a07114c0-1001-49aa-8801-eaacbb25bf7b.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -920,7 +1115,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/7672285780",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/eb79/67119553d5cc2857e71843bdda7738195b51f0260baf1e2acc712711207c.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -933,7 +1128,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/7672539262",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/97438767717283-f3231716-cc3a-40ef-a507-11542f40ca14.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -946,7 +1141,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/7706232248",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/2f35/9dc36c51805633e6b7f30fd9be2d8a540de44cc1e442c900ff11dfc0d849.png",
-   "updated_at": "2026-12-03T05:05:26+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products",
     "factory:jobs"
@@ -960,7 +1155,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/7708674354",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/47169921042841-1d936296-1d88-4145-9448-64fff09cf232.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -973,7 +1168,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/7727953508",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2023/11/20/10/6/34f6a0f7-81a9-4a7e-9415-33bb1600d76e.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -986,7 +1181,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/7757921509",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/4a82/a6a5701620c853e1f58bb38c6059e39c0b6b108c1cf264f95232ca3f0ca4.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -999,7 +1194,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/7767038461",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/rs_quotation_api/7hwvbo30/f8bdb93e980149f88c11bd1d953c15d4.png",
-   "updated_at": "2026-12-03T05:05:26+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products",
     "factory:jobs"
@@ -1013,7 +1208,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/7811898872",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/09ee/fd67541f2f55de4e6b141964414281d73e8c81c12322af16132f2e23d9cb.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1026,7 +1221,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/7815243331",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2024/02/19/11/2/1119bec8-f432-4f1e-9ab8-f5e39e9ce85b.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1039,7 +1234,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/7825605298",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/486108869072039-cce68610-c5c9-460f-beee-78f894835866.jpg",
-   "updated_at": "2026-12-03T05:05:26+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products",
     "factory:jobs"
@@ -1053,7 +1248,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/7837544772",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/642660503438772-d5c351ef-10f7-4138-bf11-d8947986629b.jpg",
-   "updated_at": "2026-12-03T05:05:26+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products",
     "factory:jobs"
@@ -1067,7 +1262,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/7842114774",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2024/01/18/11/9/bf299ffa-b1e6-45a3-97f0-6a92e50eaf53.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1080,7 +1275,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/7853549992",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/2f5a/d9a2f8d39316d89318798d05b1131d311f487ed1a9465ca462997ac89d7b.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1093,7 +1288,20 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/7869821820",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/27963879415496-3a95dd31-8567-44d1-9068-ed3b7245e918.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
+   ]
+  },
+  {
+   "id": "7882334038",
+   "name": "LED 무브 블루투스 스피커 FM 라디오 무드등 파티 라이트 캠핑 낚시 피크닉 자전거, 블",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/7882334038",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/5b3f/be046a0b0378067148dc402fae9c562ee3aa45ee58101d8aa9dcffb52e84.jpg",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1106,10 +1314,23 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/7885657688",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/0a3e/475214d29786fd1112ca78155aef89e22dfc98be7c9e1985dc6b4aed44dd.jpg",
-   "updated_at": "2026-12-03T05:05:26+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products",
     "factory:jobs"
+   ]
+  },
+  {
+   "id": "7897263649",
+   "name": "액센 SK 104 무드램프 스탠드 블루투스 스피커, SK104, 화이트, 1개",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/7897263649",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2021/05/09/11/5/44447c7e-24d9-4415-9b27-261430d56999.jpg",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
    ]
   },
   {
@@ -1120,7 +1341,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/7897810528",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2024/04/07/17/7/87ed888d-923f-46d7-8b3d-73103378b574.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1133,7 +1354,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/7908124749",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2024/02/21/18/2/c84eadd3-0574-488a-8eae-856356cb02e6.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1146,7 +1367,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/7920407663",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/f953/f22632d2bb0d95591444599c839afc3ca0c44f570d736a659baf1ee33580.jpg",
-   "updated_at": "2026-12-03T05:05:26+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products",
     "factory:jobs"
@@ -1160,7 +1381,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/7925483056",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/a1b0/57d9ec7e0337e5bae389aa591edf5a09c8e556b738cefc533de6331a960e.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1173,7 +1394,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/7961401446",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2024/09/19/16/3/073a3a98-e05b-425f-bf81-2047a2953b6a.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1186,7 +1407,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8015714708",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/rs_quotation_api/ysaw5v5k/ce705478bdfb428ca86d26a36aba45fe.jpg",
-   "updated_at": "2026-12-03T05:05:26+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products",
     "factory:jobs"
@@ -1200,7 +1421,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8017574780",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/1025_amir_coupang_oct_80k/4c02/12281ca24ec6cbdc0c6070fba3907e841ac9e7a2ea7c57eea1baf8fa95a1.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1213,7 +1434,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8019765127",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/539897186905492-a97fdc8d-8d40-4d2f-a39a-722bbe393578.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1226,7 +1447,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8034891009",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/6481/a19cda8a3902ae9970a9b2e53df0e3ab397eccc492871845a329d9f8e166.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1239,7 +1460,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8082654809",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/8428/fde3b7380c684a8e88b510ec5d1faf654ecea2ed3cd06db342b025852d3f.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1252,7 +1473,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8090406570",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/249637613870492-c57e74cd-0736-4913-bee4-153f908cbaf7.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1265,7 +1486,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8135004392",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2024/05/30/11/9/a282e064-a83c-42e8-95d0-31ce6963621c.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1278,7 +1499,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8135089826",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/73938287539856-a44e72f4-8a72-41b1-919e-60d948c0bee3.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1291,7 +1512,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8137206381",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/61e1/3a608177e2e1b0e8668f25b72de7995f2a3bc04a8035d5cc5977200cd512.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1304,7 +1525,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8220565501",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/5c8c/1911089e5f9dc978c42114eb8c9eb636625c3ad795450aa16c41a83cd8d0.jpg",
-   "updated_at": "2026-12-03T05:05:26+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products",
     "factory:jobs"
@@ -1318,7 +1539,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8222210264",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/1469166397053158-e1b7b31f-521a-4fbf-ab61-6ee230404ea0.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1331,7 +1552,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8230089229",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2024/07/15/11/8/6f3ad7e4-b7fc-4be1-b76a-40771890cad7.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1344,7 +1565,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8230666187",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/1025_amir_coupang_oct_80k/2a12/09ece523ab593fb66efd5c7532df4eb5b612e9fe841fbeab6debdbcbb045.jpg",
-   "updated_at": "2026-12-03T05:05:26+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products",
     "factory:jobs"
@@ -1358,7 +1579,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8234329353",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/ec2c/02d9b7e0905e1ad5709d52a26345a55c4983717ab780a8e99cd905868094.jpg",
-   "updated_at": "2026-12-03T05:05:26+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products",
     "factory:jobs"
@@ -1372,7 +1593,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8250319820",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2024/07/23/16/4/05db4114-ab1d-4f19-8f14-675fd96fe48e.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1385,7 +1606,20 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8259885955",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/53c8/2b05f1751c20179cab6dff8601f45aaa940530e9e9ee701f494fd6379288.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
+   ]
+  },
+  {
+   "id": "8287507796",
+   "name": "휴라이즈 블루투스 스피커, 아이보리, HR-NT120",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/8287507796",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2024/08/14/11/1/a3015ba5-abad-4438-ab52-d01f6e8b7e40.jpg",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1398,7 +1632,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8291852949",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/62679998535838-993d7cb1-72d4-4654-b194-41ef835755bb.jpg",
-   "updated_at": "2026-12-03T05:05:26+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products",
     "factory:jobs"
@@ -1412,7 +1646,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8298433306",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/1025_amir_coupang_oct_80k/1355/2f336bfc184e05fe60d690aa8e49465aa9c705359fcc1069d857a07b7fb1.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1425,7 +1659,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8339858260",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/8ef3/d4cc0bba0faf4a7c2d24de50ddd211df93210d5d1dffe9070e543c6a5538.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1438,7 +1672,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8339858278",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/da24/a8e70eb486cbc1dfaecbe011c864fd2e61f5f7078cea0ff3784cd50c02bc.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1451,7 +1685,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8339858331",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/65fc/2683b491102e467be26c571218c75ae1c763267cec8385c8747dbb82359d.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1464,7 +1698,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8358481091",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/193721059144375-c61ddf47-e4ba-4935-ade9-89d7e3f69512.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1477,7 +1711,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8369793508",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/eb52/65a00714e7aa9a9cb0146139f7e4c1cd2b967726277f86fd7d692dc275a7.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1490,7 +1724,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8371448464",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/890c/09575cae9edc9a8d334dc0ea398c3bc1c941fe44e8cd0e813f0625418bbe.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1503,7 +1737,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8380529417",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/de7c/9e40bbb97c3d5b4cbfa4112a0ea650ce06ef2681c22d85729136fd418a0d.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1516,7 +1750,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8384699607",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/4b23/7542f2f3eeee31688c2487ae6298847c718584f094a5b3911a00ada8cde5.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1529,7 +1763,33 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8399605043",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2024/10/15/16/5/12a5aef0-a81b-438f-b530-997af63b9e6d.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
+   ]
+  },
+  {
+   "id": "8401737748",
+   "name": "앤커 사운드코어 셀렉트4 Go 블루투스 스피커 미니 휴대용 무선 방수, A31X1011,",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/8401737748",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/image_audit/prod/bbf56f54-b255-44eb-8322-029bca00e57d_fixing_v2.png",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
+   ]
+  },
+  {
+   "id": "8402114144",
+   "name": "비파노 휴대용 생활방수 TWS 블루투스 스피커, 블랙, HB-01",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/8402114144",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/ed05/c86291ac6c786ef254bbf6f66f2250ffa1f5a9f87237f5d495fb5d62036b.png",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1542,7 +1802,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8414787631",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/bf51/8256dd1db0909c4da1076a8f7a107198583745a198fa54e077c5d5654c89.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1555,7 +1815,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8421385215",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/56153149179911-eeb17f49-7818-46fb-8dfe-2e12c7dcc6cf.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1568,7 +1828,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8421629273",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/3d43/996c21bfe6c21034d7f0a3858f9ac851eda328c691856c0fdc4ad33dd609.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1581,7 +1841,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8428051337",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/aa17/5554257d2d1f204138005ebb33a7392bbe97c6d07d29921ff9213b105160.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1594,7 +1854,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8434713940",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/image_audit/stage/manual/f48e5fd8239302d0fed638970c828d7bddfebaabac3b03d67756b7adbdfa_1790834226431.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1607,7 +1867,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8440195864",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/0d44/63a7a65dabace850a4915f3c5161969856be0e44a6b38ec9a48b56b341ae.jpg",
-   "updated_at": "2026-12-03T05:05:26+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products",
     "factory:jobs"
@@ -1621,7 +1881,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8443537873",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/6294/3ce7f2d0cef0b94b0cb0c9eb6478e484783b504383af9d19ba28e41984b1.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1634,7 +1894,33 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8447894672",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/9cb9/b8e5c0b747855ab53aedd3d7edfd4916ce6fc392175efb740df2a20c91b3.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
+   ]
+  },
+  {
+   "id": "8449285231",
+   "name": "폴라로이드 휴대용 뮤직 블루투스 스피커 Polaroid P2, 블루",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/8449285231",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2024/11/12/9/0/d97b6c51-d1ea-4c86-93ac-e1a35350a210.jpg",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
+   ]
+  },
+  {
+   "id": "8457352961",
+   "name": "폴라로이드 휴대용 뮤직 블루투스 스피커, 그레이, P3",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/8457352961",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2024/11/15/14/2/8a8e7533-b94d-4435-b24f-7f3952b92595.jpg",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1647,7 +1933,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8457515374",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/1001710979065110-e5690d86-7a81-4568-bfee-932c5bb14c15.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1660,10 +1946,23 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8457659514",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/54c7/682230ddc9299dcabbc6b71685ab16341f8064b0f2eb8bb5e866b2ba08df.jpg",
-   "updated_at": "2026-12-03T05:05:26+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products",
     "factory:jobs"
+   ]
+  },
+  {
+   "id": "8461996363",
+   "name": "루오딘 디스코 레트로 미니 휴대용 무선 블루투스 스피커, 심플블랙, LD-00901",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/8461996363",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/1966827067938652-5b7a8ef9-082f-4275-9950-484fb17d9a36.jpg",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
    ]
   },
   {
@@ -1674,7 +1973,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8464317239",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/a35f/37208dc1e9aa444ed1096a91604cf76bfacc419232ada5d6b57126383816.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1687,7 +1986,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8481268931",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/9d2c/16c8977a1162e0ce1b0ce9f8895611ab57c7fa859af8774b69b2acbfe61e.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1700,7 +1999,20 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8485670045",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/beaa/280cb04dcb52dda48c18dae48c206f54a4355076f5faa333ab2034b14e61.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
+   ]
+  },
+  {
+   "id": "8485774069",
+   "name": "알포인트 알뮤즈 휴대용 블루투스 스피커 RF-RMUSE [RF082], 블랙",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/8485774069",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2024/12/02/14/3/160f39d6-0984-40f1-9889-04b82890720c.jpg",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1713,7 +2025,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8490408092",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/153489987886392-c960b419-8951-4b50-83df-44b095244110.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1726,7 +2038,20 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8493338943",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/941574395890276-bed220d0-38fb-4b3c-93d2-6480e343cfd3.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
+   ]
+  },
+  {
+   "id": "8497918605",
+   "name": "지클릭커 휴대용 미니 블루투스 스피커, BC10, 카키",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/8497918605",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2024/12/13/10/7/7e420fbf-8fad-476e-8608-0b188812a9f5.jpg",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1739,7 +2064,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8498887873",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/f39b/d95e3c4b7abd45339f82293e8360e23050160d3ebee6ef5723b9b552f293.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1752,7 +2077,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8508805387",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/9290625883090-37c1c2e6-b314-4158-af9f-c4b6f4c2993d.jpg",
-   "updated_at": "2026-12-03T05:05:26+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products",
     "factory:jobs"
@@ -1766,7 +2091,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8512052933",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/137506773661373-2113f02f-ea77-43c5-88e1-3d890fb5c4cb.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1779,7 +2104,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8522747420",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/e625/053cf4f1274f6c5533d2390e08520b28cacdaa384665462f2ca5fb228f08.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1792,7 +2117,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8527004003",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2026/04/06/16/1/1b23d043-ce1e-46e9-b7af-f803a16c6132.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1805,10 +2130,23 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8539599691",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/1078515327515405-7f45e1bb-780c-4556-a08f-fe4d3e76627b.png",
-   "updated_at": "2026-12-03T05:05:26+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products",
     "factory:jobs"
+   ]
+  },
+  {
+   "id": "8591309795",
+   "name": "50w 고출력 볼티움 블루투스 스피커 리버브온 R-800, VTU-R800, 미드나잇 블랙",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/8591309795",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/4c43/e24b4a526b3427cf01e7d0c0b756b3c6ba0dd18e92227482ecb5872e87d0.jpg",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
    ]
   },
   {
@@ -1819,7 +2157,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8607544785",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2025/02/19/16/3/e3d81309-74c2-4823-bb5a-76bdf934268b.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1832,7 +2170,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8607544789",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2025/02/19/16/7/b0679dfd-464e-477f-aaaa-fbd3683f7829.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1845,7 +2183,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8607544814",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2025/02/19/16/7/fd858dd0-6f8e-467d-972c-1ecd6be3a722.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1858,7 +2196,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8607544826",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2025/02/19/16/6/6c6dc1fd-582f-40ef-93fc-b65da155fd0a.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1871,7 +2209,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8607544837",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2025/02/19/16/9/f47c809b-1850-4247-9a23-c6131bd8fea7.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1884,7 +2222,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8607544874",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2025/02/19/16/6/ecfa84e5-0f59-4900-84c1-63fd7d326174.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1897,7 +2235,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8607676029",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2025/02/19/16/3/e2bec416-7232-4573-8083-310716ff8966.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1910,7 +2248,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8610927397",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/579731364255062-d31570a2-818c-44eb-b2ec-5cd4f1a6e974.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1923,7 +2261,33 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8623039667",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/42a2/593ca7996823b336bc50d10ec94f66af0f180de786d9940f879f8575b37c.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
+   ]
+  },
+  {
+   "id": "8631405680",
+   "name": "브리츠 엔틱 스테레오 무선 블루투스 스피커, BZ-TX11, 화이트",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/8631405680",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2025/04/01/14/5/0e90bf38-0afc-4877-bcf5-1260296d333a.jpg",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
+   ]
+  },
+  {
+   "id": "8633833275",
+   "name": "블라우풍트 블루투스 사운드바 스피커, BLP-GM301KWC, 블랙",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/8633833275",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2025/03/06/14/9/326c6cbe-9ff5-4443-8208-38f76bb17ca8.jpg",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1936,7 +2300,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8653399396",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/ec5f/0842b1978f8d35df1d449cd1cd20a7488687c7037056f40c7c17b1255b74.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1949,7 +2313,20 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8673404316",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/e91e/b7549b5b8645920fb9f95f067f69d6eac3eee3eb0a9cd7b62a49abee5f00.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
+   ]
+  },
+  {
+   "id": "8674840758",
+   "name": "브리츠 포터블 마그네틱 블루투스 스피커, BZ-MG9, 블랙",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/8674840758",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2025/04/01/14/2/8194596c-c8ad-4c38-bd33-8807fb36d876.jpg",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1962,7 +2339,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8687771994",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/images/8e4aa365-6a4a-436c-b469-0097319a7fe4344458701544552249.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1975,7 +2352,33 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8693177441",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/9ece/5d4a715e8429ea7d6c1fe546109fdbd676a63bba7a8aedbce59db35884d4.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
+   ]
+  },
+  {
+   "id": "8695057756",
+   "name": "SKY 붐 A1 5W 블루투스 5.4 스피커, IM-A1, 베이지",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/8695057756",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/26710560441725-a44a3eaf-13bc-4760-bc34-f76a085cf350.jpg",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
+   ]
+  },
+  {
+   "id": "86956809",
+   "name": "브리츠 프리미엄 블루투스 스피커, BZ-JB5606, 혼합색상",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/86956809",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/4e8a/f35bfab3dd0e2ce65aacfb033b2569db74840448e034544cfa3b678b71e0.jpg",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -1988,7 +2391,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8717109724",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2025/04/14/18/4/51eaaae2-8116-4299-a442-8391334eeb65.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2001,7 +2404,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8723472841",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/0531/3613ddc192165926c8071ad1a66b3a4db50ee999c9080a3ce15c684a80fc.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2014,7 +2417,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8762988452",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/737371797636018-7e992467-0c83-44be-819e-911bc98b0b28.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2027,7 +2430,20 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8775877068",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/0410/e0efbf95d608a5d779969cf534dc656e4f1ec7a30cd60db3c706c151c1dd.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
+   ]
+  },
+  {
+   "id": "8799163840",
+   "name": "브리츠 블루투스 스피커 무선 우퍼 20W, BZ-TBUTTON, 아이보리",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/8799163840",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/21818689497161-a93ce581-8c11-40e2-8a1c-4c5f3888f767.jpg",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2040,7 +2456,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8814734874",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/141f/477ba9454be87e24d36ee6ab3c9b90d67971f5efca2003c640ba2806f358.png",
-   "updated_at": "2026-12-03T05:05:26+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products",
     "factory:jobs"
@@ -2054,7 +2470,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8844033092",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/155761273748412-79895a60-5f47-4a6e-ade5-22184536449c.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2067,7 +2483,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8844278766",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2502026654157345-4f7b1c99-d707-4ad7-8d1e-a43fb143db90.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2080,7 +2496,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8869074123",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2025/06/27/10/5/48c4e1f2-c20a-4017-99d1-f8791676cb17.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2093,7 +2509,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8871713453",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2025/07/02/11/4/9161eaff-b271-4a0f-9885-9306ef7acac8.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2106,7 +2522,20 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8873743459",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2025/06/27/14/3/02b73143-815a-41d0-a87d-7c3edaf6fb06.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
+   ]
+  },
+  {
+   "id": "8883084094",
+   "name": "PIUJJA 24W 휴대용 미니 IPX6 방수 TWS 무선 블루투스 스피커, 그레이, X1",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/8883084094",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/9d0b/d6057ce1589470652f12ae736532d5d61bb82d870d4370900e5bd70a6a79.png",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2119,7 +2548,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8886095508",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/image_audit/advertiser/1783308082222/4e1e3923-a607-4b8b-bc85-321f51646c0e.jpg",
-   "updated_at": "2026-12-03T05:05:26+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products",
     "factory:jobs"
@@ -2133,7 +2562,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8888297644",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2025/11/24/18/7/d8e8b200-7b2e-4168-8b5b-e2abf9296c01.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2146,7 +2575,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8891301296",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/176631327120154-8e609286-2456-4bed-b75f-65633504d1c5.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2159,7 +2588,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8915603116",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/444097242089109-5f3d9c8e-3ed9-41eb-94c3-4ee59adb6f71.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2172,7 +2601,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8923990954",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/82714519803035-e1bedf7b-577a-45d7-bf39-33bc311dc86d.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2185,7 +2614,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8925174668",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/8887/7ff3712aa53fdd7b75856d745ad9b9b99ed5d70770edd7f4329e5e2e7b35.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2198,7 +2627,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8938984587",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/42419451753163-b414782f-efd8-43fc-b935-8527b6f9faf2.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2211,7 +2640,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8950961405",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/8ae7/da9cbcbfd43ef290ab08d06fc17267a32ca38e5681cfc457a8804761ad62.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2224,7 +2653,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8972205456",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2025/08/06/18/1/283482e0-6b51-4115-be26-1c40508de65c.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2237,7 +2666,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8974337072",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2025/08/07/14/5/39dd4389-128b-45ef-aba3-15d04ea84b5b.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2250,7 +2679,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8976546110",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/60204805837513-e89d1721-0bb9-4fa4-bc12-c63f74bbf31f.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2263,7 +2692,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8976803151",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/7727798137757-da595e50-2d64-4f96-a2eb-cf44872a7013.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2276,7 +2705,20 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/8984629204",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/44723356165393-e5970edf-baf3-4706-93f7-1264bdc2aae3.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
+   ]
+  },
+  {
+   "id": "9006324266",
+   "name": "Tronsmart Bang 2 휴대용 무선 블루투스 스피커 90W 캠핑용 LED IPX6방",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/9006324266",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/3525/bd423a4567d92788ef203f12e56c5c806072d59fde527167541480fec0aa.jpg",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2289,7 +2731,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9009385594",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/05ef/71d59fe66c4a4a982f876b8dc47a279769908fa1cb607a92fc28b59b9671.jpg",
-   "updated_at": "2026-12-03T05:05:26+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products",
     "factory:jobs"
@@ -2303,7 +2745,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9015992922",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/06a7/97b7d3ed731c136615e0a2bf04093d7d14b19e7022bfeda9dcb79fcfe9ba.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2316,7 +2758,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9018924935",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2025/08/26/13/6/8a640671-c043-4214-b160-4e92e1896be2.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2329,7 +2771,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9021458930",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2025/09/04/15/2/445d654b-8e0c-4e9c-afb3-f557881efd95.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2342,7 +2784,20 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9023567877",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/1009/bc58d2b722f92e41356e01308fd88cba85c2fbfb1e7f029b52bbd8cd1431.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
+   ]
+  },
+  {
+   "id": "9037171264",
+   "name": "Tronsmart T8 휴대용 무선 블루투스 스피커 40W 캠핑용 LED IPX7방수 야외",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/9037171264",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/63e9/2eca264af2f2c6bf765e318aecb73c9e1a1bdf633726f716645c65412d18.jpg",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2355,7 +2810,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9039184892",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/1324/f88329eecb87e91da64d4b7546ca76cf803bf1df0800046d27b67bb588f7.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2368,7 +2823,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9039451885",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/c204/07f9fa48139aa5fcbf4c88df00f7ae7332f6e081754a284c3fa1dc906f11.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2381,7 +2836,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9047919015",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2025/09/08/16/2/99c824f7-5451-4e01-b67e-340297020efb.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2394,7 +2849,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9061270360",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/bebb/2bb57a9d3b5a7bfd870634a538c871f938189220fcdccedaa21388e6ca18.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2407,7 +2862,20 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9061627279",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/fe8f/ed2aebb4574102c6e9272916d33cdfb122b3b8ad2ff57ec6277a1a5e032d.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
+   ]
+  },
+  {
+   "id": "9062795",
+   "name": "락클래식 블루투스 스피커 락클래식 Qi, 샴페인골드",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/9062795",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/product/image/vendoritem/2017/06/07/3059899130/0435020f-730b-46e9-989b-431ed3d1f094.jpg",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2420,7 +2888,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9072547866",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/d3da/0c1596a602350696ca87bf77ad3c11e3b604d5bfab629f527d4d29bc301c.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2433,7 +2901,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/90774405",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/images/2019/03/20/11/9/2f2ef6a6-cfb5-48b3-85da-aade12c22bcc.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2446,7 +2914,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9081458685",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/c975/7619fc3c93a3a58f21f11d6aebc73d25803049ec256808fe98953135627e.jpg",
-   "updated_at": "2026-12-03T05:05:26+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products",
     "factory:jobs"
@@ -2460,7 +2928,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9084186724",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/0d87/5a6e69603c89999dc1d7139adbdf922990043522d679899c19bb82d8e0d6.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2473,7 +2941,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9093577612",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/image_audit/stage/manual/30860945e99aed6ef9d3a973175e7744b29e334a4de62a6da3999d48d2f6_1782783840097.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2486,7 +2954,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9101221318",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/35af/d9f8af15001b9f619cee715ec42af333e0a2dbcfd451e86e64b3dd6e69d2.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2499,7 +2967,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9114469230",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2025/10/09/12/2/ac5b0b18-b3d9-4866-961b-acf2c33a3bf7.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2512,7 +2980,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9116096390",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2026/10/09/12/9/fd52db95-2c34-4381-8e1d-d81a465f1c49.jpg",
-   "updated_at": "2026-12-03T05:05:26+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products",
     "factory:jobs"
@@ -2526,7 +2994,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9122043090",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/74d3/0f6f67bd27d24f39386963c16bb971b0288f4b68d50dbe76959911d3df54.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2539,7 +3007,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9122955382",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/ca64/5f95ede08eebd1815fbede3206f4002f32f8f2c53845f3c04634454bc4b9.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2552,7 +3020,20 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9126460962",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/a023/fdaf3eae9a1a44786baa762d3a9845a796a000f33d9f9fca055d173d3e2a.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
+   ]
+  },
+  {
+   "id": "9145654072",
+   "name": "브리츠 포터블 블루투스 스피커, BZ-NQ26, 메탈우드",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/9145654072",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2025/10/24/11/7/b46a9a7a-8d39-43f8-b308-e8905abd79f9.jpg",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2565,7 +3046,20 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9160613883",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2026/07/29/14/9/cbac65ec-6dc5-4ac6-9bc3-ab15096dcf0f.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
+   ]
+  },
+  {
+   "id": "9167921912",
+   "name": "브리츠 휴대용 미니 무선 TWS 포터블 블루투스 스피커, BZ-HMR, 아이보리",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/9167921912",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/354424403915862-8c92bc4c-0b85-4c41-9692-472bc395116f.jpg",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2578,7 +3072,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9174027513",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2166554840468964-9df65c11-9fdf-4362-b692-b1879257ebab.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2591,7 +3085,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9183482617",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/15cb/4a25844d876e6b9aca351d6079db538555277376309060ba89f254c2ecc6.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2604,7 +3098,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9196342715",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2025/11/19/14/8/ade36c2c-45b4-43a5-a4eb-9e291f0b2777.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2617,7 +3111,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9196342729",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2025/11/19/14/5/4372d272-6df8-43ca-ad93-beefa03cf2d1.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2630,7 +3124,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9196737038",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2025/11/19/11/0/19724d5e-1630-43aa-ade3-79d6f82983a6.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2643,7 +3137,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9198886543",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/debf/86ba03b6edb3e226eb8eeaf2a8ddcb53851d7526866b37a93b24a22ec986.jpg",
-   "updated_at": "2026-12-03T05:05:26+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products",
     "factory:jobs"
@@ -2657,7 +3151,20 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9208578624",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2025/11/26/12/6/9c4506d9-e8f1-42a5-9fd2-984e4a67c4f4.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
+   ]
+  },
+  {
+   "id": "9216908399",
+   "name": "엠지텍 [마제스티8] 프리미엄 휴대용 감성 블루투스 스피커 앰프 카페 매장용 업소용 캠핑용",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/9216908399",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/57cd/1801f0cf402c30b0fd22b3fa77a0e994616a4f96e0511c415421156cdb6b.jpg",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2670,7 +3177,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9244516479",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/4982/e8f72c497ae41ddc196e8f2d821e9f35dc720c9d6977eceb9c70af259e94.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2683,7 +3190,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9260592859",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2025/12/18/15/3/4607229d-eba5-4173-b84a-82e6069852ab.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2696,7 +3203,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9274020876",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2518007679314-148feed0-dbaf-422e-ba30-fbe5a86ce5c7.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2709,7 +3216,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9287859557",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/7b0d/c44a0aba74d835136edcf9b805dd13387f75e7c6a623a9160b30ec0380a3.jpg",
-   "updated_at": "2026-12-03T05:05:26+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products",
     "factory:jobs"
@@ -2723,7 +3230,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9290770683",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2026/01/06/18/6/9437b490-77d6-42fb-b1fd-fc2e449bcd04.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2736,7 +3243,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9309574140",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/0624/15da09d489c459ea9588c3d0f9436525a376498b02661687c62e7ab95039.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2749,7 +3256,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9317809059",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/992751844603837-cb777830-e016-4095-8c62-9bac92a15185.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2762,7 +3269,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9326353225",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/242570467180251-9f9341d8-aad3-46b3-b6cb-ccce1e4d0b6e.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2775,7 +3282,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9335439456",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/64a2/3a55564092a889b2ba83b119dc9c51f42c150b49f45f48cd87060410a54b.jpg",
-   "updated_at": "2026-12-03T05:05:26+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products",
     "factory:jobs"
@@ -2789,7 +3296,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9369412228",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/6409/87aabb7166f113dcc12aac46a14bc654fef07d8a50d853705753be6515d6.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2802,7 +3309,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9375294911",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/image_audit/stage/manual/eddbb453230a2733175054de2fda4be0a427034f50c488352afcc465e7b0_1792054626234.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2815,7 +3322,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9386021012",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/3321508319348-638efcf1-9e81-4834-b39b-5ab1c2f9f59e.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2828,7 +3335,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9402731819",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/355437645827149-ae82df10-e69f-44f2-83f6-a8dc06992afe.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2841,7 +3348,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9403138458",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/139006166454974-35481b57-ef24-489f-8bfb-9bdc266d6677.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2854,10 +3361,23 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9412210192",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2026/03/04/18/7/b9ee3a28-e1aa-40dd-8364-a50beb2bb1f8.jpg",
-   "updated_at": "2026-12-03T05:05:26+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products",
     "factory:jobs"
+   ]
+  },
+  {
+   "id": "9414251820",
+   "name": "필립스 블루투스 파티 스피커, 블랙, TAX 3000",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/9414251820",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/439713711352724-5cda477d-7b97-4c38-bab3-b34459820b03.png",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
    ]
   },
   {
@@ -2868,7 +3388,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9422848455",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/25562547134508-1dbe47cb-556a-4de7-b029-a24bcc3bda28.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2881,7 +3401,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9427713974",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/650b/79ec61ae07b1646a354e91f38d68f2c0e30750b54f1e79d6002d0840c05d.jpg",
-   "updated_at": "2026-12-03T05:05:26+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products",
     "factory:jobs"
@@ -2895,7 +3415,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9466828407",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/894f/42e3171288e13f20516a7eacae77c1499a209ad783ea1d8d5dbb7848ad1c.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2908,7 +3428,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9468567037",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/b6df/1d380d003b49db395e0dd7d81629b1d56fae0b15c914a41d6d6ff95afe51.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2921,7 +3441,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9489054769",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/b2fe/fa7329c2c1cbaa3abfef92f64ef740787d7f3d74d4be76b741ef41a40a75.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2934,7 +3454,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9491755451",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/9166b985-e2eb-482e-b9ed-cb35f31a338f12419303625419161701.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2947,10 +3467,23 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9515928703",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/images/458d7ba4-8278-4112-9786-0aeaab77ac3e13044745440576707160.jpg",
-   "updated_at": "2026-12-03T05:05:26+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products",
     "factory:jobs"
+   ]
+  },
+  {
+   "id": "9544611280",
+   "name": "오아 아이브릭 블루투스 스피커, OA-SP600, 딥우드",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/9544611280",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/72269192712225-bac2fcad-16a9-48bb-acda-4b12d1665fea.jpg",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
    ]
   },
   {
@@ -2961,7 +3494,20 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9572397910",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/b4ca/df0cd8a71ca5d87a4c2baf27a42a6b219a58bec7df5f8406b9df613cddf6.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
+   ]
+  },
+  {
+   "id": "9574091760",
+   "name": "비파노 휴대용 생활방수 TWS 블루투스 스피커 플러스, 블랙, HB-08",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/9574091760",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/8f0e/ea0b6ccf08fd114bd03c422d150d8f9796ad24e09ac7239d7cbe8fb3a6b1.png",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2974,7 +3520,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9574871949",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/5c1f/f3b5976a39851529fb315d3f58f98b1bce62b8afa3a7561a7e01af34ab64.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -2987,7 +3533,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9601711317",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/5322/5b6172d956ca1c0fb11a6e41a97b3c6244a36b7553075615b054904f64ff.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3000,7 +3546,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9606461665",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2026/09/22/14/9/a726a985-a3ea-45d1-b68c-b0db910b1e09.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3013,7 +3559,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9609826838",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2026/06/18/16/8/4ffc2cf2-b448-4b3f-8437-17cad7a8b64b.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3026,7 +3572,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9611303997",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/69ea/70d4daa632333e15520aca2c855eb6be875fea042fb4fadf0e372fc89abc.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3039,7 +3585,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9611500702",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/f34d/882ebaa56732f9f10fe980699d9e2b5c3244fa8303a0f078a07784900c65.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3052,7 +3598,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9614568860",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/82852882924441-3e8a569c-9076-4af9-9539-2804388e6735.jpg",
-   "updated_at": "2026-12-03T05:05:26+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products",
     "factory:jobs"
@@ -3066,7 +3612,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9627497029",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/0602/84591abf8434031ea94d201b832d30c60516ac12c257ba40ee73201f539e.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3079,7 +3625,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9640416323",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/c232/8ce30cf349e0fc7c2d50b123446a7c3d31f6bdbcedee9bcdb5e71aab4e73.png",
-   "updated_at": "2026-12-03T05:05:26+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products",
     "factory:jobs"
@@ -3093,7 +3639,20 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9688346664",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/23b2/64e2c87d51ebed92dca7d7d9b7e9988d6a58640adbdac42e875bb2f96045.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
+   ]
+  },
+  {
+   "id": "9690938683",
+   "name": "YOLOEMOT T13 휴대용 무선 블루투스 스피커 24W 캠핑용 LED TWS IPX7방",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/9690938683",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/image_audit/stage/manual/46d260ab775a2538518ecd71f188df7772009f18b731d5ec6652006347dc_1791426338039.png",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3106,7 +3665,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9693499312",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/b5e5/6787a0c57f18694879567ca448571d7f550d2129a5aeeaf9fd7af3c83eac.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3119,7 +3678,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9697944572",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2026/08/24/18/3/5a77879f-9e04-43e7-bc6f-6dd8e09ff2e9.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3132,7 +3691,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9702197318",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/befc/9fb8be062180a917686717c2a67014aac0cd900c01018f0da3e11fde2538.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3145,7 +3704,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9706954083",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2026/08/25/9/7/e82a7934-ce69-4e78-a6f3-028aab240620.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3158,7 +3717,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9710277511",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2026/09/15/12/3/bd8779b6-38ff-4b27-8e8d-1634dec2cb58.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3171,7 +3730,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9711973763",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/57158726844058-5f532d39-0cbe-4379-ac54-9f6c2593b978.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3184,7 +3743,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9715417407",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2026/08/31/17/7/ae7d1adc-3376-452e-adf9-c89aba0ae6cf.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3197,7 +3756,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9715435848",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/148056944605258-1d99946f-b531-471e-8ff3-fbc4dd01a197.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3210,7 +3769,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9717841239",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2026/09/02/13/2/87a77711-c863-4553-b69a-86ca8714220d.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3223,7 +3782,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9719151004",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2026/09/03/13/3/321d54e7-0106-4038-adc7-902464a1c9ef.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3236,7 +3795,20 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9719516424",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/74df/a6069725f79021731ff65c2fbd076be57e453ae75d761b0180474718fef9.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
+   ]
+  },
+  {
+   "id": "9729401314",
+   "name": "블루필 사운드팝 홀더 맥세이프 미니 휴대용 블루투스 스피커, BSP101, BLACK",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/9729401314",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/523464236573514-76a863f0-5128-4ff8-a9e1-e6f14cffbe02.jpg",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3249,7 +3821,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9733124968",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/images/8cf3cf98-a370-4b99-8c0b-16d7ad0b37b515426734576992397937.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3262,7 +3834,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9734456513",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/240564799926165-7e1923e1-6ae2-4d9d-a1a5-d90db30e241a.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3275,7 +3847,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9734546335",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/f61d/fdb783dacb1df5655762d72995ce33eab86a0c07a029a88a44b7b9fc6a38.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3288,7 +3860,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9734552865",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/image_audit/stage/manual/a034c3fc6fcb90d866a650633b06d9da149193bf917d7281c59ff4f89a35_1793612640247.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3301,7 +3873,20 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9735011359",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/266403007374781-13f0a96d-1f25-4eb8-9fc7-022eeb903e55.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
+   ]
+  },
+  {
+   "id": "9738540527",
+   "name": "BEVID 휴대용 미니 무선 TWS 블루투스 스피커 고음질 Type-C 충전, 블랙, GL",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/9738540527",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/fe0e/2dfb288b7fffb8adfde0c796553d9ff9623e99bab01fa09a4c9d8ffde874.jpg",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3314,7 +3899,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9738784355",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2026/09/17/15/2/c9529de1-f81a-45bd-a59b-e0fe20b33d5c.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3327,7 +3912,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9738889089",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/53db/155a3f0e9a985729478687073b2a6b1f6d226a199bed59eedc8a5c4b23d3.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3340,7 +3925,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9740047599",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/39cc/bdaeb5208afb716661a1a68452b30c44e6ad1e8de7f377143032cf2d3820.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3353,7 +3938,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9740744811",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/7f1e/f8c8ec16a01f329d6de6215015f38d7b41542460eb52809c5837425a598c.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3366,7 +3951,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9743119856",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/75fa/07a7d7573725882ba088b2dd88a13097bb1883f14fb29a27452111f9e114.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3379,7 +3964,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9744134855",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/53448162933156-a9aa43b4-ee0c-4c05-98ed-c1fa7d87b201.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3392,10 +3977,23 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9744236856",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/57158790568082-4fac19a7-27b4-48e8-8771-beef79bcacfe.jpg",
-   "updated_at": "2026-12-03T05:05:26+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products",
     "factory:jobs"
+   ]
+  },
+  {
+   "id": "9745368722",
+   "name": "PLEIGO 우주인 조명 블루투스 스피커, 아이보리, BS71",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/9745368722",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2026/09/23/13/4/543513a1-8054-4874-bb20-b487196064df.jpg",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
    ]
   },
   {
@@ -3406,7 +4004,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9747166962",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/a049/d96ef06929b5eda2f01438b4af1c92623e43f4acdec703b3f8435441594e.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3419,7 +4017,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9749503627",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/83e7/5c66c70d118d0fea86176de1ebfa3983f933c6d3bcd20126dc7e275a17cd.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3432,7 +4030,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9752256014",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/cc55/f621ec472ca2166d4758963c7565cbcabf134ccb5e0df6b2d46380c76695.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3445,7 +4043,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9752333688",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/114323529242198-45cb3988-c13e-4b53-a257-9ca13ecded8d.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3458,7 +4056,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9762705618",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/43a2/7439d658aa3f1e5c123dc8467ff5af511bb63cc9c0e812976671b6d8abe2.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3471,7 +4069,20 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9775604595",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/6dcc/df7cc98a78a1e96f1444e95b8445e08b5a079eb64d13ed4b278eddfa78c5.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
+   ]
+  },
+  {
+   "id": "9776653982",
+   "name": "Ortizan 휴대용 블루투스 스피커 40W 출력 30시간 재생 IPX7방수 LED무드등,",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/9776653982",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/a500/b0c90623d47298e0ca854c8e9587fcc6444405decdafbf7d2884c672b9ed.jpg",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3484,7 +4095,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9776946303",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/7ff1/bd499a11ea62d712b67457242a0bba3f99be7e6ff4fcb6746c5149d3ddc6.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3497,7 +4108,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9779605566",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/rs_quotation_api/exalckil/a2b526a211464a8087b474957731c670.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3510,7 +4121,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9782667698",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/image_audit/prod/43659668-cf99-468e-ba35-57c428762b8f_fixing_v2.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3523,7 +4134,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9785447536",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2026/10/21/11/8/4f7f6ece-127e-473a-832e-9bad9b975ed9.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3536,7 +4147,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9795112494",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/image_audit/stage/manual/df443ec2174299bbc2f3badb84ad54202c656e7b26e557f62a1c96d6be53_1795510923200.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3549,7 +4160,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9797766073",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/9cdd/589cd0d9cec003218c934c974dbf7e0f95acf288fb5b8a980dac341163fc.jpg",
-   "updated_at": "2026-12-03T05:05:26+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products",
     "factory:jobs"
@@ -3563,7 +4174,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9798289279",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/04ed/64a93101f2f000be9866808d3cb721175e0b7fbda570437f0f3f7a75a42b.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3576,7 +4187,20 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9798339970",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/c956/8b9c320792cb66d84e7ff123bf78b7206c420fce31abfe6c614c42af3467.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
+   "sources": [
+    "d1:media_products"
+   ]
+  },
+  {
+   "id": "9804925136",
+   "name": "PIUJJA 블루투스 스피커 미니 무선 휴대용 고음질 캠핑용 생활방수 TWS, 블랙, X2",
+   "price_krw": null,
+   "review_count": null,
+   "rating": null,
+   "source_url": "https://www.coupang.com/vp/products/9804925136",
+   "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/7613/2f647c688de731749e65efe567d37a06ad3227d584f9d178dcb5b90dc9eb.jpg",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3589,7 +4213,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9814514949",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/7570/293ca11c0321e539efa61f376ae38b8a6484fc978f058a0e5f9d5533df5d.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3602,7 +4226,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9816617859",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/4445/8d766c1c7c8e5f26f53630741d3fa89a1e82aa876b9077ec3256117bb77c.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3615,7 +4239,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9816969499",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/9a50/4b33c6b151b3f42aa2cdd7af6a52a4333ca5daa7f01b043d2a6fc3c779bf.png",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3628,7 +4252,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9818886682",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/2026/11/13/17/1/4a5efde3-63d3-4494-97f4-0a074f9f89ce.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3641,7 +4265,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9839362856",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/5fbd/32aa09869fb56ca3585190ba0cc1dcc6d4a42ae849a1b7ba2ddc8c787e1f.jpeg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3654,7 +4278,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/9852863339",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/vendor_inventory/image_audit/stage/manual/6c6c4ea3ee1c39b527b492e0bfa6124f0f6d65594eba78991ba38a1ce1ca_1796110930300.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]
@@ -3667,7 +4291,7 @@
    "rating": null,
    "source_url": "https://www.coupang.com/vp/products/990781",
    "image_url": "https://thumbnail.coupangcdn.com/thumbnails/remote/1000x1000ex/image/retail/images/1835612480750296-d515484e-8327-4324-8eb6-ed479610bdf8.jpg",
-   "updated_at": "2026-12-03T05:05:25+09:00",
+   "updated_at": "2026-12-03T05:46:40+09:00",
    "sources": [
     "d1:media_products"
    ]

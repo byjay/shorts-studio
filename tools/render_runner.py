@@ -548,8 +548,10 @@ def main() -> None:
     want = a.max if a.loop else max(1, a.claim)
     done = 0
     skipped = 0
-    print("카탈로그 동기화:", sync_catalog())
-    print("리뷰 동기화:", sync_reviews())
+    cat = sync_catalog()
+    print(cat if cat.startswith("카탈로그") else f"카탈로그 동기화: {cat}")
+    rev = sync_reviews()
+    print(rev if rev.startswith(("리뷰", "크롤러")) else f"리뷰 동기화: {rev}")
     while done < want:
         left = BUDGET - (time.time() - started)
         if left < 45:
