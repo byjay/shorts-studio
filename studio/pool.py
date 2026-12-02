@@ -42,15 +42,22 @@ WORKSPACE = REPO.parents[1]
 STATE = REPO / "state" / "autopilot"
 
 # 무료 티어 안에서 도는 모델만. 한 실행에서 여러 모델을 섞는다(단일 모델 의존 금지).
-# 2026-12-01 실측: 무료 키에서 2.5-flash·2.5-flash-lite·2.5-pro 는 404("no longer available
-# to new users"), flash-latest·pro-latest 는 429(무료 한도). lite-latest 만 안정적으로 응답한다.
-# 그래도 **모델을 하나로 고정하지 않는다**: 배정은 아래 목록을 돌고, 404 면 FALLBACK_MODEL 로
-# 한 번 더 시도한 뒤 결과에 어느 모델이 실제로 답했는지 남긴다(가용 모델 수를 정직하게 표시).
+# 2026-12-02 15:45 KST 실측(키 5개 × 모델 6개, work/gemini_fleet/state/last_bench.json):
+#   gemini-flash-lite-latest 5/5 628ms · gemini-3.5-flash-lite 5/5 589ms · gemini-3.1-flash-lite 5/5 581ms
+#   gemini-flash-latest 0/5(503) · gemini-3.5-flash 0/5(503) · gemini-3.8-flash 0/5(타임아웃)
+#   2.5-flash·2.5-flash-lite·2.5-pro 는 404("no longer available to new users"), 3.1-pro 는 429(무료 한도 없음)
+# 그래서 **살아 있는 lite 3종만** 배정에 쓴다. 큰 모델은 FALLBACK_MODELS 뒤에 두고, 404·429·503 이면
+# 다음 모델로 넘어가며 결과에 어느 모델이 실제로 답했는지 남긴다(가용 모델 수를 정직하게 표시).
 MODEL_ROTATION: tuple[str, ...] = (
     "gemini-flash-lite-latest",
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+)
+FALLBACK_MODELS: tuple[str, ...] = (
+    "gemini-flash-lite-latest",
+    "gemini-3.5-flash-lite",
     "gemini-flash-latest",
-    "gemini-pro-latest",
-    "gemini-3-flash-preview",
+    "gemini-3.5-flash",
 )
 FALLBACK_MODEL = "gemini-flash-lite-latest"
 API_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models"
@@ -368,7 +375,8 @@ class Pool:
                 payload = json.loads(res.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
             detail = (exc.read() or b"")[:200].decode("utf-8", "replace")
-            code = {404: "MODEL_UNAVAILABLE", 429: "RATE_LIMITED"}.get(exc.code, "ERROR")
+            code = {404: "MODEL_UNAVAILABLE", 429: "RATE_LIMITED", 503: "BUSY",
+                    500: "BUSY", 502: "BUSY", 504: "BUSY"}.get(exc.code, "ERROR")
             return dict(ok=False, code=code, error=f"HTTP {exc.code}", detail=detail,
                         ms=int((time.time() - t0) * 1000))
         except Exception as exc:  # noqa: BLE001
@@ -402,16 +410,22 @@ class Pool:
         else:
             result = self._api_call(slot, assignment.model, prompt, temperature=temperature,
                                     max_tokens=max_tokens, json_mode=json_mode, timeout=timeout)
-            # 모델이 사라졌으면(404) 살아 있는 모델로 한 번만 다시 시도한다.
-            if not result.get("ok") and result.get("code") == "MODEL_UNAVAILABLE" \
-                    and assignment.model != FALLBACK_MODEL:
-                retry = self._api_call(slot, FALLBACK_MODEL, prompt, temperature=temperature,
-                                       max_tokens=max_tokens, json_mode=json_mode, timeout=timeout)
-                retry["model_fallback"] = FALLBACK_MODEL
-                retry["model_requested"] = assignment.model
-                if retry.get("ok"):
-                    retry["model"] = FALLBACK_MODEL
-                result = retry
+            # 모델이 사라졌거나(404) 혼잡/한도(429·503·타임아웃)면 살아 있는 다른 모델로 다시 시도한다.
+            if not result.get("ok") and result.get("code") in (
+                    "MODEL_UNAVAILABLE", "RATE_LIMITED", "BUSY", "ERROR", None):
+                # 404 는 모든 대체 모델을, 혼잡·한도·타임아웃은 앞의 2개만 시도한다(지연 폭증 방지).
+                alts = FALLBACK_MODELS if result.get("code") == "MODEL_UNAVAILABLE" else FALLBACK_MODELS[:2]
+                for alt in alts:
+                    if alt == assignment.model:
+                        continue
+                    retry = self._api_call(slot, alt, prompt, temperature=temperature,
+                                           max_tokens=max_tokens, json_mode=json_mode, timeout=timeout)
+                    if retry.get("ok"):
+                        retry["model_fallback"] = alt
+                        retry["model_requested"] = assignment.model
+                        retry["model"] = alt
+                        result = retry
+                        break
         result.update(assignment.as_dict(), elapsed_ms=int((time.time() - t0) * 1000))
         if result.get("model_fallback"):
             result["model"] = result["model_fallback"]

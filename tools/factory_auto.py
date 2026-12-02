@@ -825,8 +825,10 @@ def produce(product: dict, index: int, run: str, root: Path,
     started = time.time()
     stage = _stage_dir(product)
     prep = A._read_json(stage / "prep.json", {}) or {}
+    partial = A._read_json(stage / "prep_partial.json", {}) or {}
     resumed_prep = bool(prep.get("item") and prep.get("episode"))
-    if not resumed_prep and deadline and deadline - time.time() < PREP_ESTIMATE:
+    if not resumed_prep and deadline and deadline - time.time() < PREP_ESTIMATE \
+            and not (partial.get("item") and partial.get("photo")):
         _say(f"보류 {product.get('id')} — 대본 준비할 시간이 없다(남은 {int(deadline - time.time())}s)")
         return dict(pending=True, product_id=product.get("id"), stage="prep")
     if resumed_prep:
@@ -843,19 +845,36 @@ def produce(product: dict, index: int, run: str, root: Path,
         prep_s = float(prep.get("prep_s") or 0.0)
     else:
         t0 = time.time()
-        _say(f"준비 시작 {product.get('id')} · {str(product.get('name'))[:40]}")
-        intel = product_intel.plan(product)
-        item = build_item(product, index, run, intel)
-        photo, photo_source = photo_for(product, root / "photos")
-        if REQUIRE_PHOTO and not photo:
-            _say(f"건너뜀 {product.get('id')} — 사진 없음({photo_source or 'none'})")
-            return dict(skipped="no_photo", product_id=product.get("id"),
-                        photo_source=photo_source or "none", name=product.get("name"),
-                        reason="실사진 없음(수집 실패·URL 없음) — 검은 화면 방지 게이트가 보류")
-        # 리뷰 유형·상품 성격에 맞는 6프리셋 중 하나(같은 상품은 항상 같은 목소리)
-        voice_preset = voice_presets.apply_env(
-            voice_presets.get(os.environ["FACTORY_VOICE_PRESET"]) if os.environ.get("FACTORY_VOICE_PRESET")
-            else voice_presets.for_review_types(intel, product))
+        if partial.get("item") and partial.get("photo"):
+            # 2026-12-02 수리: 체크포인트가 없던 시절에는 240초 예산이 끝나면 다음 실행이
+            # 대본부터 다시 생성해 문장이 달라지고, TTS 조각 캐시가 전부 빗나가 진도가 안 났다
+            # (12-02 하루 렌더 0편, 18편 정체). 이제 대본·사진이 나오는 즉시 prep_partial.json
+            # 에 남겨 다음 실행이 같은 대본으로 TTS 를 이어서 한다.
+            item = partial["item"]
+            photo = Path(partial["photo"]) if partial.get("photo") else None
+            photo_source = partial.get("photo_source", "")
+            voice_preset = partial.get("voice_preset") or {}
+            intel = partial.get("intel") or {}
+            _say(f"이어서 준비 {product.get('id')} · {str(product.get('name'))[:40]} — 대본 재사용(LLM 재생성 생략)")
+        else:
+            _say(f"준비 시작 {product.get('id')} · {str(product.get('name'))[:40]}")
+            intel = product_intel.plan(product)
+            item = build_item(product, index, run, intel)
+            photo, photo_source = photo_for(product, root / "photos")
+            if REQUIRE_PHOTO and not photo:
+                _say(f"건너뜀 {product.get('id')} — 사진 없음({photo_source or 'none'})")
+                return dict(skipped="no_photo", product_id=product.get("id"),
+                            photo_source=photo_source or "none", name=product.get("name"),
+                            reason="실사진 없음(수집 실패·URL 없음) — 검은 화면 방지 게이트가 보류")
+            # 리뷰 유형·상품 성격에 맞는 6프리셋 중 하나(같은 상품은 항상 같은 목소리)
+            voice_preset = voice_presets.apply_env(
+                voice_presets.get(os.environ["FACTORY_VOICE_PRESET"]) if os.environ.get("FACTORY_VOICE_PRESET")
+                else voice_presets.for_review_types(intel, product))
+            _save_stage(stage / "prep_partial.json", dict(
+                item=item, photo=str(photo or ""), photo_source=photo_source,
+                voice_preset=voice_preset, intel=intel,
+                saved_at=time.strftime("%Y-%m-%dT%H:%M:%S+09:00"),
+                note="TTS 진도 보존용 체크포인트 — 대본 재생성 방지"))
         try:
             audios, voice_engine = voice_scenes(item["script"]["beats"],
                                                 STATE / "voice_cache" / item["link"]["slug"],
@@ -894,6 +913,10 @@ def produce(product: dict, index: int, run: str, root: Path,
                                               photo_source=photo_source, voice_engine=voice_engine,
                                               voice_preset=voice_preset, intel=intel,
                                               run_dir=str(root), prep_s=prep_s))
+        try:
+            (stage / "prep_partial.json").unlink()
+        except OSError:
+            pass
     render = A._read_json(stage / "render.json", {}) or {}
     resumed_render = bool(render.get("done"))
     if not resumed_render:

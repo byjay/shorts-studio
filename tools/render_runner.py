@@ -159,8 +159,39 @@ def render(job: dict, seconds: float) -> tuple[dict, str]:
     return data, " | ".join(x[-160:] for x in tail)
 
 
+def gate_payload(video: str) -> dict:
+    """워커 게이트에 보낼 대본·실측 — 같은 폴더의 .srt·funnel.json/prep.json 에서 읽는다.
+
+    2026-12-02: 워커 게이트는 이제 제미나이로 채점한다. 대본이 없으면 "채점 불가(발행 보류)"
+    로 남으므로, 렌더가 만든 자막·퍼널·해상도를 그대로 실어 보낸다(지어내지 않는다).
+    """
+    p = Path(video)
+    out: dict = {}
+    srt = p.with_suffix(".srt")
+    if srt.exists():
+        lines = [ln.strip() for ln in srt.read_text(encoding="utf-8", errors="replace").splitlines()]
+        out["script"] = " ".join(ln for ln in lines if ln and not ln.isdigit() and "-->" not in ln)[:1500]
+    for name in ("funnel.json", "prep.json"):
+        f = p.parent / name
+        if not f.exists():
+            continue
+        try:
+            data = json.loads(f.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            continue
+        if data.get("hook"):
+            out["hook"] = str(data["hook"])[:300]
+        if data.get("cta"):
+            out["cta"] = str(data["cta"])[:400]
+        if data.get("photo_source"):
+            out.setdefault("facts", {})["photo_source"] = data["photo_source"]
+        if data.get("claims"):
+            out.setdefault("facts", {})["claims"] = data["claims"][:8]
+    return out
+
+
 def report(job: dict, *, path: str = "", duration=None, qa=None, voice: str = "",
-           error: str = "") -> dict:
+           error: str = "", extra: dict | None = None) -> dict:
     body = {"id": job["id"]}
     if error:
         body["error"] = error[:400]
@@ -169,6 +200,14 @@ def report(job: dict, *, path: str = "", duration=None, qa=None, voice: str = ""
         body["duration_s"] = duration
         body["qa_score"] = qa
         body["voice_provider"] = voice
+        if extra:
+            facts = dict(extra.get("facts") or {})
+            facts.setdefault("duration_s", duration)
+            facts.setdefault("qa_score", qa)
+            body["facts"] = facts
+            for key in ("script", "hook", "cta"):
+                if extra.get(key):
+                    body[key] = extra[key]
     try:
         return api("/api/jobs/complete", body)
     except Exception as exc:  # noqa: BLE001 — 보고 실패는 다음 실행이 이어받는다
@@ -199,7 +238,7 @@ def handle(job: dict, seconds: float) -> str:
                 score = chk.get("score")
                 break
         out = report(job, path=video, duration=row.get("duration_s"), qa=score,
-                     voice=str(row.get("voice") or ""))
+                     voice=str(row.get("voice") or ""), extra=gate_payload(video))
         write_pending(None)
         print(f"완료 보고 {job['id']} · {video} · {row.get('duration_s')}s · "
               f"QA {'통과' if qa else '미통과'} · 목소리 {row.get('voice') or '?'} · 게이트 {out.get('gate')}")
@@ -272,7 +311,11 @@ def main() -> None:
             break
         job = pending_fresh()
         if job:
+            # 2026-12-02 수리: 대기 파일은 `job_id`/`name` 키를 쓰는데 handle() 은 `id`/`product_name`
+            # 을 본다. 그대로 넘기면 KeyError: 'id' 로 그 자리에서 죽었다(이어서 렌더가 아예 불가능).
             print("이어서 할 작업을 찾았다:", job.get("job_id"), job.get("name"))
+            job = {"id": job.get("job_id"), "product_id": job.get("product_id"),
+                   "product_name": job.get("name") or ""}
         else:
             job = next_job()
             if not job:

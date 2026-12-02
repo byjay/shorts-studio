@@ -82,26 +82,100 @@ def center_brightness(path: Path) -> float | None:
 
 
 def gemini_score(prompt: str) -> tuple[float | None, str]:
-    key = os.environ.get("GEMINI_API_KEY", "")
-    if not key:
-        return None, "gemini 미검수(키 없음)"
-    url = ("https://generativelanguage.googleapis.com/v1beta/models/"
-           "gemini-2.0-flash:generateContent?key=" + key)
-    body = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode()
-    import urllib.request
-    req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
+    """제미나이 군단(무료 키 5개 × 살아있는 모델)으로 채점한다.
+
+    2026-12-02 이전에는 `GEMINI_API_KEY` 하나 + `gemini-2.0-flash` 하드코딩이었고,
+    그 모델은 404(신규 사용자 제공 중단)라 게이트가 늘 "gemini 미검수"로 비어 있었다.
+    지금은 work/gemini_fleet/fleet.py 가 키·모델을 돌며 3표를 받아 중앙값을 쓴다.
+    키가 하나도 없을 때만 미검수로 남긴다(지어내지 않는다).
+    """
     try:
-        with urllib.request.urlopen(req, timeout=90) as r:
-            d = json.loads(r.read())
-        txt = d["candidates"][0]["content"]["parts"][0]["text"]
-        import re
-        m = re.search(r"(?:점수|score)\D{0,6}(\d{1,3}(?:\.\d)?)", txt, re.I)
-        return (float(m.group(1)) if m else None), txt[:300]
-    except Exception as e:  # noqa: BLE001
-        return None, f"gemini 오류 {str(e)[:120]}"
+        sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "work" / "gemini_fleet"))
+        from fleet import GeminiFleet  # noqa: PLC0415
+    except Exception as exc:  # noqa: BLE001
+        return None, f"gemini 미검수(fleet 로드 실패: {str(exc)[:80]})"
+    fleet = GeminiFleet()
+    if not fleet.keys:
+        return None, "gemini 미검수(키 없음)"
+    out = fleet.score(prompt, votes=3)
+    if not out.get("ok"):
+        detail = "; ".join(f"{(v.get('text') or '')[:60]}" for v in out.get("votes", []))
+        return None, f"gemini 오류(3표 모두 점수 없음) {detail[:200]}"
+    models = sorted({v["model"] for v in out["votes"] if v.get("ok")})
+    return (out["gemini_score"],
+            f"제미나이 3표 중앙값 {out['gemini_score']} (표: {out['scores']} · 모델: {', '.join(models)})")
+
+
+def _artifacts(mp4: Path) -> tuple[Path | None, Path | None]:
+    """mp4 옆에 없으면 같은 슬러그의 실행 폴더(runs/*/renders/<슬러그>/)에서 자막·퍼널을 찾는다.
+
+    2026-12-02: 창고(warehouse)는 mp4 만 남기 때문에 거기서 재검수하면 대본이 없어 0점이 났다.
+    렌더가 만든 srt·funnel.json 을 슬러그로 찾아 쓰면 같은 파일로 제대로 채점한다.
+    """
+    srt = mp4.with_suffix(".srt")
+    funnel = mp4.parent / "funnel.json"
+    if srt.exists() and funnel.exists():
+        return srt, funnel
+    slug = mp4.stem
+    runs = mp4.parents[2] / "runs" if len(mp4.parents) > 2 else None
+    if runs and runs.is_dir():
+        for d in sorted(runs.iterdir(), reverse=True):
+            cand = d / "renders" / slug
+            if not cand.is_dir():
+                continue
+            if not srt.exists() and (cand / f"{slug}.srt").exists():
+                srt = cand / f"{slug}.srt"
+            if not funnel.exists() and (cand / "funnel.json").exists():
+                funnel = cand / "funnel.json"
+            if srt.exists() and funnel.exists():
+                break
+    return (srt if srt.exists() else None), (funnel if funnel.exists() else None)
+
+
+def _gate_prompt(mp4: Path, w, h, dur: float, photo_source: str) -> str:
+    """점수에 실제 내용이 실리도록 대본(자막)·후킹·CTA·검증 항목을 함께 넣는다."""
+    script = ""
+    srt, fpath = _artifacts(mp4)
+    if srt:
+        lines = [ln.strip() for ln in srt.read_text(encoding="utf-8", errors="replace").splitlines()]
+        script = " ".join(ln for ln in lines if ln and not ln.isdigit() and "-->" not in ln)
+    funnel = {}
+    if fpath:
+        try:
+            funnel = json.loads(fpath.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            funnel = {}
+    hook = str(funnel.get("hook") or "")
+    cta = str(funnel.get("cta") or "")
+    claims = funnel.get("claims") or []
+    return (
+        "너는 유튜브 쇼츠 품질 심사자다. 아래 실측 자료로만 채점하라. 없는 것은 추측하지 말고 감점한다.\n"
+        "채점 항목(각 0~100): A 후킹(첫 3초에 숫자·반전·질문), B 정보 가치(구체 수치·비교), "
+        "C 구성(훅→가치→근거→CTA 흐름), D 대본 설득력(과장·허위 없음), E CTA 명확성.\n"
+        "출력은 JSON 하나만: {\"A\":n,\"B\":n,\"C\":n,\"D\":n,\"E\":n,\"score\":가중평균,\"worst\":\"항목\",\"why\":\"한 줄\"}\n"
+        "가중치: A 30%, B 25%, C 20%, D 15%, E 10%.\n\n"
+        f"[실측] 해상도 {w}x{h} · 길이 {dur:.1f}s · 사진출처 {photo_source or '없음'}\n"
+        f"[후킹 문구] {hook or '(없음)'}\n"
+        f"[CTA] {cta or '(없음)'}\n"
+        f"[검증된 사실] {json.dumps(claims, ensure_ascii=False) if claims else '(없음)'}\n"
+        f"[자막 전체] {script[:1200] or '(자막 파일 없음 — 내용 판단 불가, 낮게 채점)'}"
+    )
 
 
 def evaluate(mp4: Path, prep: Path | None) -> dict:
+    if not prep or not Path(prep).exists():
+        # 창고 재검수처럼 mp4 만 있을 때 — 같은 슬러그의 준비 파일을 찾아 본다(없으면 그대로 없음).
+        cands = []
+        factory = mp4.parents[2] if len(mp4.parents) > 2 else None
+        if factory:
+            cands += [factory / "staging" / mp4.stem / "prep.json",
+                      factory / "staging" / mp4.stem / "prep_partial.json"]
+            runs = factory / "runs"
+            if runs.is_dir():
+                for d in sorted(runs.iterdir(), reverse=True)[:20]:
+                    cands.append(d / "renders" / mp4.stem / "prep.json")
+        found = next((c for c in cands if c.exists()), None)
+        prep = found or prep
     items = []
     probe = ffprobe(mp4)
     w, h = probe.get("width"), probe.get("height")
@@ -129,9 +203,7 @@ def evaluate(mp4: Path, prep: Path | None) -> dict:
     base = 100.0 - 40.0 * len(fatal) - 8.0 * len([i for i in normal if not i["passed"]])
     base = max(0.0, min(100.0, base))
 
-    prompt = ("다음 쇼츠를 95점 만점으로 채점하라. 항목: 세로 9:16 구성, 제품 실사진 중심, "
-              "코딩 애니메이션 품질, 대본 설득력, 자막 가독성. 마지막 줄에 '점수: NN' 형식으로만 쓰라.\n"
-              f"실측: 해상도 {w}x{h}, 길이 {dur:.1f}s, 사진출처 {photo_source or '없음'}")
+    prompt = _gate_prompt(mp4, w, h, dur, photo_source)
     g, gnote = gemini_score(prompt)
     final = base if g is None else min(base, g)
     verdict = "pass" if (final >= PASS_LINE and not fatal) else "fail"
