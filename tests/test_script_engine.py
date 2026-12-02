@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 import unittest
 
@@ -123,8 +124,18 @@ class ScreenMaterialTest(unittest.TestCase):
         self.assertEqual(SE.popup_for("hook", self.prod, self.intel), "")
         pop = SE.popup_for("pros", self.prod, self.intel)
         self.assertTrue(pop)
-        self.assertTrue(str(self.prod["price_krw"]) in pop.replace(",", "")
-                        or str(self.prod["discount_pct"]) in pop)
+        # 2026-12-03 동종 비교(카탈로그 실측)가 있으면 그 문장이 팝업이다.
+        # 어느 쪽이든 팝업의 숫자는 intel/상품 DB 값이어야 한다(지어낸 수치 금지).
+        pool = (json.dumps(self.intel, ensure_ascii=False)
+                + json.dumps(self.prod, ensure_ascii=False)).replace(",", "")
+        for token in re.findall(r"\d[\d,]*", pop):
+            self.assertIn(token.replace(",", ""), pool, pop)
+        cmp_line = (self.intel.get("peer_compare") or {}).get("short_line") or ""
+        if cmp_line:
+            self.assertEqual(pop, cmp_line[:24])
+        else:
+            self.assertTrue(str(self.prod["price_krw"]) in pop.replace(",", "")
+                            or str(self.prod["discount_pct"]) in pop)
 
 
 if __name__ == "__main__":

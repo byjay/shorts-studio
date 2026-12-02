@@ -34,6 +34,10 @@ def run_channels(job, channels: list[str] | None = None, mode: str = "dry", *,
                  sleep=None, auto_tasks: bool = True) -> dict:
     channels = list(channels or job.channels or NAMES)
     mode = mode if mode in ("dry", "draft", "live") else "dry"
+    # 설명란에 제품 링크·대가성 문구를 보장한다(어느 호출자든 같은 문장).
+    from .affiliate import apply_description_guarantee
+
+    apply_description_guarantee(job, channels)
     run_id = datetime.now().strftime("%Y%m%d-%H%M%S-") + (job.id or "job")[:24]
     results: list[ChannelResult] = []
     tasks: list[dict] = []

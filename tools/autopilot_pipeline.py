@@ -292,16 +292,38 @@ def step_links(args, items: list[dict], run: str) -> dict:
     lines.append("COMMIT;")
     links_sql.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
-    # D1 PIN 이 있으면 API, 없으면 스냅샷 병합(+커밋)으로 내려간다 — 무인 경로 두 가지.
-    applied = links_sync.apply(rows, dry=args.dry)
+    # ① D1 직결(links_push) — 배포 대기 없이 바로 열린다. ② DASH PIN API ③ 스냅샷
+    applied: dict = {}
+    if not args.dry:
+        direct: dict = {"applied": 0}
+        try:
+            if str(REPO / "tools") not in sys.path:
+                sys.path.insert(0, str(REPO / "tools"))
+            import links_push  # type: ignore  # noqa: PLC0415
+
+            direct = links_push.push(rows)
+        except Exception as exc:  # noqa: BLE001 — 키/모듈이 없으면 다음 경로로
+            direct = dict(applied=0, failed=len(rows),
+                          note=f"links_push 불가: {type(exc).__name__}")
+        if direct.get("applied"):
+            applied = dict(method="d1", applied=int(direct["applied"]),
+                           failed=int(direct.get("failed") or 0),
+                           evidence="D1 REST links (즉시 302)",
+                           requires_deploy=False, note=direct.get("note", ""))
+    if not applied.get("applied"):
+        applied = links_sync.apply(rows, dry=args.dry)
     if applied.get("method") == "api" and not applied.get("failed"):
+        mode = "auto"
+    elif applied.get("method") == "d1" and not applied.get("failed"):
         mode = "auto"
     elif applied.get("method") == "snapshot" and not applied.get("error"):
         mode = "auto" if (applied.get("applied") or args.dry) else "semi"
     else:
         mode = "semi"
     detail = (f"{len(rows)}건 슬러그 배정 → {SHORT_LINK_ORIGIN}/<slug> · SQL {links_sql.name}")
-    if applied.get("method") == "api":
+    if applied.get("method") == "d1":
+        detail += f" · D1 직결 {applied.get('applied', 0)}건(즉시 302)"
+    elif applied.get("method") == "api":
         detail += f" · D1 API {applied.get('applied', 0)}건"
     elif applied.get("error"):
         detail += f" · 반영 실패: {applied['error']}"

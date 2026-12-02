@@ -77,6 +77,28 @@ class PublishJob:
     def caption_for(self, channel: str) -> str:
         return (self.caption_by_channel.get(channel) or self.caption).strip()
 
+    def description_for(self, channel: str) -> str:
+        """YouTube 설명란 — 대가성 문구와 제품 링크를 **보장한** 본문.
+
+        호출자가 링크를 빠뜨려도 채널 직전에서 한 번 더 채운다(존 님 2026-12-03 지시).
+        링크가 없으면(job.link == '') 지어내지 않고 그대로 둔다.
+        """
+        text = self.caption_for(channel)
+        if channel not in ("youtube", "youtube_studio"):
+            return text
+        from .affiliate import YOUTUBE_DESCRIPTION_LIMIT, ensure_description
+        from .gate import LIMITS
+
+        limit = min(YOUTUBE_DESCRIPTION_LIMIT,
+                    LIMITS.get(channel, {}).get("caption", YOUTUBE_DESCRIPTION_LIMIT))
+        return ensure_description(text, self.link, limit=limit)
+
+    def pinned_comment(self) -> str:
+        """고정댓글 본문 — 제품 링크·대가성 문구를 보장한다."""
+        from .affiliate import pinned_comment_text
+
+        return pinned_comment_text(self)
+
     def title_or_caption(self) -> str:
         if self.title:
             return self.title
@@ -97,6 +119,8 @@ class PublishJob:
         return {
             "id": self.id, "video": self.video, "title": self.title, "go_slug": self.go_slug,
             "link": self.link, "channels": self.channels, "privacy": self.privacy,
+            "description": self.description_for("youtube"),
+            "pinned_comment": self.pinned_comment(),
             "scheduled_at": self.scheduled_at, "synthetic": self.synthetic,
             "public_video_url": self.public_video_url,
             "source_manifest": self.source_manifest,

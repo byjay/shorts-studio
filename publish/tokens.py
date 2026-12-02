@@ -22,6 +22,9 @@ GOOGLE_TOKEN = os.path.join(TOKEN_DIR, "google.json")
 META_TOKEN = os.path.join(TOKEN_DIR, "meta.json")
 
 SCOPE = "https://www.googleapis.com/auth/youtube.upload"
+#: 댓글 작성(commentThreads.insert)에는 이 범위가 더 필요하다. 고정은 API 에 없다.
+FORCE_SSL_SCOPE = "https://www.googleapis.com/auth/youtube.force-ssl"
+AUTH_SCOPES = (SCOPE, FORCE_SSL_SCOPE)
 AUTH_URI = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN_URI = "https://oauth2.googleapis.com/token"
 
@@ -61,9 +64,19 @@ def google_config() -> dict:
 def google_auth_url(client_id: str, redirect_uri: str = "urn:ietf:wg:oauth:2.0:oob") -> str:
     query = urllib.parse.urlencode({
         "client_id": client_id, "redirect_uri": redirect_uri, "response_type": "code",
-        "scope": SCOPE, "access_type": "offline", "prompt": "consent",
+        "scope": " ".join(AUTH_SCOPES), "access_type": "offline", "prompt": "consent",
     })
     return f"{AUTH_URI}?{query}"
+
+
+def google_scope() -> set[str]:
+    """저장된 토큰의 승인 범위(없으면 빈 집합 — '아마 될 것'으로 보지 않는다)."""
+    return set(str(google_config().get("scope") or "").replace(",", " ").split())
+
+
+def can_comment() -> bool:
+    """댓글 작성 권한이 있는지 — youtube.force-ssl 승인이 있어야 한다."""
+    return FORCE_SSL_SCOPE in google_scope()
 
 
 def google_exchange(code: str, client_id: str, client_secret: str,

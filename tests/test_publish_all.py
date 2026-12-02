@@ -174,21 +174,39 @@ class TestYouTube(unittest.TestCase):
             fh.write(b"vid" * 1000)
             path = fh.name
         os.environ["GOOGLE_ACCESS_TOKEN"] = "tok"
+        calls = []
+
+        def comment_handler(url, body):
+            calls.append(json.loads(body.decode("utf-8")))
+            return Resp(200, json.dumps({"id": "Ugx-comment-1"}).encode())
+
         try:
             transport = fake_http({
-                ("POST", "https://www.googleapis.com/upload/youtube/v3/videos"):
-                    Resp(200, b"{}", {"Location": "https://upload.example/session/1"}),
                 ("PUT", "https://upload.example/session/1"):
                     Resp(200, json.dumps({"id": "VID123"}).encode()),
+                ("POST", "https://www.googleapis.com/youtube/v3/commentThreads"):
+                    comment_handler,
+                ("POST", "https://www.googleapis.com/upload/youtube/v3/videos"):
+                    Resp(200, b"{}", {"Location": "https://upload.example/session/1"}),
             })
-            channel = YouTubeChannel(http=Http(transport=transport))
+            page = FakePage(body="내 댓글 고정 해제", url="https://www.youtube.com/watch?v=VID123")
+            channel = YouTubeChannel(http=Http(transport=transport),
+                                     pin_page_factory=lambda: page)
             result = channel.publish(make_job(video=path), dry_run=False, allow_publish=True)
             self.assertIs(result.outcome, Outcome.OK, result.detail)
             self.assertEqual(result.remote_id, "VID123")
             self.assertEqual(result.url, "https://youtu.be/VID123")
-            self.assertEqual(len(transport.calls), 2)
+            # 업로드 2콜 + 댓글 1콜 — 댓글 본문에 제품 링크가 들어간다
+            self.assertEqual(len(transport.calls), 3)
             self.assertIn(b"vid", transport.calls[1]["body"])
             self.assertIn("video/mp4", transport.calls[1]["headers"]["content-type"])
+            self.assertIn("commentThreads", transport.calls[2]["url"])
+            self.assertEqual(len(calls), 1)
+            text = calls[0]["snippet"]["topLevelComment"]["snippet"]["textOriginal"]
+            self.assertIn("go.codeb.app/v3-sun", text)
+            self.assertIn("파트너스", text)
+            self.assertEqual(result.payload["pin"], "pinned")
+            self.assertIn("go.codeb.app/v3-sun", result.payload["description"])
         finally:
             os.environ.pop("GOOGLE_ACCESS_TOKEN", None)
             os.unlink(path)

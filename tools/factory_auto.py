@@ -322,6 +322,8 @@ def build_item(product: dict, index: int, run: str, intel: dict | None = None) -
     if not beats:                       # 엔진이 없거나 룰을 못 넘으면 결정적 4단 뼈대
         beats = SE.repair(SE.template(product, intel), product, intel)
         source = f"{source}:template"
+    # LLM 대본이 동종 비교를 빼먹었을 때 — 계산된 비교 한 문장만 2단계에 덧붙인다.
+    beats = SE.add_peer_comparison(beats, intel)
     timeline = SE.timeline(beats, product, intel or {})
     total = round(sum(float(b["seconds"]) for b in beats), 1)
     item["script"] = dict(beats=beats, seconds=total, timeline=timeline,
@@ -1281,12 +1283,19 @@ def publish_row(row: dict, mode: str, channels: list[str] | None = None) -> dict
                             "naver_blog": row["blog_body"], "tistory": row["blog_body"]},
         synthetic=True, tistory_blog=os.environ.get("TISTORY_BLOG", ""),
         naver_blog_id=os.environ.get("NAVER_BLOG_ID", ""),
-        extra={"pinned_comment": f"가격표·품번: {row['short_url']} · {row['disclosure']}"})
+        extra={"pinned_comment": (f"가격표·품번: {row['short_url']} · {row['disclosure']}"
+                                  if row.get("short_url") else row["disclosure"])})
     payload = run_channels(job, channels=channels, mode=mode,
                            headless=not os.environ.get("FACTORY_HEADED"))
     row["publish"] = payload["summary"]
     row["publish_report"] = payload.get("path", "")
-    return dict(ok=payload["summary"]["ok"], summary=payload["summary"], path=payload.get("path", ""))
+    pins = {r["channel"]: (r.get("payload") or {}).get("pin")
+            for r in payload["results"]
+            if (r.get("payload") or {}).get("pin")}
+    if pins:
+        row["publish_pin"] = pins
+    return dict(ok=payload["summary"]["ok"], summary=payload["summary"],
+                path=payload.get("path", ""), pin=pins)
 
 
 # ---------------------------------------------------------------- 링크 등록

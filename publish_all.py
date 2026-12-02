@@ -39,7 +39,7 @@ from publish.gate import hoist_disclosure  # noqa: E402
 from publish.job import load_job  # noqa: E402
 from publish.orchestrator import run_channels  # noqa: E402
 
-COMMANDS = ("run", "channels", "auth", "session", "log")
+COMMANDS = ("run", "channels", "auth", "session", "log", "pin")
 
 
 def _print_results(payload: dict) -> None:
@@ -86,7 +86,48 @@ def _cmd_channels() -> int:
             print(f"  {'':14s} └ {why}")
     print("\n브라우저 채널: 1회 로그인 → `python publish_all.py session export --channel <이름>`")
     print("checkpoint 채널(인스타 @gisaclub)은 자동 발행하지 않고 human_tasks 로 넘긴다.")
+    from publish import pin_queue
+
+    pending = pin_queue.summary()
+    if pending["open"]:
+        print(f"고정댓글 대기 {pending['open']}건 → `python publish_all.py pin --all`")
     return 0
+
+
+def _cmd_pin(args) -> int:
+    """고정만 못 한 영상을 저장된 스튜디오 세션으로 다시 시도한다."""
+    from publish import pin_queue, sessions
+    from publish.channels.youtube_studio import pin_comment_with_session
+
+    rows = [r for r in pin_queue.load_open() if r.get("status") != "resolved"]
+    if getattr(args, "video_id", ""):
+        rows = [r for r in rows if r.get("video_id") == args.video_id]
+    if not rows:
+        print("고정 대기 건이 없다." if not getattr(args, "video_id", "") else
+              f"대기 없음: {args.video_id}")
+        return 0
+    session = getattr(args, "session", "") or sessions.session_path("youtube_studio")
+    if not session:
+        print("스튜디오 세션이 없다 → python publish_all.py session export --channel youtube_studio",
+              file=sys.stderr)
+        return 2
+    done = 0
+    for row in rows:
+        result = pin_comment_with_session(row["video_id"], row.get("text") or "",
+                                          session_path=session,
+                                          headless=not getattr(args, "headed", False),
+                                          post=not bool(row.get("comment_posted")))
+        status = str(result.get("status") or "posted_not_pinned")
+        print(f'  {row["video_id"]:16s} {pin_queue.STATUS_LABEL.get(status, status):24s} '
+              f'{str(result.get("detail") or "")[:120]}')
+        if status == "pinned":
+            pin_queue.resolve(row["video_id"], str(result.get("detail") or ""))
+            done += 1
+        else:
+            pin_queue.mark_attempt(row["video_id"], status, str(result.get("detail") or ""),
+                                   comment_posted=bool(result.get("comment_posted")))
+    print(f"\n고정 확인 {done}/{len(rows)} · 남은 건은 state/pin_queue.json")
+    return 0 if done == len(rows) else 1
 
 
 def _cmd_auth(args) -> int:
@@ -111,7 +152,7 @@ def _cmd_auth(args) -> int:
         path = tokens.write_secret(tokens.GOOGLE_TOKEN, {
             "client_id": client_id, "client_secret": client_secret,
             "refresh_token": data["refresh_token"],
-            "scope": data.get("scope", tokens.SCOPE),
+            "scope": data.get("scope", " ".join(tokens.AUTH_SCOPES)),
         })
         print(f"저장: {path} (0600). refresh_token은 다시 보여주지 않는다.")
         print("※ 동의화면이 '테스트' 상태면 refresh token이 7일 뒤 만료된다 → 앱 게시 또는 내부 사용자 유형.")
@@ -231,15 +272,37 @@ def _cmd_log(args) -> int:
 
 
 def _verify_link(link: str) -> tuple[bool, str]:
-    from publish.http import Http
+    """go 링크가 살아있는지 **첫 응답**으로 본다(리다이렉트를 따라가지 않는다).
 
+    go.codeb.app 은 등록된 슬러그면 302+Location, 없으면 404 다. 목적지(쿠팡)가
+    봇을 막아도 '등록 여부'는 첫 응답으로 판정할 수 있다.
+    """
+    import urllib.error
+    import urllib.request
+
+    class _NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *args, **kwargs):  # noqa: D401 — 리다이렉트 금지
+            return None
+
+    opener = urllib.request.build_opener(_NoRedirect)
+    request = urllib.request.Request(link, method="GET",
+                                     headers={"User-Agent": "ShortsStudioPublisher/1.0"})
     try:
-        resp = Http(timeout=20).request("GET", link)
+        with opener.open(request, timeout=20) as resp:
+            if 200 <= resp.status < 400:
+                return True, f"HTTP {resp.status}"
+            return False, f"HTTP {resp.status} — 링크가 열리지 않는다"
+    except urllib.error.HTTPError as exc:
+        if exc.code in (301, 302, 303, 307, 308):
+            target = (exc.headers or {}).get("Location", "")
+            return True, f"HTTP {exc.code} → {target[:80]}"
+        return False, f"HTTP {exc.code} — 링크가 열리지 않는다(등록 전이거나 만료)"
     except Exception as exc:  # noqa: BLE001
-        return False, f"링크 확인 실패: {exc}"
-    if 200 <= resp.status < 400:
-        return True, f"HTTP {resp.status}"
-    return False, f"HTTP {resp.status} — 링크가 열리지 않는다"
+        return False, f"링크 확인 실패: {type(exc).__name__}: {exc}"[:200]
+
+
+def _is_go_link(link: str) -> bool:
+    return "go.codeb.app/" in str(link or "")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -279,6 +342,8 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--hoist-disclosure", action="store_true",
                      help="대가성 문구를 캡션 맨 위로 올린다(문장은 그대로)")
     run.add_argument("--verify-slug", action="store_true", help="go 링크가 실제로 열리는지 확인")
+    run.add_argument("--allow-dead-link", action="store_true",
+                     help="live 에서 go 링크가 404 여도 강행(기본: 막음)")
     # [elicit] live(되돌릴 수 없는 공개 발행)에서 대상 이름을 직접 입력받는 확인 게이트.
     # 대화형이면 물어보고, 비대화형(자동화·CI)은 경고만 남기고 그대로 진행한다(기존 동작 보존).
     run.add_argument("--confirm", default="", metavar="TARGET",
@@ -307,6 +372,12 @@ def main(argv: list[str] | None = None) -> int:
     log = sub.add_parser("log", help="발행 원장")
     log.add_argument("-n", type=int, default=20)
 
+    pin = sub.add_parser("pin", help="고정댓글 재시도(저장된 스튜디오 세션)")
+    pin.add_argument("--video-id", default="", help="한 영상만")
+    pin.add_argument("--all", action="store_true", help="대기 전부(기본)")
+    pin.add_argument("--session", default="", help="스튜디오 세션 파일(기본: state/sessions/youtube_studio.json)")
+    pin.add_argument("--headed", action="store_true")
+
     args = ap.parse_args(argv)
 
     if args.cmd == "channels":
@@ -317,6 +388,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_session(args)
     if args.cmd == "log":
         return _cmd_log(args)
+    if args.cmd == "pin":
+        return _cmd_pin(args)
 
     job = load_job(args)
 
@@ -353,12 +426,28 @@ def main(argv: list[str] | None = None) -> int:
     if args.hoist_disclosure:
         moved = hoist_disclosure(job)
         print("대가성 문구 맨 위로 이동:", ", ".join(moved) if moved else "이미 맨 위/없음")
+    # 설명란 링크·대가성 문구 보장(게이트도 같은 문장을 본다) — 존 님 2026-12-03 지시
+    from publish.affiliate import apply_description_guarantee
+
+    guaranteed = apply_description_guarantee(job, job.channels)
+    if guaranteed["channels"]:
+        print("설명란 링크 보장:", ", ".join(guaranteed["channels"]), "→", job.link)
     gate = gate_check(job, allow_no_disclosure=args.allow_no_disclosure)
     if args.verify_slug and job.link:
         ok, why = _verify_link(job.link)
         (gate["blockers"] if not ok else gate["warnings"]).append(
             f"go 링크 확인: {why}" if not ok else f"go 링크 확인: {why}")
         gate["ok"] = not gate["blockers"]
+    # live 업로드 전에는 go 단축링크가 실제로 열리는지 본다 — 404 링크를 달고 올리지 않는다.
+    if args.mode == "live" and job.link and _is_go_link(job.link) and not args.allow_dead_link:
+        ok, why = _verify_link(job.link)
+        if ok:
+            gate["warnings"].append(f"go 링크 확인: {why}")
+        else:
+            gate["blockers"].append(
+                f"go 링크가 살아있지 않다({why}) — D1 등록(tools/links_push.py) 후 다시. "
+                "일부러 진행하려면 --allow-dead-link")
+            gate["ok"] = False
     if args.json:
         print(json.dumps(gate, ensure_ascii=False, indent=1))
     else:
