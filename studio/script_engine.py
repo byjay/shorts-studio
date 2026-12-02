@@ -91,12 +91,15 @@ def prompt_for(product: dict, intel: dict) -> str:
 [{review_rule}]
 
 [4단 구조 — 반드시 이 순서와 초]
-1) hook 0~5초: "요즘 리뷰에서 난리 난 이런 제품이 있다" 식으로 시작한다. **첫 1초 안에 상품명·핵심 용도·검색 의도**가
-   한 번에 보이게. (예: "매일 바르는 선크림, 2개에 11,700원입니다") 1~2문장, 60자 이내.
+1) hook 0~5초: 첫 문장은 **3초 안에 끝나는 40자 이내 한 문장**으로. **물음표로 끝나는 의문문** 하나에
+   확인된 숫자 1개(가격·할인·용량·중량 중 자료에 있는 값)와 구성/스펙을 같이 넣는다.
+   **첫 1초 안에 상품명·핵심 용도**가 보이게. (예: "10,000mAh 보조배터리가 8,420원? 케이블까지 기본 포함입니다",
+   "미니 무선청소기, 1kg 미만인데 왜 찾을까요?") 숫자를 새로 만들지 않는다.
 2) pros 5~14초: 위 리뷰 강점 중 2개 이상을 **분석에 있는 체감 언어 그대로** 넣고, "쓰고 나서" 달라진 점을 1문장.
+   리뷰 원문을 받았으면 리뷰 문장을 **큰따옴표로 인용**해 근거를 보인다(주어진 문장만, 요약·변형 금지).
    숫자를 새로 만들지 않는다. 2~3문장, 120자 이내.
 3) pick 14~22초: 솔직한 아쉬움 1가지를 말한 뒤 **"그러니 OO한 분은 무조건 하세요"** 형태로 타깃을 콕 집는다.
-   아쉬움은 치명적이지 않은 것. 같은 아쉬움 문장을 두 번 말하지 않는다. 2문장, 100자 이내.
+   아쉬움은 치명적이지 않은 것. 같은 아쉬움 문장을 두 번 말하지 않는다. **2문장, 55자 이내.**
 4) cta 22~28초: "가격표와 품번은 프로필 링크 1번"처럼 클릭 명분 + 착지점. 마지막에
    "{R.DISCLOSURE}" 를 **그대로** 넣는다. '구매하세요/사세요/클릭하세요' 금지.
 
@@ -186,6 +189,63 @@ def _add_sentence(text: str, sentence: str) -> str:
     return f"{s}. {add}"
 
 
+def _trim_sentences(text: str, limit: int, must: tuple[str, ...] = ()) -> str:
+    """문장 단위로 `limit` 자 안으로 줄인다 — 필수 신호(`must`) 문장은 버리지 않는다.
+
+    문장을 새로 쓰거나 중간에서 자르지 않는다(룰·문법 보존). 필수 문장만으로 예산을 넘으면
+    그대로 둔다 — 길이는 다음 실행의 초 조정·압축이 맡는다.
+    """
+    s = _clean(text)
+    if len(s) <= limit:
+        return s
+    sents = [x.strip() for x in re.split(r"(?<=[.!?])\s+", s) if x.strip()]
+    if not sents:
+        return s[:limit]
+    keep = [x for x in sents if must and any(k and k in x for k in must)]
+    rest = [x for x in sents if x not in keep]
+    out = list(keep)
+    for sent in rest:
+        if len(" ".join(out + [sent])) <= limit:
+            out.append(sent)
+    if not out:
+        out = sents[:1]
+    ordered = [x for x in sents if x in out]
+    return " ".join(ordered).strip()
+
+
+def _trim_for_time(beats: list[dict], *, cps: float = 8.0, intel: dict | None = None) -> list[dict]:
+    """내레이션 글자수를 장면 초에 맞춘다 — 25~32초 영상이 되게.
+
+    2026-12-03 실측: 대본 332자가 edge-tts 로 70초대(atempo 1.9 후 39.5초)가 되어 목표
+    25~32초를 넘겼다. 장면 초 × 8자(압축 후 초당 글자수 실측)를 상한으로 문장을 고른다.
+    필수 신호(상품명·리뷰 근거·아쉬움·타깃·착지점)는 먼저 남긴다.
+    """
+    cues = tuple((intel or {}).get("review_cues") or ())
+    rules = {
+        "hook": (R.INTENT_CUES + ("원", "%"),),
+        "pros": (tuple(R.CHANGE_CUES), cues, ("리뷰", "후기", "써 본")),
+        "pick": (tuple(R.DRAWBACK_CUES), tuple(R.TARGET_CUES)),
+        "cta": (tuple(R.CLICK_REASON_CUES), tuple(R.CLICKABLE_LANDING)),
+    }
+    for b in beats:
+        sid = b.get("id")
+        limit = max(30, int(float(b.get("seconds") or 0) * cps))
+        must: tuple[str, ...] = ()
+        for group in rules.get(sid, ()):
+            must += tuple(group)
+        if sid == "cta":
+            # CTA 는 짧다(착지점+고지). 고지문은 자막에 남아야 하므로(공정위) 자르지 않는다.
+            # 낭독에서만 뺀다(`_without_disclosure`) — 그 몫은 소리 길이에 안 들어간다.
+            continue
+        b["text"] = _trim_sentences(b.get("text", ""), limit, must)
+        # 줄인 뒤 강조어는 실제로 남은 글자만 가리키게 다시 맞춘다.
+        body = re.sub(r"\s+", "", _clean(b.get("text", "")))
+        b["emphasis"] = [w for w in (b.get("emphasis") or [])
+                        if re.sub(r"[^0-9A-Za-z가-힣]", "", str(w)) and
+                        re.sub(r"[^0-9A-Za-z가-힣]", "", str(w)) in body][:2]
+    return beats
+
+
 def repair(beats: list[dict], product: dict, intel: dict | None = None) -> list[dict]:
     """룰 위반만 기계적으로 고친다 — 문장을 새로 쓰지 않고 분석 재료를 붙인다."""
     intel = intel or {}
@@ -244,6 +304,15 @@ def repair(beats: list[dict], product: dict, intel: dict | None = None) -> list[
         ctext = _add_sentence(ctext, R.DISCLOSURE)
     cta["text"] = ctext
 
+    # 5단계 — 게이트가 요구하는 것: 첫 3초의 숫자 훅·리뷰 원문 근거·25~32초 분량
+    hook["text"] = _ensure_hook_number(hook.get("text", ""), product)
+    pros["text"] = _ensure_review_evidence(pros.get("text", ""), product, intel)
+
+    # 6단계 — 분량: 내레이션이 짧으면 실제 자료(리뷰 원문·분석 강점)로만 늘린다(빈 말 금지)
+    for b in beats:
+        if b["id"] == "pros":
+            b["text"] = _ensure_min_length(b.get("text", ""), beats, product, intel)
+
     # 화살표·문장부호 교정 뒤 한 번 더 규칙을 본다(2차 교정 — 문장은 새로 쓰지 않는다)
     # 강조어는 자막에 실제로 보이는 말만 남긴다(보이지 않는 강조는 박스가 안 그려진다)
     for b in beats:
@@ -269,7 +338,125 @@ def repair(beats: list[dict], product: dict, intel: dict | None = None) -> list[
             b["headline"] = headline_for(b["id"], intel)
         if not b.get("emphasis"):
             b["emphasis"] = emphasis_for(b["id"], intel, b.get("text", ""))
-    return _fit_total(out)
+    return _trim_for_time(_fit_total(out), intel=intel)
+
+
+# ---------------------------------------------------------------- 게이트 보강
+def _has_digit(text: str) -> bool:
+    return bool(re.search(r"\d", str(text or "")))
+
+
+def _price_phrase(product: dict) -> str:
+    """자료에 있는 숫자만으로 만든 한 마디 — 없으면 빈 문자열(추정 금지)."""
+    price = int(product.get("price_krw") or 0)
+    disc = int(product.get("discount_pct") or 0)
+    if price and disc:
+        return f"{price:,}원({disc}% 할인)"
+    if price:
+        return f"{price:,}원"
+    if disc:
+        return f"{disc}% 할인"
+    return ""
+
+
+def _ensure_hook_number(text: str, product: dict) -> str:
+    """첫 3초 훅에 확인된 숫자가 없으면 가격/할인을 붙인다 — 문장은 새로 쓰지 않는다.
+
+    2026-12-03 실측: 제미나이 게이트가 “첫 3초에 구체적 수치가 없다”로 A(후킹)을 0~30점까지
+    깎았다. 숫자는 상품 DB 값만 쓰고, 없으면 훅을 건드리지 않는다.
+    """
+    s = str(text or "").strip()
+    if not s or _has_digit(s):
+        return s
+    add = _price_phrase(product)
+    if not add:
+        return s
+    if len(s) + len(add) + 3 > 88:
+        return s
+    return f"{add}, {s}"
+
+
+def _review_sentences(product: dict, limit: int = 3, prefer_digits: bool = True) -> list[str]:
+    """상품에 붙은 **실제 리뷰 원문** 문장(요약·변형 없이). 없으면 빈 목록.
+
+    2026-12-03: 리뷰 원문에는 `상품명...`, `[내돈내산 후기]`, `**장점**` 같은 머리말이 섮여 있어
+    그대로 인용하면 대본이 깨졌다(실측: `리뷰 원문 "상품명Bonjour...`). 머리말·특수문자를 거른다.
+    """
+    blob = str(product.get("reviews") or "").strip()
+    heads = ("상품명", "구매후기", "구매 후기", "내돈내산", "리뷰", "후기", "장점", "단점", "[", "**", "#", "-")
+    out: list[str] = []
+    for line in re.split(r"[\n\r]+", blob):
+        for sent in re.split(r"(?<=[.!?])\s+", line):
+            s = sent.strip().strip('"“”')
+            if len(s) < 20 or s.startswith(heads) or "**" in s or "[" in s or "]" in s or "http" in s:
+                continue
+            out.append(s[:70])
+    if prefer_digits and out:
+        # 게이트는 구체 수치를 본다 — 숫자가 든 원문 문장을 먼저 쓴다(순서만 바꾸고 문장은 그대로).
+        out.sort(key=lambda x: 0 if re.search(r"\d", x) else 1)
+    return out[:limit]
+
+
+def _ensure_review_evidence(text: str, product: dict, intel: dict) -> str:
+    """리뷰 원문이 있는데 대본이 리뷰를 안 보여주면 **원문 한 문장**을 근거로 붙인다.
+
+    룰 검사(`script_rules.check_pros`)는 리뷰 유형에서 뽑은 체감어 2개를 요구한다.
+    Claude 가 고른 표현이 그 목록과 겹치지 않아 `primary:claude:rejected(리뷰 강점 0개)`
+    로 템플릿까지 내려가던 원인을, 실제 리뷰 문장을 넣어 해결한다(없는 말은 만들지 않는다).
+    """
+    s = str(text or "").strip()
+    if str(intel.get("review_basis") or "") != "reviews":
+        return s
+    cues = [c for c in (intel.get("review_cues") or []) if c]
+    quotes = _review_sentences(product, 3)
+    pool: list[str] = []
+    for q in quotes:
+        pool.append(f"리뷰 원문 \"{q}\"")
+    for p in (intel.get("reviews_pros") or []):
+        p = str(p).strip().rstrip(".")
+        if p:
+            pool.append(p)
+    def _short(q: str, n: int = 45) -> str:
+        q = str(q).strip()
+        if len(q) <= n:
+            return q
+        cut = q[:n]
+        i = cut.rfind(" ")
+        return (cut[:i] if i >= n // 2 else cut).rstrip(" ,·") + "…"
+
+    for add in pool:
+        hits = len(R._cue_hits(_clean(s), cues)) if cues else 0
+        if hits >= 2 and "리뷰" in s:
+            break
+        if add[:20] in s:
+            continue
+        s = _add_sentence(s, _short(add) if add.startswith("리뷰 원문") else _short(add, 60))
+    return s
+
+
+def _ensure_min_length(text: str, beats: list[dict], product: dict, intel: dict) -> str:
+    """전체 내레이션이 짧아 영상이 25초에 못 미치는 경우 — 실제 자료로만 늘린다.
+
+    2026-12-03 실측: 내레이션 15.6초짜리 편이 나왔다(음성 누락이 주원인이나, 대본 자체도 짧으면
+    복구할 재료가 없다). 빈 말·반복 대신 리뷰 원문과 분석 강점에서 아직 안 쓴 문장을 붙인다.
+    """
+    total = sum(len(_clean(b.get("text", ""))) for b in beats)
+    s = str(text or "")
+    if total >= 115:
+        return s
+    pool: list[str] = []
+    for q in _review_sentences(product, 4):
+        if q not in s:
+            pool.append(q)
+    for p in (intel.get("reviews_pros") or []):
+        p = str(p).strip().rstrip(".")
+        if p and p not in s and len(p) >= 12:
+            pool.append(p)
+    for extra in pool:
+        if sum(len(_clean(b.get("text", ""))) for b in beats) >= 118:
+            break
+        s = _add_sentence(s, extra)
+    return s
 
 
 # ---------------------------------------------------------------- 템플릿
@@ -284,9 +471,10 @@ def template(product: dict, intel: dict | None = None) -> list[dict]:
     change = str(intel.get("before_after_effect") or "").rstrip(".")
     target = str(intel.get("target_who") or "").rstrip(".")
     bad = str(intel.get("drawback") or "").rstrip(".")
-    hook = ((f"{head}{'' if head.endswith('…') else '.'} {price:,}원. {core} 하나로 끝납니다"
+    hook = ((f"{head} {price:,}원? {core}까지 됩니다"
              if price and core
-             else f"{head}{'' if head.endswith('…') else '.'} {core} 하나로 끝납니다" if core else head))
+             else f"{head} {price:,}원? 구성부터 확인해 보세요" if price
+             else f"{head}, {core} 하나로 될까요?" if core else f"{head}, 어디까지 될까요?"))
     pros_text = ". ".join([p for p in pros[:3] if p]) or "리뷰에서 강점으로 꼽힌 구성이 알찬 편"
     if change and change not in pros_text:
         pros_text = _add_sentence(pros_text, change)

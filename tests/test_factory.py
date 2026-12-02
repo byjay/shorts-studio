@@ -163,3 +163,31 @@ class DisclosureDedupTest(unittest.TestCase):
         cleaned = F._without_disclosure(f"가격표와 품번은 프로필 링크 1번에 정리해 뒀어요. {disc}", disc)
         self.assertEqual(cleaned, "가격표와 품번은 프로필 링크 1번에 정리해 뒀어요.")
         self.assertEqual(F._without_disclosure(disc, disc), "")
+
+
+class ProductMergeTest(unittest.TestCase):
+    """상품 DB 병합 — 있는 가격·링크를 빈 값으로 지우지 않는다(2026-12-03 실측 사고)."""
+
+    def test_manual_price_and_affiliate_survive_zero_price_row(self):
+        base = dict(id="7869821820", name="보조배터리", price_krw=8420,
+                    affiliate_url="https://link.coupang.com/a/x", image_url="")
+        extra = dict(id="7869821820", price_krw=0, affiliate_url="", image_url="https://cdn/x.jpg")
+        out = F._merge_product(base, extra)
+        self.assertEqual(out["price_krw"], 8420)
+        self.assertTrue(out["affiliate_url"].startswith("https://link.coupang.com"))
+        self.assertEqual(out["image_url"], "https://cdn/x.jpg")
+
+    def test_worker_catalog_fills_missing_fields_only(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "catalog_sync", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                         "tools", "catalog_sync.py"))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)  # type: ignore
+        old = dict(id="1", name="이름", price_krw=None, image_url="https://cdn/a.jpg")
+        new = dict(id="1", name="", price_krw=15190, image_url="", source="d1")
+        out = mod.merge_row(old, new)
+        self.assertEqual(out["name"], "이름")
+        self.assertEqual(out["price_krw"], 15190)
+        self.assertEqual(out["image_url"], "https://cdn/a.jpg")
+        self.assertIn("d1", out["sources"])

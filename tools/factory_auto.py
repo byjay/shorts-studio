@@ -95,7 +95,25 @@ def load_products(path: str | Path | None = None) -> list[dict]:
             row = _normalize(raw)
             pid = str(row.get("id") or "")
             if pid:
-                merged[pid] = row
+                # 2026-12-03 수리: 예전에는 뒤 파일이 통째로 덮었다. `products_manual_20261201_cf.json`
+                # 의 price_krw=0·빈 제휴링크가 앞 파일의 8,420원·단축링크를 지워, 보조배터리 대본이
+                # "8,420원" 대신 가격 없이 나가고 제휴 링크도 사라졌다(실측). 이제 칸별로 채운다.
+                merged[pid] = _merge_product(merged.get(pid), row)
+
+    # 워커 카탈로그 동기화분(`tools/catalog_sync.py` → data/products_live.json).
+    # D1 에는 있지만 로컬 1,059건에 없어 `product_not_in_db` 로 실패하던 상품을 여기서 메운다.
+    live = Path(os.environ.get("FACTORY_LIVE_PRODUCTS") or (REPO / "data" / "products_live.json"))
+    if live.exists():
+        try:
+            for raw in (json.loads(live.read_text(encoding="utf-8")) or {}).get("products") or []:
+                pid = str(raw.get("id") or raw.get("product_id") or "")
+                if not pid:
+                    continue
+                row = dict(raw, id=pid, product_id=pid)
+                row = dict(row, image_url=large_image_url(str(row.get("image_url") or "")))
+                merged[pid] = _merge_product(merged.get(pid), row) if pid in merged else row
+        except (OSError, ValueError):
+            pass
 
     base = json.loads(Path(PRODUCTS).read_text(encoding="utf-8")) if Path(PRODUCTS).exists() else {}
     if not base.get("products"):
@@ -106,9 +124,8 @@ def load_products(path: str | Path | None = None) -> list[dict]:
         if not pid:
             continue
         old = merged.get(pid)
-        if old and (old.get("image_url") or old.get("affiliate_url")):
-            continue                     # 사진·링크가 있는 쪽을 유지
-        merged[pid] = row
+        # 수동 제휴 행의 사진·단축링크·확인된 가격을 유지하고, 기본 DB 의 빈 칸만 채운다.
+        merged[pid] = _merge_product(row, old) if old else row
     _apply_reviews(list(merged.values()))
     return _apply_photo_overlay(list(merged.values()))
 
@@ -157,6 +174,23 @@ def _apply_photo_overlay(rows: list[dict]) -> list[dict]:
             row["photo_bank"] = dict(size=hit.get("size"), source=hit.get("source"),
                                       at=hit.get("at"))
     return rows
+
+
+def _merge_product(base: dict | None, extra: dict | None) -> dict:
+    """상품 두 행을 **칸별로** 합친다 — 있는 값을 빈 값으로 지우지 않는다.
+
+    `extra`(수동 제휴·워커 카탈로그)가 우선이고, 비어 있는 칸만 `base` 로 메운다.
+    가격은 0 보다 실제 값이 우선이고, 둘 다 있으면 `extra` 가 최신·검증된 값이다.
+    """
+    out = dict(base or {})
+    for key, value in (extra or {}).items():
+        blank = value is None or (isinstance(value, str) and not value.strip()) \
+            or (isinstance(value, (int, float)) and value == 0)
+        if blank:
+            out.setdefault(key, value)
+            continue
+        out[key] = value
+    return out
 
 
 def _normalize(p: dict) -> dict:
@@ -259,7 +293,7 @@ def engine_beats(product: dict, intel: dict | None = None) -> tuple[list[dict], 
         from studio import tiers
 
         prompt = SE.prompt_for(product, intel)
-        res = tiers.generate(prompt, max_tokens=4000, json_mode=True)
+        res = tiers.generate(prompt, max_tokens=6000, json_mode=True)
         if not res.get("ok"):
             return [], f"engine_failed:{res.get('tier')}:{res.get('code')}"
         source = f"{res.get('tier')}:{res.get('engine')}"
@@ -450,7 +484,9 @@ def voice_scenes(beats: list[dict], out_dir: Path, preset: dict | None = None,
         wav = out_dir / f"line_{i:02d}.wav"
         tone = "hook" if beat.get("id") == "hook" else "cta" if beat.get("id") == "cta" else "explain"
         # 호흡: 프리셋의 쉼 설정대로 절 경계에 쉼표를 넣는다(뜻은 그대로)
-        line = voice_presets.with_breath(beat.get("text", ""), preset)
+        # 2026-12-03: CTA 대가성 고지는 footer·설명란의 몫이다. 낭독까지 하면 같은 문장이
+        # 자막에 없는데 6~10초를 먹어 영상이 32초를 넘겼다(실측 39.5초). 읽지 않는다.
+        line = voice_presets.with_breath(_without_disclosure(beat.get("text", ""), R.DISCLOSURE), preset)
         # 2026-12-02: 복제 합성은 이 박스(2코어/2.5GB)에서 **짧은 조각**으로 나눠야 메모리에 들어간다.
         #   22자런이 hift 복호화에서 187MB 를 더 요구하다 `bad_alloc` 으로 죽었다(실측).
         #   12자 이하로 나누면 같은 대본이 정상 합성된다. 조각별로 파일을 남겨서 셸 한도에
@@ -645,7 +681,7 @@ def _save_stage(path: Path, payload: dict) -> None:
     os.replace(tmp, path)
 
 
-def fit_audio_to_beats(audios: list[dict], beats: list[dict], *, max_ratio: float = 1.7) -> list[dict]:
+def fit_audio_to_beats(audios: list[dict], beats: list[dict], *, max_ratio: float = 1.9) -> list[dict]:
     """내레이션을 비트 길이에 맞춰 최대 1.7배까지 압축한다(짧은 줄은 그대로).
 
     왜: ① 렌더 시간(프레임 수 ↓) ② 룰 v4 '단점은 15초 이후' 타이밍 복원
@@ -870,21 +906,42 @@ def _synth_narration(beats: list[dict], out_dir: Path) -> tuple[list[dict], str]
         return [], f"edge:error:{type(exc).__name__}"
     rows, failed = [], 0
     for i, beat in enumerate(beats):
-        text = str(beat.get("text") or "").strip()
+        # 고지문은 footer·설명란 몫 — 낭독하면 길이만 늘리고 자막과 어긋난다(2026-12-03).
+        text = _without_disclosure(str(beat.get("text") or ""), R.DISCLOSURE).strip()
         if not text:
             continue
-        try:
-            SP.synth(text, str(out_dir), i)
-        except Exception as exc:  # noqa: BLE001 — 다음 비트로, 실패는 셈한다
-            failed += 1
-            _say(f"내레이션 합성 실패 비트 {i}: {type(exc).__name__}: {str(exc)[:120]}")
-            continue
         wav = out_dir / f"v{i:02d}.wav"
+        # 2026-12-03 수리: 예전에는 한 줄 실패를 그냥 넘겨 4줄 중 1줄만 있는 15.6초 영상이
+        # '완료'로 나갔다(실측: edge(prep):failed3). 이제 줄마다 최대 3번 재시도하고, 마지막에는
+        # 캐시 파일(wav/json/mp3)을 지우고 새로 만든다(반쯤 쓴 wav 를 캐시로 재사용하는 경우 포함).
+        last = ""
+        for attempt in range(3):
+            try:
+                if attempt == 2:
+                    for p in (wav, out_dir / f"v{i:02d}.json", out_dir / f"v{i:02d}.mp3"):
+                        try:
+                            p.unlink()
+                        except OSError:
+                            pass
+                SP.synth(text, str(out_dir), i)
+                if wav.exists() and wav.stat().st_size > 1000:
+                    break
+                last = "empty_wav"
+            except Exception as exc:  # noqa: BLE001 — 다음 시도로
+                last = f"{type(exc).__name__}: {str(exc)[:120]}"
+                time.sleep(1.0 + attempt)
         if wav.exists() and wav.stat().st_size > 1000:
             rows.append(dict(index=i, audio=str(wav), engine="edge"))
+        else:
+            failed += 1
+            _say(f"내레이션 합성 실패 비트 {i} (3회): {last}")
     if not rows:
         return [], "edge:error:empty"
-    return rows, (f"edge(prep)" + (f":failed{failed}" if failed else ""))
+    if failed:
+        # 일부 줄이 빠진 채로 렌더하면 길이·자막이 어긋난다 — 렌더러가 한 번 더 합성하게 비운다.
+        _say(f"내레이션 {failed}/{len(beats)}줄 누락 — 렌더러 합성으로 넘긴다")
+        return [], f"edge:error:partial({len(rows)}/{len(beats)})"
+    return rows, "edge(prep)"
 
 
 def _render_meta(video: str, result: dict | None = None) -> dict:
@@ -1043,10 +1100,16 @@ def produce(product: dict, index: int, run: str, root: Path,
     resumed_render = bool(render.get("done"))
     if not resumed_render:
         # 이전 호출이 렌더 도중에 잘려도 mp4 는 남는다 — 있으면 다시 렌더하지 않고 QA 부터 한다.
+        # 2026-12-03 수리: 대본이 바뀌었는데도 **예전 대본의 mp4** 를 '이어서 렌더'로 재사용해
+        # 새 대본을 만들고도 옛 영상을 완료로 보낼 수 있었다(실측). `episode.sha1` 이 같은 것만 쓴다.
+        want_fp = _episode_fingerprint(episode)
         cands = sorted(glob.glob(str(STATE / "runs" / "*" / "renders" / item["link"]["slug"] /
                                      f"{item['link']['slug']}.mp4")), key=os.path.getmtime, reverse=True)
-        if cands and os.path.getsize(cands[0]) > 200_000:
-            video = cands[0]
+        same_fp = [c for c in cands
+                   if Path(c).with_name("episode.sha1").exists()
+                   and Path(c).with_name("episode.sha1").read_text(encoding="utf-8").strip() == want_fp]
+        if same_fp and os.path.getsize(same_fp[0]) > 200_000:
+            video = same_fp[0]
             passed = bool(QA.check(video).get("passed"))
             if passed:
                 _save_stage(stage / "render.json", dict(done=True, video=video, qa_passed=True,
@@ -1054,11 +1117,10 @@ def produce(product: dict, index: int, run: str, root: Path,
                 render = A._read_json(stage / "render.json", {}) or {}
                 resumed_render = True
             else:                      # 잘린 mp4 — 버리고 다시 렌더한다
-                for bad in cands:
-                    try:
-                        os.remove(bad)
-                    except OSError:
-                        pass
+                try:
+                    os.remove(video)
+                except OSError:
+                    pass
     if not resumed_render and deadline and deadline - time.time() < RENDER_ESTIMATE:
         return dict(pending=True, product_id=product.get("id"), stage="render",
                     id=item["link"]["slug"], prep_s=prep_s)

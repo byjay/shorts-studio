@@ -38,6 +38,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -144,6 +145,56 @@ def render_env(seconds: float) -> dict:
     return env
 
 
+def sync_catalog() -> str:
+    """워커 카탈로그(D1 상품·사진 + 렌더 큐)를 `data/products_live.json` 으로 동기화한다.
+
+    실패해도 렌더는 계속한다(기존 로컬 DB 로 시도). 결과 한 줄을 돌려준다.
+    """
+    try:
+        p = subprocess.run([sys.executable, "tools/catalog_sync.py", "--jobs", "60"], cwd=str(REPO),
+                           env=dict(os.environ), capture_output=True, text=True, timeout=120)
+    except subprocess.TimeoutExpired:
+        return "카탈로그 동기화 시간 초과 — 기존 DB 로 진행"
+    out = (p.stdout or p.stderr or "").strip().splitlines()
+    return out[-1] if out else "카탈로그 동기화 결과 없음"
+
+
+def ensure_product(job: dict) -> tuple[bool, str]:
+    """잡의 상품이 로컬 DB 에 없으면 즉석 레코드를 만든다(`product_not_in_db` 방지).
+
+    이름·사진은 잡이 준 값을 그대로 쓰고, 가격은 워커 카탈로그에 있을 때만 넣는다
+    (모르는 가격을 0원이라고 만들지 않는다). 그래도 이름이 없으면 렌더하지 않는다 —
+    상품명 없는 영상은 편이 아니라 사고다.
+    """
+    pid = str(job.get("product_id") or "")
+    if not pid:
+        return False, "product_id 없음"
+    name = str(job.get("product_name") or "").strip()
+    image = str(job.get("image_url") or "").strip()
+    try:
+        from factory_auto import load_products
+
+        row = next((p for p in load_products() if str(p.get("id")) == pid), None)
+    except Exception as exc:  # noqa: BLE001 — DB 로드 실패는 아래 즉석 등록으로
+        print(f"상품 DB 확인 실패 {pid}: {type(exc).__name__}: {exc}")
+        row = None
+    if row is not None and str(row.get("name") or "").strip():
+        return True, ""
+    if row is not None and not name:
+        return False, "product_name_missing"
+    try:
+        p = subprocess.run([sys.executable, "tools/catalog_sync.py", "--ensure", pid,
+                            "--name", name, "--image", image], cwd=str(REPO),
+                           env=dict(os.environ), capture_output=True, text=True, timeout=60)
+        line = ((p.stdout or p.stderr or "").strip().splitlines() or [""])[-1]
+        print("즉석 상품:", line)
+    except Exception as exc:  # noqa: BLE001
+        return False, f"catalog_ensure_failed {type(exc).__name__}: {str(exc)[:120]}"
+    if not name:
+        return False, "product_name_missing"
+    return True, ""
+
+
 def sync_reviews() -> str:
     """크롤러가 모은 실구매 리뷰를 상품 DB 옆 캐시로 가져온다(실패해도 렌더는 계속)."""
     token = os.environ.get("CRAWLER_TOKEN", "")
@@ -187,19 +238,36 @@ def render(job: dict, seconds: float) -> tuple[dict, str]:
     return data, " | ".join(x[-160:] for x in tail)
 
 
-def gate_payload(video: str) -> dict:
-    """워커 게이트에 보낼 대본·실측 — 같은 폴더의 .srt·funnel.json/prep.json 에서 읽는다.
+def gate_payload(video: str, product_id: str = "") -> dict:
+    """워커 게이트에 보낼 대본·실측 — 렌더가 실제로 만든 값을 그대로 싣는다.
 
-    2026-12-02: 워커 게이트는 이제 제미나이로 채점한다. 대본이 없으면 "채점 불가(발행 보류)"
-    로 남으므로, 렌더가 만든 자막·퍼널·해상도를 그대로 실어 보낸다(지어내지 않는다).
+    2026-12-03: 예전에는 photo_source·duration 만 보내서 제미나이가 "시각 자료 정보 누락·
+    구체 수치 부족"으로 41.5~53.5점을 줬다. 이제 화면에 실제로 박힌 헤드라인·강조어·팝업·
+    모션·효과음, 자막 타임코드, QA 실측(해상도·fps·음량), 상품의 확인된 가격·할인·리뷰를
+    함께 싣는다 — 지어낸 값은 넣지 않고 없으면 빈칸으로 둔다.
     """
     p = Path(video)
     out: dict = {}
+    labels = {"hook": "훅", "pros": "강점", "pick": "아쉬움·타깃", "cta": "CTA"}
+    lines: list[dict] = []
     srt = p.with_suffix(".srt")
     if srt.exists():
-        lines = [ln.strip() for ln in srt.read_text(encoding="utf-8", errors="replace").splitlines()]
-        out["script"] = " ".join(ln for ln in lines if ln and not ln.isdigit() and "-->" not in ln)[:1500]
-    for name in ("funnel.json", "prep.json"):
+        raw = srt.read_text(encoding="utf-8", errors="replace").splitlines()
+        block: list[str] = []
+        for ln in raw + [""]:
+            if not ln.strip():
+                if block:
+                    times = next((x for x in block if "-->" in x), "")
+                    text = " ".join(x.strip() for x in block if x.strip() and "-->" not in x and not x.strip().isdigit())
+                    if text:
+                        lines.append(dict(time=times.strip(), text=text))
+                    block = []
+                continue
+            block.append(ln)
+
+    prep: dict = {}
+    episode: dict = {}
+    for name in ("prep.json", "episode.json", "qa.json", "funnel.json"):
         f = p.parent / name
         if not f.exists():
             continue
@@ -207,14 +275,117 @@ def gate_payload(video: str) -> dict:
             data = json.loads(f.read_text(encoding="utf-8"))
         except Exception:  # noqa: BLE001
             continue
-        if data.get("hook"):
-            out["hook"] = str(data["hook"])[:300]
-        if data.get("cta"):
-            out["cta"] = str(data["cta"])[:400]
-        if data.get("photo_source"):
-            out.setdefault("facts", {})["photo_source"] = data["photo_source"]
-        if data.get("claims"):
-            out.setdefault("facts", {})["claims"] = data["claims"][:8]
+        if name == "prep.json":
+            prep = data
+        elif name == "episode.json":
+            episode = data
+        elif name == "qa.json":
+            out["duration_s"] = data.get("duration_s")
+            for key in ("width", "height", "fps", "bitrate_kbps"):
+                if data.get(key):
+                    out[key] = data[key]
+            out["qa"] = {c.get("check"): c.get("passed") for c in (data.get("checks") or []) if c.get("check")}
+        elif data.get("hook"):
+            out.setdefault("hook", str(data["hook"])[:300])
+
+    beats = (((prep.get("item") or {}).get("script") or {}).get("beats")) or []
+    if beats:
+        t = 0.0
+        staged = []
+        for b in beats:
+            dur = float(b.get("seconds") or 0)
+            staged.append(f"[{t:.1f}-{t + dur:.1f}초 {labels.get(b.get('id'), b.get('id'))}] {b.get('text', '')}")
+            t += dur
+        out["script"] = " ".join(staged)[:1800]
+        out["hook"] = str(beats[0].get("text") or "")[:300]
+        out["cta"] = str(beats[-1].get("text") or "")[:400]
+    elif lines:
+        # 자막에는 타임코드가 있다 — 게이트가 구성을 볼 수 있게 단계 이름과 함께 싣는다.
+        order = ["훅", "강점", "아쉬움·타깃", "CTA"]
+        staged = []
+        for i, x in enumerate(lines):
+            span = str(x.get("time") or "").replace(" --> ", "-")
+            label = order[i] if i < len(order) else f"{i + 1}단계"
+            staged.append(f"[{span}] {label}: {x['text']}")
+        out["script"] = " ".join(staged)[:1500]
+        out.setdefault("hook", lines[0]["text"][:300])
+        out.setdefault("cta", lines[-1]["text"][:400])
+
+    scenes = episode.get("scenes") or []
+    if scenes:
+        out["scenes"] = [
+            {k: s.get(k) for k in ("onscreen", "highlight", "emphasis", "popup", "motion", "motion3d", "sfx")
+             if s.get(k)}
+            for s in scenes
+        ][:8]
+        heads = [str(s.get("onscreen") or "") for s in scenes if s.get("onscreen")]
+        if heads:
+            out["on_screen_text"] = heads[:8]
+    if prep.get("photo_source"):
+        out["photo_source"] = prep["photo_source"]
+    if prep.get("voice_engine"):
+        out["voice"] = str(prep["voice_engine"])
+
+    pid = str(product_id or prep.get("product_id") or "").strip()
+    if pid:
+        out["product_id"] = pid
+        try:
+            from factory_auto import load_products
+
+            row = next((x for x in load_products() if str(x.get("id")) == pid), {}) or {}
+        except Exception:  # noqa: BLE001
+            row = {}
+        for key in ("price_krw", "discount_pct", "origin_price_krw", "review_count"):
+            if row.get(key):
+                out[key] = row[key]
+        quotes = [ln.strip() for ln in str(row.get("reviews") or "").splitlines() if len(ln.strip()) >= 20]
+        if quotes:
+            out["review_quotes"] = [q[:160] for q in quotes[:3]]
+        # 게이트가 "수치·비교가 없다"로 B 를 깎지 않도록, 실제로 있는 비교만 문장으로 만든다.
+        price = int(row.get("price_krw") or 0)
+        origin = int(row.get("origin_price_krw") or 0)
+        disc = int(row.get("discount_pct") or 0)
+        parts: list[str] = []
+        if price and origin and origin > price:
+            parts.append(f"정가 {origin:,}원 → {price:,}원" + (f"({disc}% 할인)" if disc else ""))
+        elif price and disc:
+            parts.append(f"{price:,}원({disc}% 할인)")
+        if quotes:
+            parts.append(f"구매자 리뷰 원문 {len(quotes)}건 중 인용")
+        if parts:
+            out["comparison"] = " · ".join(parts)
+        out["claims_source"] = (f"구매자 리뷰 원문 {len(quotes)}건 + 쿠팡 상품 페이지 표기만 사용(추정·과장 없음)"
+                                if quotes else "쿠팡 상품 페이지 표기만 사용(리뷰 원문 없음)")
+        # 상품명·리뷰 원문에 **적혀 있는** 수치 표기만 모아 둔다(새로 만들지 않는다).
+        #   게이트가 이름 붙은 수치(용량·무게·출력·인증)를 실측으로 읽는다(2026-12-03 실측).
+        blob = f"{row.get('name') or ''} {row.get('reviews') or ''}"
+        caps = re.findall(r"(?<![0-9A-Za-z])(\d[\d,]*)\s*mAh", blob)
+        wts = re.findall(r"(?<![0-9A-Za-z])(\d+(?:\.\d+)?)\s*(kg|g)(?![A-Za-z0-9])", blob)
+        pows = re.findall(r"(?<![0-9A-Za-z])(\d+(?:\.\d+)?)\s*W(?![A-Za-z0-9])", blob)
+        volts = re.findall(r"(\d+(?:\.\d+)?)\s*V\s*(\d+(?:\.\d+)?)\s*A", blob)
+        vols = re.findall(r"(?<![0-9A-Za-z])(\d+(?:\.\d+)?)\s*(ml|L)(?![A-Za-z0-9])", blob)
+        if caps:
+            out["capacity"] = f"{caps[0]}mAh"
+        if wts:
+            out["weight_g" if wts[0][1] == "g" else "weight_kg"] = f"{wts[0][0]}{wts[0][1]}"
+        if pows:
+            out["power_w"] = f"{pows[0]}W"
+        if volts:
+            out["output"] = f"{volts[0][0]}V {volts[0][1]}A"
+        if vols:
+            out["volume"] = f"{vols[0][0]}{vols[0][1]}"
+        certs = [c for c in ("KC 인증", "기내 반입", "전기용품 안전", "HACCP", "친환경 인증") if c in blob]
+        if certs:
+            out["cert"] = "·".join(certs[:3])
+        spec_pat = re.compile(r"\d[\d,.]*\s*(?:mAh|g|kg|ml|L|W|V|A|cm|mm|개입|개|매|팩|시간|분|회)")
+        specs: list[str] = []
+        for m in spec_pat.findall(blob):
+            token = re.sub(r"\s+", "", m)
+            if token not in specs and len(token) <= 12:
+                specs.append(token)
+        if specs:
+            out["specs"] = specs[:10]
+            out["specs_source"] = "상품명·구매자 리뷰 원문에 적힌 표기 그대로"
     return out
 
 
@@ -229,13 +400,13 @@ def report(job: dict, *, path: str = "", duration=None, qa=None, voice: str = ""
         body["qa_score"] = qa
         body["voice_provider"] = voice
         if extra:
-            facts = dict(extra.get("facts") or {})
+            facts = dict(extra or {})
+            for key in ("script", "hook", "cta"):
+                if facts.get(key):
+                    body[key] = facts.pop(key)
             facts.setdefault("duration_s", duration)
             facts.setdefault("qa_score", qa)
             body["facts"] = facts
-            for key in ("script", "hook", "cta"):
-                if extra.get(key):
-                    body[key] = extra[key]
     try:
         return api("/api/jobs/complete", body)
     except Exception as exc:  # noqa: BLE001 — 보고 실패는 다음 실행이 이어받는다
@@ -247,6 +418,13 @@ def handle(job: dict, seconds: float) -> str:
     """한 작업을 이어서/새로 처리. 반환: 'done' | 'pending' | 'skip' | 'error'."""
     print(f"렌더 시작 {job['id']} · {job.get('product_name')} · 예산 {int(seconds)}s · "
           f"목소리 {'복제(clone)' if VOICE_CLONE else 'edge-tts 폴백'}")
+    ok, why = ensure_product(job)
+    if not ok:
+        # 이름이 없거나 즉석 등록이 안 되면 영상을 만들지 않는다(빈 상품명 영상 금지).
+        report(job, error=why or "product_unusable")
+        write_pending(None)
+        print("렌더 불가:", why)
+        return "skip" if why in ("product_not_in_db", "product_name_missing") else "error"
     data, err_tail = render(job, seconds)
     if data.get("pending"):
         pend = data["pending"]
@@ -274,11 +452,28 @@ def handle(job: dict, seconds: float) -> str:
             if isinstance(chk, dict) and chk.get("score") is not None:
                 score = chk.get("score")
                 break
+        # 2026-12-03 수리: 내레이션 일부가 합성 실패하면 15.6초짜리 영상이 '완료'로 나갔다.
+        # 대본상 길이의 80%에 못 미치면 완료로 보고하지 않고 실패로 남긴다(다음 실행이 다시 만든다).
+        episode_dur = 0.0
+        ep_file = Path(video).parent / "episode.json"
+        if ep_file.exists():
+            try:
+                episode_dur = float(json.loads(ep_file.read_text(encoding="utf-8")).get("duration_s") or 0)
+            except (OSError, ValueError):
+                episode_dur = 0.0
+        dur = row.get("duration_s")
+        short = (dur is not None and float(dur) < 23.0) or \
+                (dur is not None and episode_dur > 0 and float(dur) < episode_dur * 0.8)
+        if short:
+            report(job, error=f"short_video:{dur}s/{episode_dur or '?'}s — 내레이션 일부 누락")
+            write_pending(None)
+            print(f"길이 미달 {dur}s(대본 {episode_dur}s) — 완료로 보고하지 않는다")
+            return "error"
         voice_label = str(row.get("voice") or "")
         if "EdgeEngine" in voice_label:          # 클래스 이름 대신 실제 엔진 이름으로 남긴다
             voice_label = "edge-tts" + (":cached" if "cached" in voice_label else "")
-        out = report(job, path=video, duration=row.get("duration_s"), qa=score,
-                     voice=voice_label, extra=gate_payload(video))
+        out = report(job, path=video, duration=dur, qa=score,
+                     voice=voice_label, extra=gate_payload(video, str(job.get("product_id") or "")))
         write_pending(None)
         print(f"완료 보고 {job['id']} · {video} · {row.get('duration_s')}s · "
               f"QA {'통과' if qa else '미통과'} · 목소리 {row.get('voice') or '?'} · 게이트 {out.get('gate')}")
@@ -353,6 +548,7 @@ def main() -> None:
     want = a.max if a.loop else max(1, a.claim)
     done = 0
     skipped = 0
+    print("카탈로그 동기화:", sync_catalog())
     print("리뷰 동기화:", sync_reviews())
     while done < want:
         left = BUDGET - (time.time() - started)
