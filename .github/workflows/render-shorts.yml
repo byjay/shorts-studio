@@ -19,10 +19,7 @@ on:
         description: "episode_id 가 비었을 때 렌더할 편수"
         required: false
         default: "2"
-  schedule:
-    # 하루 2편: 07:00 KST (22:00 UTC 전날). Worker 의 AUTO_DISPATCH=true 와
-    # 함께 쓰면 Worker 가 디스패치하고, 이 cron 은 Worker 없이도 도는 안전망이다.
-    - cron: "0 22 * * *"
+  # 2026-12-02: 월 2,000분 한도 소진 → cron 제거(Cloudflare 큐·로컬 렌더 러너로 이전). 수동 실행만 허용.
 
 concurrency:
   group: render-shorts
