@@ -213,8 +213,10 @@ def pick(products: list[dict], limit: int, ids: list[str] | None = None) -> list
         wanted = [str(i) for i in ids]
         chosen = [p for i in wanted for p in products
                   if str(p.get("id")) == i or str(p.get("product_id")) == i]
-        if chosen:
-            return chosen[:limit]
+        # 2026-12-03: 없는 ID 를 주면 **다른 상품을 대신 렌더하지 않는다**(빈 목록).
+        # 예전에는 회전 풀에서 다른 상품을 골라, 큐가 시킨 상품과 다른 영상을 그 작업의 결과로
+        # 보고할 수 있었다(내용·자막 불일치). 없는 것은 없는 대로 돌려준다.
+        return chosen[:limit]
     history = A._read_json(STATE / "used.json", {}) or {}
     used = set(history.get("ids") or [])
     ranked = sorted(products, key=lambda p: (0 if (not REQUIRE_PHOTO or photo_ready(p)) else 1,
@@ -685,12 +687,112 @@ def fit_audio_to_beats(audios: list[dict], beats: list[dict], *, max_ratio: floa
     return out
 
 
+def _seg_estimate() -> float:
+    """구간 한 묶음의 **마지막 실측** × 1.15 (90~220초로 가둔다). 측정이 없으면 160초."""
+    try:
+        data = json.loads((STATE / "seg_estimate.json").read_text(encoding="utf-8"))
+        last = float(data.get("last_s") or 0)
+    except (OSError, ValueError, TypeError):
+        last = 0.0
+    if last <= 0:
+        return 160.0
+    return max(90.0, min(220.0, round(last * 1.15, 1)))
+
+
+def _remember_seg_time(seconds: float) -> None:
+    """구간 한 묶음 실측을 남긴다 — 다음 실행의 시간 판단에 쓴다."""
+    try:
+        STATE.mkdir(parents=True, exist_ok=True)
+        (STATE / "seg_estimate.json").write_text(json.dumps(
+            dict(last_s=round(seconds, 1), at=now_iso()), ensure_ascii=False),
+            encoding="utf-8")
+    except OSError:
+        pass
+
+
+def _seg_ok(path: Path) -> bool:
+    """구간 mp4 가 **끝까지** 쓰였는지 — 잘린 mp4 는 moov atom 이 없어 ffmpeg 이 못 읽는다.
+
+    크기만 보면 안 된다(2026-12-03 실측: 중단된 구간이 1.3MB 로 남아 '있는 것'처럼 보였지만
+    이어붙이기에서 깨진다). 여기서는 ffmpeg 이 오류 없이 열 수 있는지로 판정한다.
+    """
+    if not path.exists() or path.stat().st_size < 50_000:
+        return False
+    try:
+        from studio.voice import preprocess
+
+        p = subprocess.run([preprocess.ffmpeg_bin(), "-v", "error", "-i", str(path),
+                            "-f", "null", "-"], capture_output=True, text=True, timeout=90)
+        return p.returncode == 0 and "moov atom not found" not in (p.stderr or "")
+    except Exception:  # noqa: BLE001 — 검증 실패면 다시 그린다
+        return False
+
+
+def _episode_fingerprint(episode: dict) -> str:
+    """구간 mp4 가 **어느 대본·연출의 영상인지** 지문.
+
+    구간을 재사용할 때 대본이 바뀌었는데 옛 구간을 이어붙이면 자막(화면에 구운 글자)이
+    새 음성과 어긋난다. 대사·초·자산 이름만으로 지문을 만들고, 지문이 같은 폴더의 구간만 쓴다.
+    (run 폴더 절대경로는 실행마다 달라서 지문에 넣지 않는다.)
+    """
+    import hashlib
+
+    parts = [str(episode.get("id") or "")]
+    for s in episode.get("scenes") or []:
+        parts.append("|".join(str(x) for x in (
+            s.get("kind"), s.get("line"), s.get("seconds"),
+            os.path.basename(str(s.get("asset") or "")), s.get("motion3d") or s.get("motion"),
+            s.get("onscreen"), s.get("highlight"))))
+    return hashlib.sha1("\n".join(parts).encode("utf-8")).hexdigest()[:16]
+
+
+def _resume_segments(slug: str, out_dir: Path, fingerprint: str = "") -> int:
+    """이전 실행(runs/*)이 남긴 **완성 구간**을 이번 run 폴더로 가져온다(이어서 렌더).
+
+    한 호출(≈300초)에 한 편을 다 못 그리는 박스라, 실행이 끝나면 `state/runs/<run>/renders/<slug>/`
+    에 seg_*.mp4 가 남는다. 다음 실행은 run 폴더가 달라도 그 구간을 재사용해야 1편을 끝낼 수 있다.
+    단, **대본 지문(episode.sha1)이 같은 폴더의 구간만** 쓴다(다른 대본의 화면을 섞지 않는다).
+    """
+    import shutil as _sh
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    runs = STATE / "runs"
+    if not runs.is_dir() or not fingerprint:
+        return 0
+    for d in sorted(runs.iterdir(), key=lambda p: p.stat().st_mtime, reverse=True):
+        src = d / "renders" / slug
+        if not src.is_dir() or src.resolve() == out_dir.resolve():
+            continue
+        stamp = src / "episode.sha1"
+        try:
+            if stamp.read_text(encoding="utf-8").strip() != fingerprint:
+                continue          # 다른 대본의 구간 — 섞으면 자막과 음성이 어긋난다
+        except OSError:
+            continue              # 지문 없는 옛 폴더는 믿지 않는다
+        got = 0
+        for f in sorted(src.glob("seg_*.mp4")):
+            dst = out_dir / f.name
+            if dst.exists() and _seg_ok(dst):
+                continue
+            if _seg_ok(f):
+                _sh.copy2(f, dst)
+                got += 1
+        if got:
+            _say(f"이어서 렌더 {slug} — 이전 실행 구간 {got}개 재사용({d.name}, 대본 지문 일치)")
+        return got
+    return 0
+
+
 def render_fast(episode: dict, out_dir: Path, *, seg: int | None = None,
-                workers: int | None = None) -> dict | None:
+                workers: int | None = None, deadline: float | None = None) -> dict | None:
     """구간 병렬 렌더 → 합치기 → QA. 실패하면 None(호출자가 순차 렌더로 되돌린다).
 
     `render_parallel.py` 를 그대로 쓴다(같은 프레임 함수·같은 QA). 300초 타임아웃 안에
     30초 편을 끝내려면 구간을 나눠 두 프로세스로 그리는 것이 기본이다.
+
+    2026-12-03 이어서 렌더: 이 박스에서 28초 편 한 편은 구간 2묶음 × 약 192초 = 약 384초라
+    한 호출에 끝나지 않는다. 그래서 ①이미 끝난 구간은 건너뛰고 ②남은 시간이 다음 묶음에
+    모자라면 `pending` 을 돌려 다음 실행이 이어받는다(빈 완료를 만들지 않는다).
     """
     if not RENDER_PARALLEL:
         return None
@@ -702,11 +804,25 @@ def render_fast(episode: dict, out_dir: Path, *, seg: int | None = None,
     out.mkdir(parents=True, exist_ok=True)
     ep_path = out / "episode.json"
     ep_path.write_text(json.dumps(episode, ensure_ascii=False), encoding="utf-8")
+    (out / "episode.sha1").write_text(_episode_fingerprint(episode), encoding="utf-8")
     tool = str(REPO / "tools" / "render_parallel.py")
+    #: 구간 한 묶음(2개)의 실측 소요와 합치기+QA 의 소요 — 남은 시간 판단에 쓴다.
+    #  실측이 크게 흔들린다(2026-12-03: 한 묶음 90~199초). 그래서 마지막 실측을 파일에 남기고
+    #  다음 실행은 `마지막×1.15` 로 잡는다(처음에는 보수적 160초).
+    seg_est = float(os.environ.get("FACTORY_SEG_ESTIMATE") or 0) or _seg_estimate()
+    concat_est = float(os.environ.get("FACTORY_CONCAT_ESTIMATE") or 35.0)
     try:
         groups = [[str(k) for k in range(i, min(i + workers, seg))]
                   for i in range(0, seg, workers)]
         for n, group in enumerate(groups, 1):
+            paths = [out / f"seg_{int(k):02d}.mp4" for k in group]
+            if all(_seg_ok(p) for p in paths):
+                _say(f"구간 캐시 재사용 {n}/{len(groups)} ({','.join(group)})")
+                continue
+            if deadline and deadline - time.time() < seg_est:
+                _say(f"구간 렌더 보류 {n}/{len(groups)} — 남은 {int(deadline - time.time())}s "
+                     f"< 한 묶음 {int(seg_est)}s (다음 실행이 이어받는다)")
+                return dict(pending=True, stage="render", group=n, groups=len(groups))
             t0 = time.time()
             _say(f"구간 렌더 {n}/{len(groups)} ({','.join(group)}) …")
             proc = subprocess.run([sys.executable, tool, "--episode", str(ep_path),
@@ -715,7 +831,13 @@ def render_fast(episode: dict, out_dir: Path, *, seg: int | None = None,
                                   capture_output=True, text=True, timeout=1500)
             if proc.returncode != 0:
                 raise RuntimeError(f"segment {group}: rc={proc.returncode} {(proc.stderr or '')[-200:]}")
-            _say(f"구간 렌더 {n}/{len(groups)} 완료 {int(time.time() - t0)}s")
+            took = time.time() - t0
+            _say(f"구간 렌더 {n}/{len(groups)} 완료 {int(took)}s")
+            _remember_seg_time(took)
+        if deadline and deadline - time.time() < concat_est:
+            _say(f"합치기 보류 — 남은 {int(deadline - time.time())}s < {int(concat_est)}s "
+                 f"(구간은 다 그렸고 다음 실행이 합치기만 한다)")
+            return dict(pending=True, stage="concat", groups=len(groups))
         _say("구간 합치기 + QA …")
         done = subprocess.run([sys.executable, tool, "--episode", str(ep_path),
                                "--out", str(out), "--seg", str(seg), "--concat"],
@@ -952,7 +1074,14 @@ def produce(product: dict, index: int, run: str, root: Path,
         _say(f"렌더 시작 {item['link']['slug']} · {item['script']['seconds']}s · 병렬={RENDER_PARALLEL}")
         try:
             out_path = root / "renders" / item["link"]["slug"]
-            result = render_fast(episode, out_path) or {}
+            # 이어서 렌더: 이전 실행이 끝까지 그린 구간을 이번 run 폴더로 가져온다.
+            _resume_segments(item["link"]["slug"], out_path, _episode_fingerprint(episode))
+            result = render_fast(episode, out_path, deadline=deadline) or {}
+            if result.get("pending"):
+                _say(f"보류 {item['link']['slug']} — 구간 렌더 중 시간 예산 초과({result.get('stage')})"
+                     f" — 다음 호출이 이어서 그린다")
+                return dict(pending=True, product_id=product.get("id"), stage="render",
+                            id=item["link"]["slug"], note=f"render:{result.get('stage')}")
             if not result.get("out"):
                 # 병렬 경로를 못 쓴 환경(구간 도구 부재·실패)은 순차로 그린다 — 결과는 같다.
                 from studio import pipeline as SP
@@ -976,6 +1105,17 @@ def produce(product: dict, index: int, run: str, root: Path,
         meta = _render_meta(video, result if video else None)
         _save_stage(stage / "render.json", dict(done=True, video=video, qa_passed=qa_passed,
                                                 error=error, render_s=render_s, **meta))
+        # 2026-12-03: 렌더 폴더 옆에 prep.json 을 남긴다 — 창고로 mp4 만 옮기면
+        # 품질 게이트가 photo_source 를 못 찾아 'fatal(사진 없음)'로 0점 처리된다.
+        try:
+            out_dir_p = Path(video).parent if video else (root / "renders" / item["link"]["slug"])
+            (out_dir_p / "prep.json").write_text(json.dumps(dict(
+                product_id=item.get("product_id"), name=item.get("name"),
+                photo=str(photo or ""), photo_source=photo_source, voice_engine=voice_engine,
+                voice_preset=voice_preset, script_source=item.get("script_source", ""),
+                saved_at=now_iso()), ensure_ascii=False, indent=1), encoding="utf-8")
+        except OSError:
+            pass
         bad = ", ".join(f"{c['check']}={c['observed']}" for c in (meta.get("checks") or [])
                         if not c.get("passed"))
         _say(f"렌더 끝 {item['link']['slug']} · QA {'통과' if qa_passed else '실패'}"
@@ -1048,6 +1188,13 @@ def store(row: dict) -> dict:
         import shutil
 
         shutil.copy2(row["video"], target)
+        # 게이트(prep.json 의 photo_source)·자막을 mp4 옆에 함께 넣는다.
+        src_prep = Path(row["video"]).parent / "prep.json"
+        if src_prep.exists():
+            shutil.copy2(src_prep, wh / "prep.json")
+        src_srt = Path(str(row["video"])).with_suffix(".srt")
+        if src_srt.exists():
+            shutil.copy2(src_srt, wh / os.path.basename(str(src_srt)))
     except Exception as exc:  # noqa: BLE001
         return dict(store="none", key="", note=f"창고 복사 실패: {type(exc).__name__}")
     return dict(store="warehouse", key=str(target), note="R2 미설정 — 로컬 창고")
@@ -1163,6 +1310,10 @@ def run(limit: int = 1, *, dry: bool = False, report: bool = False,
     want = max(1, int(limit))
     # 후보 풀은 넉넉히: 사진 없는 상품이 걸러져도 모자란 편수를 다음 후보로 채운다.
     pool = pick(products, want if ids else max(want * 4, want + 8), ids)
+    if ids and not pool:
+        return dict(ok=False, error="product_not_in_db", ids=list(ids or []),
+                    note="로컬 상품DB(사진·가격 포함)에 없음 — 다른 상품을 대신 렌더하지 않았다",
+                    schema=ITEMS_SCHEMA, run_id=run_id, planned=0, rendered=0, items=[])
     picked = pool[:want]
     if dry:
         rows = [dict(id=p.get("id"), product_id=str(p.get("id") or ""),

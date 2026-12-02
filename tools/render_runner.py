@@ -23,6 +23,15 @@ Workers 런타임에서는 ffmpeg 이 돌지 않으므로, 렌더만 이 러너�
   ③ **목소리 게이트 구멍** — 복제 음성 합성이 실패하면 edge(AI 음성)로 조용히 넘어가
      '내 목소리'라고 보고될 수 있었다. 이제 `SHORTS_VOICE_REQUIRED=1` 이면 AI 음성으로
      대체하지 않고 그 상품을 건너뛴다(사실대로 error 에 남긴다).
+
+2026-12-03 무인 즉시 가동 — 목소리 엔진 기본값을 `edge-tts` 폴백으로 바꿨다.
+  · 이유: 복제(CosyVoice3 CPU)는 이 박스(2코어/2.5GB)에서 1편 더빙에 15~25분이라
+    1시간 주기 실행이 1편도 끝내지 못했다(inflight 18 · rendered 0).
+  · 기본: `SHORTS_TTS_ENGINE=edge`, `SHORTS_VOICE_REQUIRED=0` → 한국어 남성 차분 톤
+    `ko-KR-InJoonNeural`(+8%). 보고에는 `voice_provider=edge-tts` 로 **사실대로** 적힌다
+    (복제 목소리라고 부르지 않는다).
+  · 복제 목소리로 되돌리기: `FACTORY_CLONE_VOICE=1`(권장) 또는 `SHORTS_VOICE_REQUIRED=1`
+    + `SHORTS_TTS_ENGINE=local`. 엔진 코드·프로필 경로는 그대로 살아 있다.
 """
 from __future__ import annotations
 
@@ -40,12 +49,15 @@ BASE = os.environ.get("FACTORY_URL", "https://shorts-factory.designssir.workers.
 TOKEN = os.environ.get("FACTORY_TOKEN", "")
 REPO = Path(__file__).resolve().parents[1]
 RUNNER = os.environ.get("FACTORY_RUNNER_NAME", "workspace-runner")
+#: 복제 목소리 모드(false=기본, edge-tts 폴백으로 무인 양산).
+VOICE_CLONE = os.environ.get("FACTORY_CLONE_VOICE", "0") in ("1", "true", "True", "yes") \
+    or os.environ.get("SHORTS_VOICE_REQUIRED", "0") in ("1", "true", "True", "yes")
 KST = timezone(timedelta(hours=9))
 PENDING = Path(os.environ.get("FACTORY_RUNNER_PENDING") or (REPO / "state" / "runner_pending.json"))
 #: 이 실행이 쓸 수 있는 전체 시간(초). 셸 호출 한도 300초에서 안전 여유를 뺀 값.
-BUDGET = float(os.environ.get("FACTORY_RUNNER_BUDGET") or 250.0)
+BUDGET = float(os.environ.get("FACTORY_RUNNER_BUDGET") or 275.0)
 #: 한 번의 factory_auto 호출에 주는 시간 상한(남은 시간 - 마무리 여유).
-PER_CALL = float(os.environ.get("FACTORY_RUNNER_CALL") or 200.0)
+PER_CALL = float(os.environ.get("FACTORY_RUNNER_CALL") or 255.0)
 #: 이 시간이 지난 '이어서' 표시는 버린다(그 사이 큐가 stale 회수했을 수 있다).
 PENDING_TTL_H = float(os.environ.get("FACTORY_RUNNER_PENDING_TTL_H") or 3.0)
 
@@ -100,18 +112,34 @@ def pending_fresh() -> dict:
 
 def render_env(seconds: float) -> dict:
     env = dict(os.environ, FACTORY_REQUIRE_PHOTO="1", FACTORY_RENDER_PARALLEL="1")
-    # 목소리: 복제 엔진이 없거나 실패하면 AI 음성으로 덮지 않고 그 상품을 건너뛴다.
-    env.setdefault("SHORTS_VOICE_REQUIRED", "1")
     env.setdefault("SHORTS_VOICE_PROFILE", str(REPO / "voices" / "john"))
     # factory_auto 가 실제로 읽는 변수는 FACTORY_VOICE_PROFILE 이다(둘 다 준다).
     env.setdefault("FACTORY_VOICE_PROFILE", str(REPO / "voices" / "john"))
-    # 복제 TTS 는 이 박스(2코어/2.5GB)에서 s3tok f16(484MB)을 못 올린다 → q4(145MB) 캐시를 쓴다.
-    q4 = os.path.expanduser("~/.cache/crispasr-q4")
-    if os.path.isdir(q4):
-        env.setdefault("CRISPASR_CACHE_DIR", q4)
-    # 12자 조각이 아니면 hift 복호화에서 메모리가 모자라 죽는다(2026-12-02 실측).
-    env.setdefault("SHORTS_TTS_MAX_CHARS", "12")
-    env.setdefault("SHORTS_TTS_TIMEOUT", str(max(90, int(float(seconds) * 0.6))))
+    if VOICE_CLONE:
+        # 복제 목소리 모드 — 실패하면 AI 음성으로 덮지 않고 그 상품을 건너뛴다.
+        env["SHORTS_VOICE_REQUIRED"] = "1"
+        env.setdefault("SHORTS_TTS_ENGINE", "local")
+        # 복제 TTS 는 이 박스(2코어/2.5GB)에서 s3tok f16(484MB)을 못 올린다 → q4(145MB) 캐시를 쓴다.
+        q4 = os.path.expanduser("~/.cache/crispasr-q4")
+        if os.path.isdir(q4):
+            env.setdefault("CRISPASR_CACHE_DIR", q4)
+        # 12자 조각이 아니면 hift 복호화에서 메모리가 모자라 죽는다(2026-12-02 실측).
+        env.setdefault("SHORTS_TTS_MAX_CHARS", "12")
+        env.setdefault("SHORTS_TTS_TIMEOUT", str(max(90, int(float(seconds) * 0.6))))
+    else:
+        # edge-tts 폴백 — 복제가 아니다. 보고에도 그대로 적힌다.
+        env["SHORTS_VOICE_REQUIRED"] = "0"
+        env.setdefault("SHORTS_TTS_ENGINE", "edge")
+        env.setdefault("SHORTS_TTS_VOICE", "ko-KR-InJoonNeural")   # 한국어 남성·차분
+        env.setdefault("SHORTS_TTS_RATE", "+8%")
+        env.setdefault("SHORTS_TTS_PITCH", "+0Hz")
+        # edge 는 메모리 제약이 없다 — 조각을 잘게 나누면 호출만 늘어난다.
+        env.setdefault("SHORTS_TTS_MAX_CHARS", "120")
+    # 구간 한 묶음 시간은 factory_auto 가 마지막 실측(state/factory/seg_estimate.json)으로 잡는다.
+    env.setdefault("FACTORY_CONCAT_ESTIMATE", "35")
+    # 렌더 시작 게이트: 남은 시간이 이 값보다 적으면 렌더를 시작하지 않는다.
+    # 예전 기본 270초는 한 호출 예산(200초)보다 커서 렌더가 **영원히 시작되지 않았다**.
+    env.setdefault("FACTORY_RENDER_ESTIMATE", "90")
     env["FACTORY_TIME_BUDGET"] = str(max(30.0, float(seconds)))
     return env
 
@@ -217,7 +245,8 @@ def report(job: dict, *, path: str = "", duration=None, qa=None, voice: str = ""
 
 def handle(job: dict, seconds: float) -> str:
     """한 작업을 이어서/새로 처리. 반환: 'done' | 'pending' | 'skip' | 'error'."""
-    print(f"렌더 시작 {job['id']} · {job.get('product_name')} · 예산 {int(seconds)}s")
+    print(f"렌더 시작 {job['id']} · {job.get('product_name')} · 예산 {int(seconds)}s · "
+          f"목소리 {'복제(clone)' if VOICE_CLONE else 'edge-tts 폴백'}")
     data, err_tail = render(job, seconds)
     if data.get("pending"):
         pend = data["pending"]
@@ -226,6 +255,14 @@ def handle(job: dict, seconds: float) -> str:
                        "name": job.get("product_name"), "at": now(), "stage": stage})
         print(f"이어서 렌더 {job['id']} — {stage} 단계에서 멈췄다(다음 실행이 이어받는다)")
         return "pending"
+
+    if data.get("error"):
+        # factory_auto 가 스스로 거절한 경우(예: 로컬 상품DB 에 없는 ID) — 사실대로 남긴다.
+        report(job, error=str(data["error"])[:300])
+        write_pending(None)
+        print("렌더 불가:", data["error"], data.get("note", ""))
+        # 상품DB 에 없는 ID 는 렌더를 시도조차 못 했다 — 이 실행에서 다음 작업으로 넘어간다.
+        return "skip" if data["error"] == "product_not_in_db" else "error"
 
     items = data.get("items") or []
     row = items[0] if items else {}
@@ -237,8 +274,11 @@ def handle(job: dict, seconds: float) -> str:
             if isinstance(chk, dict) and chk.get("score") is not None:
                 score = chk.get("score")
                 break
+        voice_label = str(row.get("voice") or "")
+        if "EdgeEngine" in voice_label:          # 클래스 이름 대신 실제 엔진 이름으로 남긴다
+            voice_label = "edge-tts" + (":cached" if "cached" in voice_label else "")
         out = report(job, path=video, duration=row.get("duration_s"), qa=score,
-                     voice=str(row.get("voice") or ""), extra=gate_payload(video))
+                     voice=voice_label, extra=gate_payload(video))
         write_pending(None)
         print(f"완료 보고 {job['id']} · {video} · {row.get('duration_s')}s · "
               f"QA {'통과' if qa else '미통과'} · 목소리 {row.get('voice') or '?'} · 게이트 {out.get('gate')}")
@@ -267,15 +307,24 @@ def handle(job: dict, seconds: float) -> str:
 
 
 def next_job() -> dict:
-    jobs = api("/api/jobs/next?n=1").get("jobs") or []
+    """다음에 렌더할 작업 하나. **오늘 만든 작업을 먼저** 집는다.
+
+    워커는 `priority DESC, created_at ASC` 로 주므로, 밀린 과거 작업(12-01·12-02)이
+    오늘 목표(14편)에 반영되는 오늘 작업을 앞지른다. 2026-12-03 실측: 대기 42편 중
+    오늘 작업 18편이 뒤에 깔려 하루 목표가 영원히 0 이었다. 여기서 오늘 작업을 먼저 고르고,
+    오늘 것이 없으면 원래 순서(과거 백로그)를 따른다.
+    """
+    jobs = api("/api/jobs/next?n=50").get("jobs") or []
     if not jobs:
         return {}
-    job = jobs[0]
-    claimed = api("/api/jobs/claim", {"id": job["id"], "runner": RUNNER})
-    if not claimed.get("ok"):
+    today = datetime.now(KST).strftime("%Y%m%d")
+    today_first = sorted(jobs, key=lambda j: 0 if str(j.get("id", "")).split("-")[1:2] == [today] else 1)
+    for job in today_first[:5]:
+        claimed = api("/api/jobs/claim", {"id": job["id"], "runner": RUNNER})
+        if claimed.get("ok"):
+            return job
         print("다른 러너가 먼저 잡았다:", job["id"])
-        return {}
-    return job
+    return {}
 
 
 def main() -> None:
@@ -303,6 +352,7 @@ def main() -> None:
     started = time.time()
     want = a.max if a.loop else max(1, a.claim)
     done = 0
+    skipped = 0
     print("리뷰 동기화:", sync_reviews())
     while done < want:
         left = BUDGET - (time.time() - started)
@@ -324,6 +374,12 @@ def main() -> None:
         state = handle(job, min(PER_CALL, left - 30))
         if state == "pending":
             break                      # 같은 편을 다음 실행이 이어받는다
+        if state == "skip":
+            # 사진 없음/상품DB 없음처럼 렌더를 못 한 작업 — 큐에서 빠졌으니 바로 다음을 본다.
+            skipped += 1
+            if skipped >= 8:
+                break
+            continue
         done += 1
 
 
