@@ -831,7 +831,10 @@ def kinetic_subtitle(caption: str, p: float, accent=(255, 214, 64),
         fill = (255, 255, 255, 255 if seen else 120)
         if hot_box:
             fill = (16, 18, 24, 255)
-        if hot:
+        # 2026-12-03 수리: 강조 박스 위 단어가 **지금 말하는 단어**일 때 fill 을 액센트 색으로
+        # 덮어써서, 노란 박스 위 노란 글자가 되어 단어가 통째로 사라졌다(창고 영상 실측:
+        # "큐큣토" 가 빈 노란 네모로 보임). 박스 위 글자는 항상 어두운 색을 유지한다.
+        if hot and not hot_box:
             fill = tuple(accent) + (255,)
         # 액센트 박스 위 글자는 테두리 없이 — 테두리를 두르면 획이 붙어 까만 덩어리가 된다.
         if not hot_box:
