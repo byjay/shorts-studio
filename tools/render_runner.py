@@ -302,11 +302,20 @@ def gate_payload(video: str, product_id: str = "") -> dict:
     elif lines:
         # 자막에는 타임코드가 있다 — 게이트가 구성을 볼 수 있게 단계 이름과 함께 싣는다.
         order = ["훅", "강점", "아쉬움·타깃", "CTA"]
+
+        def _sec(hms: str) -> float:
+            """SRT `00:00:05,026` → 5.0초. 게이트가 읽기 좋은 초 단위로 바꾼다."""
+            try:
+                h, m, rest = str(hms).strip().split(":")
+                return float(h) * 3600 + float(m) * 60 + float(rest.replace(",", "."))
+            except ValueError:
+                return 0.0
+
         staged = []
         for i, x in enumerate(lines):
-            span = str(x.get("time") or "").replace(" --> ", "-")
+            a, _, b = str(x.get("time") or "").partition(" --> ")
             label = order[i] if i < len(order) else f"{i + 1}단계"
-            staged.append(f"[{span}] {label}: {x['text']}")
+            staged.append(f"[{_sec(a):.0f}-{_sec(b):.0f}초 {label}] {x['text']}")
         out["script"] = " ".join(staged)[:1500]
         out.setdefault("hook", lines[0]["text"][:300])
         out.setdefault("cta", lines[-1]["text"][:400])
