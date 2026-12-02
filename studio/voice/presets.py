@@ -102,8 +102,14 @@ def with_breath(text: str, preset: dict | None = None) -> str:
 
 
 def apply_env(preset: dict) -> dict:
-    """공유 엔진이 이 프리셋으로 말하도록 환경변수에 실어 준다(프로세스 단위)."""
-    os.environ["SHORTS_TTS_ENGINE"] = os.environ.get("SHORTS_TTS_ENGINE", "edge")
+    """공유 엔진이 이 프리셋으로 말하도록 환경변수에 실어 준다(프로세스 단위).
+
+    2026-12-02 수리 — 예전에는 여기서 `SHORTS_TTS_ENGINE=edge` 를 **기본값으로 박아**
+    복제 목소리 프로필이 있어도 매 렌더가 edge(AI 음성)로 내려갔다. 그것이 존 님의
+    "목소리가 너무 AI 같다 / 내 목소리 더빙이 전혀 안 된다"의 직접 원인이었다.
+    이제 프리셋은 edge **폴백일 때만** 쓰이는 음성·속도·음높이를 적어 두고,
+    엔진 선택은 프로필/`SHORTS_TTS_ENGINE`(명시했을 때만) 이 정한다.
+    """
     os.environ["SHORTS_TTS_VOICE"] = preset["voice"]
     os.environ["SHORTS_TTS_RATE"] = preset["rate"]
     os.environ["SHORTS_TTS_PITCH"] = preset["pitch"]

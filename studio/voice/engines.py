@@ -139,9 +139,19 @@ class LocalCrispASR(Engine):
     def available(self) -> bool:
         return bool(self.binary and os.path.exists(self.binary))
 
+    #: 모델 캐시 폴더. `CRISPASR_CACHE_DIR` 로 바꿀 수 있다.
+    #: 2026-12-02 실측: 이 박스(2.5GB RAM)에서 s3tok f16(484MB)은 synth 단계에서
+    #: `std::bad_alloc`(165MB 부족)으로 죽는다. s3tok-q4_k(145MB)로 바꾼 캐시를 쓰면
+    #: 같은 대본이 정상 합성된다 — 그래서 캐시 폴더를 갈아 끼울 수 있게 열어 둔다.
+    def cache_dir(self) -> str:
+        return (os.environ.get("CRISPASR_CACHE_DIR") or "").strip()
+
     def build_cmd(self, ref_wav: str, ref_text: str, text: str, out_path: str,
                   language: str = "ko") -> list[str]:
         cmd = [self.binary, "--backend", self.backend, "-m", self._model_arg()]
+        cache = self.cache_dir()
+        if cache:
+            cmd += ["--cache-dir", cache]
         codec = self._codec_arg()
         if codec:
             cmd += ["--codec-model", codec]
@@ -446,6 +456,7 @@ def pick_engine(prof) -> Engine:
         local = LocalCrispASR(
             backend=os.environ.get("SHORTS_TTS_BACKEND", "cosyvoice3-tts"),
             threads=int(os.environ.get("SHORTS_TTS_THREADS", "1")),
+            timeout=int(os.environ.get("SHORTS_TTS_TIMEOUT", "600")),
         )
         if local.available():
             return local

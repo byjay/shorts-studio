@@ -7,15 +7,22 @@ Workers 런타임에서는 ffmpeg 이 돌지 않으므로, 렌더만 이 러너�
 
 사용
     export FACTORY_TOKEN="<shorts-factory ADMIN_TOKEN>"
-    python3 tools/render_runner.py --claim 1          # 1편 받아서 렌더
-    python3 tools/render_runner.py --loop --max 2     # 최대 2편 처리
+    python3 tools/render_runner.py --claim 1          # 1편 받아서 렌더(시간 안에 못 끝내면 이어서)
+    python3 tools/render_runner.py --status           # 지금 어디까지 갔는지
+    python3 tools/render_runner.py --reset            # 이어서 할 작업 표시를 지운다(강제 새 작업)
 
-동작
-    1) GET  /api/jobs/next            → 큐에서 다음 작업
-    2) POST /api/jobs/claim           → 잡음(중복 방지)
-    3) tools/factory_auto.py --ids …  → 사진 게이트 통과 상품만 렌더(사진 없으면 자동 skip)
-    4) POST /api/jobs/complete        → 창고 경로·길이·QA 점수 보고 + 평가 게이트 호출
-       게이트가 없으면 발행 대기열은 'awaiting_gate' 로 남는다(발행되지 않음).
+고친 결함 (2026-12-02)
+  ① **빈 완료** — 예전 코드는 factory_auto 결과에서 `out|mp4|path` 키를 찾았지만 실제 키는
+     `video` 였다. 그래서 렌더가 성공해도 Worker 에 `path=""` 로 'rendered' 를 보고했고,
+     mp4_r2_key 가 NULL 인 유령 작업 4건이 D1 에 남았다. 이제 video 가 없으면 절대 완료 보고하지
+     않는다(오류 또는 '이어서' 로 남긴다).
+  ② **시간 초과로 영원히 안 끝나는 작업** — 셸 한도(280초)에 러너가 통째로 죽으면 complete 를
+     못 해 작업이 'claimed' 로 남고, 90분 뒤 stale 회수→다시 잡기의 무한 반복이었다.
+     이제 ①`state/runner_pending.json` 에 이어서 할 작업을 남기고 ②factory_auto 에
+     `FACTORY_TIME_BUDGET` 을 줘 셸 한도 안에서 스스로 멈춘다(단계 체크포인트는 그대로 재사용).
+  ③ **목소리 게이트 구멍** — 복제 음성 합성이 실패하면 edge(AI 음성)로 조용히 넘어가
+     '내 목소리'라고 보고될 수 있었다. 이제 `SHORTS_VOICE_REQUIRED=1` 이면 AI 음성으로
+     대체하지 않고 그 상품을 건너뛴다(사실대로 error 에 남긴다).
 """
 from __future__ import annotations
 
@@ -24,13 +31,27 @@ import json
 import os
 import subprocess
 import sys
+import time
 import urllib.request
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 BASE = os.environ.get("FACTORY_URL", "https://shorts-factory.designssir.workers.dev")
 TOKEN = os.environ.get("FACTORY_TOKEN", "")
 REPO = Path(__file__).resolve().parents[1]
 RUNNER = os.environ.get("FACTORY_RUNNER_NAME", "workspace-runner")
+KST = timezone(timedelta(hours=9))
+PENDING = Path(os.environ.get("FACTORY_RUNNER_PENDING") or (REPO / "state" / "runner_pending.json"))
+#: 이 실행이 쓸 수 있는 전체 시간(초). 셸 호출 한도 300초에서 안전 여유를 뺀 값.
+BUDGET = float(os.environ.get("FACTORY_RUNNER_BUDGET") or 250.0)
+#: 한 번의 factory_auto 호출에 주는 시간 상한(남은 시간 - 마무리 여유).
+PER_CALL = float(os.environ.get("FACTORY_RUNNER_CALL") or 200.0)
+#: 이 시간이 지난 '이어서' 표시는 버린다(그 사이 큐가 stale 회수했을 수 있다).
+PENDING_TTL_H = float(os.environ.get("FACTORY_RUNNER_PENDING_TTL_H") or 3.0)
+
+
+def now() -> str:
+    return datetime.now(KST).replace(microsecond=0).isoformat()
 
 
 def api(path: str, body: dict | None = None) -> dict:
@@ -45,48 +66,168 @@ def api(path: str, body: dict | None = None) -> dict:
         return json.loads(r.read() or b"{}")
 
 
-def render(job: dict) -> dict:
-    """factory_auto 로 한 편 렌더. 사진이 없으면 그 상품은 건너뛰고 결과를 그대로 보고한다."""
-    env = dict(os.environ, FACTORY_REQUIRE_PHOTO="1", FACTORY_RENDER_PARALLEL="1")
-    # 목소리: 복제 엔진(서버/상용 API)이 없으면 AI 음성으로 덮지 않고 그 상품을 건너뛴다.
-    env.setdefault("SHORTS_VOICE_REQUIRED", "1")
-    env.setdefault("SHORTS_VOICE_PROFILE", str(REPO / "voices" / "john"))
-    cmd = [sys.executable, "tools/factory_auto.py", "--limit", "1",
-           "--ids", str(job["product_id"]), "--json", "--publish-mode", "none"]
-    p = subprocess.run(cmd, cwd=str(REPO), env=env, capture_output=True, text=True, timeout=1200)
-    out = p.stdout.strip().splitlines()
-    last = out[-1] if out else ""
+def read_pending() -> dict:
     try:
-        data = json.loads(last)
+        return json.loads(PENDING.read_text(encoding="utf-8")) or {}
+    except (OSError, ValueError):
+        return {}
+
+
+def write_pending(data: dict | None) -> None:
+    PENDING.parent.mkdir(parents=True, exist_ok=True)
+    if data is None:
+        try:
+            PENDING.unlink()
+        except OSError:
+            pass
+        return
+    PENDING.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def pending_fresh() -> dict:
+    data = read_pending()
+    if not data.get("job_id"):
+        return {}
+    try:
+        started = datetime.fromisoformat(str(data.get("at")))
     except ValueError:
-        data = {"raw": last[-400:], "returncode": p.returncode}
+        return {}
+    if datetime.now(KST) - started > timedelta(hours=PENDING_TTL_H):
+        write_pending(None)
+        return {}
     return data
 
 
-def one() -> bool:
+def render_env(seconds: float) -> dict:
+    env = dict(os.environ, FACTORY_REQUIRE_PHOTO="1", FACTORY_RENDER_PARALLEL="1")
+    # 목소리: 복제 엔진이 없거나 실패하면 AI 음성으로 덮지 않고 그 상품을 건너뛴다.
+    env.setdefault("SHORTS_VOICE_REQUIRED", "1")
+    env.setdefault("SHORTS_VOICE_PROFILE", str(REPO / "voices" / "john"))
+    # factory_auto 가 실제로 읽는 변수는 FACTORY_VOICE_PROFILE 이다(둘 다 준다).
+    env.setdefault("FACTORY_VOICE_PROFILE", str(REPO / "voices" / "john"))
+    # 복제 TTS 는 이 박스(2코어/2.5GB)에서 s3tok f16(484MB)을 못 올린다 → q4(145MB) 캐시를 쓴다.
+    q4 = os.path.expanduser("~/.cache/crispasr-q4")
+    if os.path.isdir(q4):
+        env.setdefault("CRISPASR_CACHE_DIR", q4)
+    # 12자 조각이 아니면 hift 복호화에서 메모리가 모자라 죽는다(2026-12-02 실측).
+    env.setdefault("SHORTS_TTS_MAX_CHARS", "12")
+    env.setdefault("SHORTS_TTS_TIMEOUT", str(max(90, int(float(seconds) * 0.6))))
+    env["FACTORY_TIME_BUDGET"] = str(max(30.0, float(seconds)))
+    return env
+
+
+def sync_reviews() -> str:
+    """크롤러가 모은 실구매 리뷰를 상품 DB 옆 캐시로 가져온다(실패해도 렌더는 계속)."""
+    token = os.environ.get("CRAWLER_TOKEN", "")
+    if not token:
+        secret = Path("/workspace/work/.secrets/shorts-crawler.token")
+        token = secret.read_text(encoding="utf-8").strip() if secret.exists() else ""
+    if not token:
+        return "크롤러 토큰 없음 — 기존 리뷰 캐시로 진행"
+    p = subprocess.run([sys.executable, "tools/reviews_sync.py"], cwd=str(REPO),
+                       env=dict(os.environ, CRAWLER_TOKEN=token),
+                       capture_output=True, text=True, timeout=90)
+    out = (p.stdout or p.stderr or "").strip().splitlines()
+    return out[-1] if out else "리뷰 동기화 결과 없음"
+
+
+def render(job: dict, seconds: float) -> tuple[dict, str]:
+    """factory_auto 로 한 편(또는 이어서). 결과 dict 와 마지막 stderr 꼬리를 돌려준다."""
+    cmd = [sys.executable, "tools/factory_auto.py", "--limit", "1",
+           "--ids", str(job["product_id"]), "--json", "--publish-mode", "none"]
+    p = subprocess.run(cmd, cwd=str(REPO), env=render_env(seconds),
+                       capture_output=True, text=True, timeout=max(45, seconds + 40))
+    lines = [ln for ln in p.stdout.strip().splitlines() if ln.strip()]
+    tail = (p.stderr or "").strip().splitlines()[-3:]
+    data: dict = {}
+    for ln in reversed(lines[-8:]):          # 마지막 JSON 한 덩어리
+        try:
+            data = json.loads(ln)
+            break
+        except ValueError:
+            continue
+    if not data:
+        data = {"raw": (lines[-1][-400:] if lines else ""), "returncode": p.returncode}
+    return data, " | ".join(x[-160:] for x in tail)
+
+
+def report(job: dict, *, path: str = "", duration=None, qa=None, voice: str = "",
+           error: str = "") -> dict:
+    body = {"id": job["id"]}
+    if error:
+        body["error"] = error[:400]
+    else:
+        body["path"] = path
+        body["duration_s"] = duration
+        body["qa_score"] = qa
+        body["voice_provider"] = voice
+    try:
+        return api("/api/jobs/complete", body)
+    except Exception as exc:  # noqa: BLE001 — 보고 실패는 다음 실행이 이어받는다
+        print(f"complete 보고 실패 {job['id']}: {type(exc).__name__}: {exc}")
+        return {}
+
+
+def handle(job: dict, seconds: float) -> str:
+    """한 작업을 이어서/새로 처리. 반환: 'done' | 'pending' | 'skip' | 'error'."""
+    print(f"렌더 시작 {job['id']} · {job.get('product_name')} · 예산 {int(seconds)}s")
+    data, err_tail = render(job, seconds)
+    if data.get("pending"):
+        write_pending({"job_id": job["id"], "product_id": job["product_id"],
+                       "name": job.get("product_name"), "at": now(),
+                       "stage": data.get("stage")})
+        print(f"이어서 렌더 {job['id']} — {data.get('stage')} 단계에서 멈췄다(다음 실행이 이어받는다)")
+        return "pending"
+
+    items = data.get("items") or []
+    row = items[0] if items else {}
+    video = str(row.get("video") or "")
+    if video and os.path.exists(video) and os.path.getsize(video) > 200_000:
+        qa = (row.get("qa") if isinstance(row.get("qa"), bool) else None)
+        score = None
+        for chk in (row.get("checks") or []):
+            if isinstance(chk, dict) and chk.get("score") is not None:
+                score = chk.get("score")
+                break
+        out = report(job, path=video, duration=row.get("duration_s"), qa=score,
+                     voice=str(row.get("voice") or ""))
+        write_pending(None)
+        print(f"완료 보고 {job['id']} · {video} · {row.get('duration_s')}s · "
+              f"QA {'통과' if qa else '미통과'} · 목소리 {row.get('voice') or '?'} · 게이트 {out.get('gate')}")
+        return "done"
+
+    if row.get("error"):
+        report(job, error="render_error:" + str(row["error"])[:300])
+        write_pending(None)
+        print("렌더 실패:", row["error"])
+        return "error"
+
+    skipped = row.get("skipped") or (data.get("skipped_photo") or [{}])[0].get("photo")
+    if skipped:
+        report(job, error=f"skipped:{skipped}")
+        write_pending(None)
+        print("건너뜀:", skipped)
+        return "skip"
+
+    # 여기까지 왔는데 영상이 없다 = 예전 코드가 조용히 `path=""` 로 완료하던 그 상태.
+    # 이번에는 사실대로 남기고 다음 상품으로 넘어간다.
+    detail = str(data.get("raw") or "")[:200] or err_tail or "no_output"
+    report(job, error="no_video:" + detail)
+    write_pending(None)
+    print("영상 없음 — 완료로 보고하지 않는다:", detail)
+    return "error"
+
+
+def next_job() -> dict:
     jobs = api("/api/jobs/next?n=1").get("jobs") or []
     if not jobs:
-        print("큐가 비었다 — 다음 크론(30분)이 채운다")
-        return False
+        return {}
     job = jobs[0]
     claimed = api("/api/jobs/claim", {"id": job["id"], "runner": RUNNER})
     if not claimed.get("ok"):
         print("다른 러너가 먼저 잡았다:", job["id"])
-        return True
-    print(f"렌더 시작 {job['id']} · {job['product_name']}")
-    res = render(job)
-    items = res.get("items") or res.get("results") or []
-    row = items[0] if items else {}
-    if row.get("skipped"):
-        api("/api/jobs/complete", {"id": job["id"], "error": f"skipped:{row.get('skipped')}"})
-        print("건너뜀:", row.get("skipped"), "— 큐가 다음 상품을 집는다")
-        return True
-    path = row.get("out") or row.get("mp4") or row.get("path") or ""
-    api("/api/jobs/complete", {"id": job["id"], "path": path, "duration_s": row.get("duration_s"),
-                               "qa_score": (row.get("qa") or {}).get("score") if isinstance(row.get("qa"), dict) else row.get("qa_score"),
-                               "voice_provider": row.get("voice_engine") or row.get("voice") or ""})
-    print("완료 보고:", job["id"], path)
-    return True
+        return {}
+    return job
 
 
 def main() -> None:
@@ -94,18 +235,43 @@ def main() -> None:
     ap.add_argument("--claim", type=int, default=1, help="이번 실행에서 처리할 편수")
     ap.add_argument("--loop", action="store_true")
     ap.add_argument("--max", type=int, default=1)
+    ap.add_argument("--status", action="store_true", help="이어서 할 작업과 큐 상태만 본다")
+    ap.add_argument("--reset", action="store_true", help="이어서 할 작업 표시를 지운다")
     a = ap.parse_args()
+    if a.status:
+        print("이어서 할 작업:", json.dumps(read_pending(), ensure_ascii=False))
+        try:
+            print("큐:", json.dumps(api("/api/stats"), ensure_ascii=False))
+        except Exception as exc:  # noqa: BLE001
+            print("큐 조회 실패:", type(exc).__name__, exc)
+        return
+    if a.reset:
+        write_pending(None)
+        print("이어서 할 작업 표시를 지웠다")
+        return
     if not TOKEN:
         sys.exit("FACTORY_TOKEN 환경변수가 필요하다 (shorts-factory ADMIN_TOKEN)")
-    if not a.loop:
-        for _ in range(a.claim):
-            if not one():
-                break
-        return
+
+    started = time.time()
+    want = a.max if a.loop else max(1, a.claim)
     done = 0
-    while done < a.max:
-        if not one():
+    print("리뷰 동기화:", sync_reviews())
+    while done < want:
+        left = BUDGET - (time.time() - started)
+        if left < 45:
+            print(f"시간이 모자란다(남은 {int(left)}s) — 다음 실행으로 넘긴다")
             break
+        job = pending_fresh()
+        if job:
+            print("이어서 할 작업을 찾았다:", job.get("job_id"), job.get("name"))
+        else:
+            job = next_job()
+            if not job:
+                print("큐가 비었다 — 다음 크론(30분)이 채운다")
+                break
+        state = handle(job, min(PER_CALL, left - 30))
+        if state == "pending":
+            break                      # 같은 편을 다음 실행이 이어받는다
         done += 1
 
 

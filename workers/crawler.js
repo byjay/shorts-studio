@@ -34,6 +34,7 @@ export default {
     try {
       if (url.pathname === "/health") return json({ ok: true, service: "shorts-crawler" });
       if (url.pathname === "/api/stats") return json(await stats(env));
+      if (url.pathname === "/api/reviews") return json(await reviewsOut(env, url.searchParams.get("ids")));
       if (url.pathname === "/api/plan") return json(await plan(env, Number(url.searchParams.get("n") || 20)));
       if (url.pathname === "/api/ingest" && request.method === "POST") {
         const body = await request.json();
@@ -273,6 +274,27 @@ async function tick(env, kind) {
     VALUES (?,?,?,?,?,?,?,?)`).bind("cron-" + Date.now(), kstIso(), kind, d.tried, r.saved, r.blocked,
     d.results.filter((x) => !x.status || x.status >= 400).length,
     `retry ${r.tried}→${r.saved} (blocked ${r.blocked}); direct ${d.tried}`).run();
+}
+
+async function reviewsOut(env, idsParam) {
+  // 리뷰 원문을 공장(렌더 러너)이 직접 받아간다 — R2/D1 을 뒤지지 않고 한 번에.
+  //   GET /api/reviews?ids=4286076,7869821820   (없으면 리뷰가 있는 상품 전체)
+  await ensureSchema(env);
+  const ids = String(idsParam || "").split(",").map((s) => s.trim()).filter(Boolean);
+  let rows;
+  if (ids.length) {
+    const marks = ids.map(() => "?").join(",");
+    rows = await env.DB.prepare(`SELECT product_id, text, rating, created_at FROM media_reviews
+      WHERE product_id IN (${marks}) ORDER BY product_id, id`).bind(...ids).all();
+  } else {
+    rows = await env.DB.prepare(`SELECT product_id, text, rating, created_at FROM media_reviews
+      ORDER BY product_id, id LIMIT 2000`).all();
+  }
+  const byProduct = {};
+  for (const r of rows.results || []) {
+    (byProduct[r.product_id] ||= []).push({ text: r.text, rating: r.rating, created_at: r.created_at });
+  }
+  return { ok: true, count: (rows.results || []).length, products: Object.keys(byProduct).length, by_product: byProduct };
 }
 
 async function stats(env) {

@@ -109,7 +109,32 @@ def load_products(path: str | Path | None = None) -> list[dict]:
         if old and (old.get("image_url") or old.get("affiliate_url")):
             continue                     # 사진·링크가 있는 쪽을 유지
         merged[pid] = row
+    _apply_reviews(list(merged.values()))
     return _apply_photo_overlay(list(merged.values()))
+
+
+def _apply_reviews(rows: list[dict]) -> None:
+    """`data/reviews_cache.json`(크롤러가 모은 실구매 리뷰)을 상품의 `reviews` 로 붙인다.
+
+    2026-12-02 존 님 "리뷰 내용도 없어" — 크롤러 D1/R2 에는 리뷰 57건이 있었지만 상품 DB 에는
+    리뷰 칸이 없어 대본 엔진이 `review_basis=info` 로 내려가 있었다. 여기서 원문을 붙이면
+    `studio/product_intel` 이 `review_basis=reviews` 로 올라가 리뷰 인용 장면이 나간다.
+    캐시가 없으면 아무것도 바꾸지 않는다(지어내지 않는다).
+    """
+    cache = Path(os.environ.get("FACTORY_REVIEWS_CACHE") or (REPO / "data" / "reviews_cache.json"))
+    if not cache.exists():
+        return
+    try:
+        by_product = (json.loads(cache.read_text(encoding="utf-8")) or {}).get("by_product") or {}
+    except ValueError:
+        return
+    for row in rows:
+        if str(row.get("reviews") or "").strip():
+            continue                      # 자료 파일에 이미 리뷰가 있으면 그대로 둔다
+        texts = by_product.get(str(row.get("id") or "")) or []
+        if texts:
+            row["reviews"] = "\n".join(str(t)[:400] for t in texts[:12])
+            row["review_count"] = len(texts)
 
 
 def _apply_photo_overlay(rows: list[dict]) -> list[dict]:
@@ -318,7 +343,89 @@ def photo_for(product: dict, cache: Path, *, download: bool = True) -> tuple[Pat
 
 
 # ---------------------------------------------------------------- 목소리
-def voice_scenes(beats: list[dict], out_dir: Path, preset: dict | None = None) -> tuple[list[dict], str]:
+class _Budget(Exception):
+    """이번 호출의 시간 예산을 넘었다 — 단계 사이에서 멈추고 다음 호출이 이어받는다."""
+
+
+def _synth_chunks(engine, prof, line: str, tone: str, out_dir: Path, beat_i: int,
+                  deadline: float | None) -> list[Path]:
+    """한 줄을 12자 이하 조각으로 나눠 합성한다(조각별 캐시 = 이어서 합성).
+
+    메모리 이유: 22자런은 hift 복호화에서 `bad_alloc`(187MB 부족)으로 죽었다(2026-12-02 실측).
+    시간 이유: 조각 하나가 30~50초라, 셸 한도에 잘려도 다음 실행이 남은 조각부터 시작한다.
+    """
+    from studio.voice import engines as v_engines
+
+    max_chars = int(os.environ.get("SHORTS_TTS_MAX_CHARS") or 12)
+    chunks = v_engines.split_text(line, max_chars) or [line]
+    pieces: list[Path] = []
+    for j, text in enumerate(chunks):
+        # 파일 이름은 **글자 내용**으로 짓는다 — 대본이 실행마다 조금 흔들려도(엔진 LLM),
+        # 이미 합성한 조각은 그대로 재사용된다. (2026-12-02: 대본 지문으로 캐시를 지우던
+        # 방식은 엔진이 문장을 바꿀 때마다 전부 날려서 진도가 안 나갔다.)
+        import hashlib
+
+        part = out_dir / f"chunk_{hashlib.sha1(text.encode()).hexdigest()[:12]}.wav"
+        if not (part.exists() and part.stat().st_size > 1000):
+            if deadline and time.time() > deadline:
+                raise _Budget(f"line {beat_i} chunk {j}/{len(chunks)}")
+            _synth_one_with_backoff(engine, prof, text, tone, part, deadline)
+        pieces.append(part)
+    return pieces
+
+
+def _synth_one_with_backoff(engine, prof, text: str, tone: str, out: Path,
+                            deadline: float | None, depth: int = 0) -> None:
+    """한 조각 합성. 메모리 부족(hift_decode alloc_graph)이면 **반으로 쪼개** 다시 시도한다.
+
+    실측(2026-12-02): 이 박스(2.5GB/2코어)에서 22자런은 hift 복호화에 187MB 를 더 요구해
+    `bad_alloc` 으로 죽고, 10자런도 다른 프로세스가 메모리를 쓰는 순간에는 실패한다.
+    조각을 반으로 나누면 복호화 그래프가 작아져 통계적으로 살아남는다.
+    """
+    try:
+        engine.synthesize(prof, text, tone=tone, out_path=str(out))
+        if not out.exists() or out.stat().st_size < 1000:
+            raise RuntimeError("empty_audio")
+        return
+    except Exception as exc:  # noqa: BLE001
+        low = str(exc).lower()
+        memory = any(k in low for k in ("bad_alloc", "alloc_graph", "insufficient memory", "failed to allocate"))
+        if memory and depth < 3 and len(text) >= 6:
+            import math
+
+            mid = max(3, math.ceil(len(text) / 2))
+            left, right = text[:mid], text[mid:]
+            for k, piece in enumerate((left, right)):
+                if deadline and time.time() > deadline:
+                    raise _Budget(f"backoff {out.name}")
+                _synth_one_with_backoff(engine, prof, piece, tone, out.with_name(f"{out.stem}_b{k}.wav"),
+                                        deadline, depth + 1)
+            _concat_wavs([out.with_name(f"{out.stem}_b0.wav"), out.with_name(f"{out.stem}_b1.wav")], out)
+            return
+        raise
+
+
+def _concat_wavs(pieces: list[Path], out: Path, gap_ms: int = 120) -> None:
+    """조각 WAV 를 120ms 쉼으로 이어 붙인다(재인코딩 없이 PCM 합치기)."""
+    from studio.voice import preprocess
+
+    if len(pieces) == 1:
+        out.write_bytes(pieces[0].read_bytes())
+        return
+    import numpy as np
+
+    gap = np.zeros(int(24000 * gap_ms / 1000), dtype=np.float32)
+    chunks = []
+    for k, p in enumerate(pieces):
+        x, _sr = preprocess.read_wav(str(p))
+        chunks.append(x.astype(np.float32))
+        if k != len(pieces) - 1:
+            chunks.append(gap)
+    preprocess.write_wav(str(out), np.concatenate(chunks), 24000)
+
+
+def voice_scenes(beats: list[dict], out_dir: Path, preset: dict | None = None,
+                 deadline: float | None = None) -> tuple[list[dict], str]:
     """비트별 내레이션 WAV. 복제 엔진이 없으면 edge-tts 로 폴백한다(그 사실을 반환)."""
     from studio.voice import engines, profile as vprofile
 
@@ -336,19 +443,40 @@ def voice_scenes(beats: list[dict], out_dir: Path, preset: dict | None = None) -
     out_dir.mkdir(parents=True, exist_ok=True)
     rows = []
     recovered = 0
+    cached = 0
     for i, beat in enumerate(beats):
         wav = out_dir / f"line_{i:02d}.wav"
         tone = "hook" if beat.get("id") == "hook" else "cta" if beat.get("id") == "cta" else "explain"
         # 호흡: 프리셋의 쉼 설정대로 절 경계에 쉼표를 넣는다(뜻은 그대로)
         line = voice_presets.with_breath(beat.get("text", ""), preset)
+        # 2026-12-02: 복제 합성은 이 박스(2코어/2.5GB)에서 **짧은 조각**으로 나눠야 메모리에 들어간다.
+        #   22자런이 hift 복호화에서 187MB 를 더 요구하다 `bad_alloc` 으로 죽었다(실측).
+        #   12자 이하로 나누면 같은 대본이 정상 합성된다. 조각별로 파일을 남겨서 셸 한도에
+        #   잘려도 다음 실행이 **이미 만든 조각**부터 이어간다.
+        if wav.exists() and wav.stat().st_size > 1000 and not os.environ.get("FACTORY_FORCE_VOICE"):
+            import hashlib
+
+            stamp = out_dir / f"line_{i:02d}.src"
+            want = hashlib.sha1(line.encode()).hexdigest()
+            if stamp.exists() and stamp.read_text(encoding="utf-8").strip() == want:
+                rows.append(dict(index=i, audio=str(wav), engine=f"{name}:cached"))
+                cached += 1
+                continue
         try:
-            engine.synthesize(prof, line, tone=tone, out_path=str(wav))
+            pieces = _synth_chunks(engine, prof, line, tone, out_dir, i, deadline)
+            _concat_wavs(pieces, wav)
+            import hashlib
+
+            (out_dir / f"line_{i:02d}.src").write_text(hashlib.sha1(line.encode()).hexdigest(),
+                                                        encoding="utf-8")
             if not wav.exists() or wav.stat().st_size < 1000:
                 raise RuntimeError("empty_audio")
+        except _Budget:
+            raise
         except Exception as exc:  # noqa: BLE001 — 한 줄 실패로 편 전체를 버리지 않는다
             if require_clone:
                 # 복제 엔진이 실패했다 — AI 음성으로 덮으면 "존 님 목소리"라고 잘못 보고하게 된다.
-                return rows, f"{name}:clone_failed:{type(exc).__name__}"
+                return rows, f"{name}:clone_failed:{type(exc).__name__}:{str(exc)[-160:]}"
             from studio.voice.engines import EdgeEngine
 
             try:                      # 같은 문장을 기본 속도·음높이 AI 음성으로 한 번 더
@@ -363,6 +491,8 @@ def voice_scenes(beats: list[dict], out_dir: Path, preset: dict | None = None) -
         rows.append(dict(index=i, audio=str(wav), engine=name))
     if recovered:
         name = f"{name}:recovered{recovered}"
+    if cached:
+        name = f"{name}:cached{cached}"
     return rows, name
 
 
@@ -726,14 +856,24 @@ def produce(product: dict, index: int, run: str, root: Path,
         voice_preset = voice_presets.apply_env(
             voice_presets.get(os.environ["FACTORY_VOICE_PRESET"]) if os.environ.get("FACTORY_VOICE_PRESET")
             else voice_presets.for_review_types(intel, product))
-        audios, voice_engine = voice_scenes(item["script"]["beats"], root / "voice" / item["link"]["slug"],
-                                            voice_preset)
+        try:
+            audios, voice_engine = voice_scenes(item["script"]["beats"],
+                                                STATE / "voice_cache" / item["link"]["slug"],
+                                                voice_preset, deadline=deadline)
+        except _Budget as stop:
+            _say(f"보류 {product.get('id')} — 더빙 중 시간 예산 초과({stop}) — 다음 호출이 이어서")
+            return dict(pending=True, product_id=product.get("id"), stage="prep",
+                        id=item["link"]["slug"], note="voice budget")
+        # 2026-12-02 수리: 복제 합성이 **중간에 실패**하면 rows 가 일부만 차서
+        # `not audios` 가 거짓이 되어, 아래 edge 경로를 건너뛰고 '복제 음성'인 척 렌더됐다.
+        # 이제 복제 필수 모드에서는 no_profile/clone_failed/error 를 모두 건너뜀으로 처리한다.
+        clone_broken = any(k in str(voice_engine) for k in ("clone_failed", "no_profile", ":error"))
         if os.environ.get("SHORTS_VOICE_REQUIRED", "") in ("1", "true", "True", "yes") \
-                and not audios and str(voice_engine).startswith("no_voice_clone"):
-            _say(f"건너뜀 {product.get('id')} — 목소리 복제 엔진 없음({voice_engine})")
+                and (clone_broken or (not audios and str(voice_engine).startswith("no_voice_clone"))):
+            _say(f"건너뜀 {product.get('id')} — 목소리 복제 실패({voice_engine})")
             return dict(skipped="no_voice_clone", product_id=product.get("id"), voice_engine=voice_engine,
                         name=product.get("name"),
-                        reason="복제 엔진(서버/상용 API) 없음 — AI 음성으로 대체하지 않는다")
+                        reason="복제 엔진 합성 실패 — AI 음성으로 대체하지 않는다")
         if not audios:
             # 목소리 프로필이 없는 환경(CI) — **렌더 전에** edge-tts 로 내레이션을 만들어 둔다.
             # 2026-12-01 실측: 안 만들면 구간 병렬 렌더가 음성 없는 mix 를 만들려다
@@ -919,7 +1059,14 @@ def publish_row(row: dict, mode: str, channels: list[str] | None = None) -> dict
 
 # ---------------------------------------------------------------- 링크 등록
 def register_links(rows: list[dict]) -> dict:
-    """공장이 만든 단축링크를 go.codeb.app 에 등록한다(D1 PIN 있으면 API, 없으면 스냅샷)."""
+    """공장이 만든 단축링크를 go.codeb.app 에 등록한다.
+
+    2026-12-02 수리 — 순서를 바꿨다.
+      ① D1 직결(`tools/links_push.py`) — Cloudflare 토큰이 있으면 **즉시** 열린다.
+      ② DASH_URL+DASH_PIN API — J-Hub 대시보드 경로.
+      ③ 스냅샷 병합 — 키가 없을 때만. 커밋·푸시·배포가 있어야 열리는 마지막 수단.
+    예전에는 ③ 뿐이어서 영상 설명의 `go.codeb.app/<slug>` 가 404 였다(실측).
+    """
     from publish import links_sync
 
     link_rows = []
@@ -930,9 +1077,21 @@ def register_links(rows: list[dict]) -> dict:
                               target_url=row["target_url"], category=row["category"],
                               product=row["name"][:60], platform="coupang",
                               note=f"가격 {row['price_krw']:,}원 · 공장 {row.get('run_id', '')}",
-                              target_type="search"))
+                              target_type="affiliate" if "link.coupang.com" in str(row["target_url"])
+                              else "search"))
     if not link_rows:
         return dict(method="none", applied=0, note="등록할 링크 없음")
+    try:
+        from tools import links_push  # type: ignore
+    except Exception:  # noqa: BLE001 — 단독 실행 경로
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location("links_push", Path(__file__).with_name("links_push.py"))
+        links_push = importlib.util.module_from_spec(spec)  # type: ignore
+        spec.loader.exec_module(links_push)  # type: ignore
+    direct = links_push.push(link_rows)
+    if direct.get("applied"):
+        return direct
     return links_sync.apply(link_rows, dry=False)
 
 
