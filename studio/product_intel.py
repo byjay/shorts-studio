@@ -440,7 +440,26 @@ def rule_plan(product: dict) -> dict:
             out["review_basis"] = "reviews"
             out["basis_note"] = "리뷰 원문 사용(수집분) — 지어낸 인용 없음"
     out["review_keywords"] = review_keywords(out)
+    out = attach_peer_compare(out, product)
     return out
+
+
+# ---------------------------------------------------------------- 동종 비교
+def attach_peer_compare(intel: dict, product: dict) -> dict:
+    """동종 상품 비교(카탈로그 실측)를 분석 결과에 붙인다.
+
+    대본 프롬프트·비교 팝업·게이트 페이로드가 같은 값을 쓰도록 **한 곳**에서 만든다.
+    카탈로그에 같은 유형이 없거나 계산이 실패하면 빈 dict — 비교를 지어내지 않는다.
+    """
+    if not isinstance(intel, dict):
+        return intel
+    try:
+        from . import peer_compare as PC
+
+        intel["peer_compare"] = PC.build(product)
+    except Exception:  # noqa: BLE001 — 비교 자료는 보강재, 없으면 대본은 그대로 간다
+        intel.setdefault("peer_compare", {})
+    return intel
 
 
 # ---------------------------------------------------------------- LLM 경로

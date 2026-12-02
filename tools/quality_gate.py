@@ -148,6 +148,18 @@ def _gate_prompt(mp4: Path, w, h, dur: float, photo_source: str) -> str:
     hook = str(funnel.get("hook") or "")
     cta = str(funnel.get("cta") or "")
     claims = funnel.get("claims") or []
+    # 동종 비교 — 렌더 폴더의 prep.json(분석 결과)에서 실제 계산된 값만 싣는다.
+    peer: dict = {}
+    prep_path = mp4.parent / "prep.json"
+    if prep_path.exists():
+        try:
+            peer = ((json.loads(prep_path.read_text(encoding="utf-8")).get("intel") or {})
+                    .get("peer_compare") or {})
+        except Exception:  # noqa: BLE001
+            peer = {}
+    if not peer:
+        peer = funnel.get("peer_comparison") or {}
+    peer_lines = [str(x.get("text") or "") for x in (peer.get("lines") or []) if x.get("text")]
     return (
         "너는 유튜브 쇼츠 품질 심사자다. 아래 실측 자료로만 채점하라. 없는 것은 추측하지 말고 감점한다.\n"
         "채점 항목(각 0~100): A 후킹(첫 3초에 숫자·반전·질문), B 정보 가치(구체 수치·비교), "
@@ -158,6 +170,7 @@ def _gate_prompt(mp4: Path, w, h, dur: float, photo_source: str) -> str:
         f"[후킹 문구] {hook or '(없음)'}\n"
         f"[CTA] {cta or '(없음)'}\n"
         f"[검증된 사실] {json.dumps(claims, ensure_ascii=False) if claims else '(없음)'}\n"
+        f"[동종 비교 — 카탈로그 실측] {json.dumps(peer_lines, ensure_ascii=False) if peer_lines else '(없음)'}\n"
         f"[자막 전체] {script[:1200] or '(자막 파일 없음 — 내용 판단 불가, 낮게 채점)'}"
     )
 

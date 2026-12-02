@@ -1177,6 +1177,7 @@ def produce(product: dict, index: int, run: str, root: Path,
                 product_id=item.get("product_id"), name=item.get("name"),
                 photo=str(photo or ""), photo_source=photo_source, voice_engine=voice_engine,
                 voice_preset=voice_preset, script_source=item.get("script_source", ""),
+                peer_compare=intel.get("peer_compare") or {},
                 saved_at=now_iso()), ensure_ascii=False, indent=1), encoding="utf-8")
         except OSError:
             pass

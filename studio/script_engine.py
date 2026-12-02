@@ -68,6 +68,11 @@ def prompt_for(product: dict, intel: dict) -> str:
     name = str(product.get("name") or "")
     price = int(product.get("price_krw") or 0)
     discount = int(product.get("discount_pct") or 0)
+    from . import peer_compare as PC
+
+    peer_block = PC.prompt_block(intel.get("peer_compare") or {})
+    peer_note = ("\n위 [동종 비교]가 있으면 그 문장 하나를 2단계에 자연스럽게 넣어라(비교의 근거가 된다)."
+                 if peer_block else "")
     return f"""너는 한국 쿠팡 쇼핑 쇼츠 대본 작가다. 아래 상품을 **리뷰 기반 4단 전환 구조**로 28초 대본으로 쓴다.
 말은 사람이 말하듯 자연스러운 구어체(해요체로 통일 — '~이에요/줄어요/좋아요'), 맞춤법·띄어쓰기·단위 표기(11,700원·30ml)를 지킨다.
 
@@ -88,6 +93,7 @@ def prompt_for(product: dict, intel: dict) -> str:
 솔직한 아쉬움: {intel.get('drawback') or ''}
 자막 강조어: {', '.join(intel.get('review_keywords') or [])}
 
+{peer_block}{peer_note}
 [{review_rule}]
 
 [4단 구조 — 반드시 이 순서와 초]
@@ -182,8 +188,15 @@ def _add_sentence(text: str, sentence: str) -> str:
     if not s:
         return add
     words = [w for w in re.findall(r"[0-9A-Za-z가-힣+]{2,}", add)]
-    if words and sum(1 for w in words if w in s) / len(words) >= 0.7:
-        return s
+    if words:
+        hit = sum(1 for w in words if w in s) / len(words)
+        nums = [re.sub(r"\D", "", w) for w in words if re.search(r"\d", w)]
+        nums = [n for n in nums if n]
+        # 숫자·단위가 이미 같은 값을 말하고 있으면 같은 주장을 두 번 하지 않는다.
+        #   실측(2026-12-03 렌더): "예전 1만mAh보다 가벼운 209g…" 뒤에 분석 문장
+        #   "예전엔 … 209g이라 …"가 또 붙어 대본이 같은 말을 두 번 했다(게이트 감점).
+        if hit >= 0.7 or (nums and all(n in s for n in nums) and hit >= 0.4):
+            return s
     if s[-1] in ".!?…":
         return f"{s} {add}"
     return f"{s}. {add}"
@@ -221,9 +234,10 @@ def _trim_for_time(beats: list[dict], *, cps: float = 8.0, intel: dict | None = 
     필수 신호(상품명·리뷰 근거·아쉬움·타깃·착지점)는 먼저 남긴다.
     """
     cues = tuple((intel or {}).get("review_cues") or ())
+    peer_cue = tuple(filter(None, [((intel or {}).get("peer_compare") or {}).get("cue")]))
     rules = {
         "hook": (R.INTENT_CUES + ("원", "%"),),
-        "pros": (tuple(R.CHANGE_CUES), cues, ("리뷰", "후기", "써 본")),
+        "pros": (tuple(R.CHANGE_CUES), cues, ("리뷰", "후기", "써 본"), peer_cue),
         "pick": (tuple(R.DRAWBACK_CUES), tuple(R.TARGET_CUES)),
         "cta": (tuple(R.CLICK_REASON_CUES), tuple(R.CLICKABLE_LANDING)),
     }
@@ -243,6 +257,75 @@ def _trim_for_time(beats: list[dict], *, cps: float = 8.0, intel: dict | None = 
         b["emphasis"] = [w for w in (b.get("emphasis") or [])
                         if re.sub(r"[^0-9A-Za-z가-힣]", "", str(w)) and
                         re.sub(r"[^0-9A-Za-z가-힣]", "", str(w)) in body][:2]
+    return beats
+
+
+def _pros_still_valid(text: str, intel: dict) -> bool:
+    """이 문장 묶음이 2단계 룰(리뷰 강점 2개·변화·리뷰 근거)을 여전히 만족하는가."""
+    cues = [c for c in (intel.get("review_cues") or []) if c]
+    if len(R._cue_hits(text, cues)) < 2:
+        return False
+    if not R._has_any(text, R.CHANGE_CUES):
+        return False
+    if str(intel.get("review_basis") or "") == "reviews" and not re.search(r"리뷰|사용자|써 본|써보|후기", text):
+        return False
+    return True
+
+
+def _ensure_peer_clause(text: str, beat: dict, intel: dict, other_text: str = "") -> str:
+    """동종 비교 한 문장을 2단계에 붙인다 — **전체 길이를 늘이지 않고** 넣는다.
+
+    먼저 예산 안에 들어가면 그대로 붙인다. 안 들어가면 덜 중요한 문장을 긴 것부터
+    빼면서 자리를 만든다(룰이 요구하는 리뷰 강점 2개·변화·리뷰 근거는 유지). 그래도
+    자리가 없으면 붙이지 않는다 — 비교 팝업·게이트 페이로드가 그 사실을 맡는다.
+    다른 단계(훅)가 이미 같은 숫자를 말했으면 두 번 말하지 않는다.
+    """
+    cmp = intel.get("peer_compare") or {}
+    clause = str(cmp.get("narration") or "").strip()
+    if not clause:
+        return text
+    s = str(text or "").strip()
+    if cmp.get("cue") and str(cmp["cue"]) in s:
+        return s
+    if clause[:12] in s:
+        return s
+    if other_text:
+        price = cmp.get("price") or {}
+        if (clause in other_text or (price.get("median")
+                                     and f"{price['median']:,}원" in other_text)):
+            return s
+    budget = max(30, int(float(beat.get("seconds") or 0) * 8))
+    if len(s) + len(clause) + 2 <= budget:
+        return _add_sentence(s, clause)
+    # 원문이 짧으면 늘려도 된다 — 단, fit_audio_to_beats 가 압축할 수 있는 상한(1.9배)까지.
+    limit = max(len(s), int(budget * 1.9))
+    if len(s) + len(clause) + 2 <= limit:
+        return _add_sentence(s, clause)
+    sents = [x.strip() for x in re.split(r"(?<=[.!?])\s+", s) if x.strip()]
+    if not sents:
+        return s
+    cues = [c for c in (intel.get("review_cues") or []) if c]
+    importance = sorted(range(len(sents)),
+                        key=lambda i: (len(R._cue_hits(sents[i], cues)), len(sents[i])))
+    combos = [(i,) for i in importance] + [(a, b) for k, a in enumerate(importance)
+                                          for b in importance[k + 1:]]
+    for drops in combos:
+        trial = " ".join(x for j, x in enumerate(sents) if j not in drops)
+        if len(trial) + len(clause) + 2 <= limit and _pros_still_valid(trial, intel):
+            return _add_sentence(trial, clause)
+    return s
+
+
+def add_peer_comparison(beats: list[dict], intel: dict | None = None) -> list[dict]:
+    """LLM 대본이 동종 비교를 빼먹었을 때 2단계에 한 문장만 붙인다(예산 안에서).
+
+    대본을 새로 쓰지 않고 `peer_compare` 의 계산된 문장만 덧붙인다. 붙일 자리가 없으면
+    그대로 둔다 — 비교 팝업·게이트 페이로드가 그 사실을 맡는다.
+    """
+    b = next((x for x in beats if str(x.get("id")) == "pros"), None)
+    if b:
+        other = " ".join(str(x.get("text") or "") for x in beats if str(x.get("id")) != "pros")
+        b["text"] = _ensure_peer_clause(b.get("text", ""), b, intel or {}, other)
     return beats
 
 
@@ -302,13 +385,20 @@ def repair(beats: list[dict], product: dict, intel: dict | None = None) -> list[
         ctext = _add_sentence(ctext, "프로필 링크 1번")
     if "파트너스" not in ctext:
         ctext = _add_sentence(ctext, R.DISCLOSURE)
+    # 클릭 명분을 실제 할인 값으로 구체화 — "가격표"보다 "74% 할인가"가 E(CTA)를 올린다(실측).
+    disc = int(product.get("discount_pct") or 0)
+    if disc and "할인" not in ctext and "가격표" in ctext:
+        ctext = ctext.replace("가격표", f"{disc}% 할인가", 1)
     cta["text"] = ctext
 
     # 5단계 — 게이트가 요구하는 것: 첫 3초의 숫자 훅·리뷰 원문 근거·25~32초 분량
-    hook["text"] = _ensure_hook_number(hook.get("text", ""), product)
+    hook["text"] = _ensure_hook_number(hook.get("text", ""), product, intel)
     pros["text"] = _ensure_review_evidence(pros.get("text", ""), product, intel)
 
-    # 6단계 — 분량: 내레이션이 짧으면 실제 자료(리뷰 원문·분석 강점)로만 늘린다(빈 말 금지)
+    # 6단계 — 동종 비교(카탈로그 실측) 한 문장 — 예산 안에 들어갈 때만
+    pros["text"] = _ensure_peer_clause(pros.get("text", ""), pros, intel, hook.get("text", ""))
+
+    # 7단계 — 분량: 내레이션이 짧으면 실제 자료(리뷰 원문·분석 강점)로만 늘린다(빈 말 금지)
     for b in beats:
         if b["id"] == "pros":
             b["text"] = _ensure_min_length(b.get("text", ""), beats, product, intel)
@@ -359,21 +449,28 @@ def _price_phrase(product: dict) -> str:
     return ""
 
 
-def _ensure_hook_number(text: str, product: dict) -> str:
-    """첫 3초 훅에 확인된 숫자가 없으면 가격/할인을 붙인다 — 문장은 새로 쓰지 않는다.
+def _ensure_hook_number(text: str, product: dict, intel: dict | None = None) -> str:
+    """첫 3초 훅에 확인된 숫자가 없으면 가격/할인(또는 동종 중간값)을 붙인다.
 
     2026-12-03 실측: 제미나이 게이트가 “첫 3초에 구체적 수치가 없다”로 A(후킹)을 0~30점까지
-    깎았다. 숫자는 상품 DB 값만 쓰고, 없으면 훅을 건드리지 않는다.
+    깎았다. 가격이 없는 상품(무선 핸디 청소기)은 A 가 70 에서 멈췄고, 동종 가격 중간값을
+    넣자 90 으로 올라왔다. 숫자는 상품 DB·카탈로그 계산값만 쓰고, 없으면 훅을 건드리지 않는다.
     """
     s = str(text or "").strip()
     if not s or _has_digit(s):
         return s
     add = _price_phrase(product)
+    if not add and intel:
+        cmp = intel.get("peer_compare") or {}
+        price = cmp.get("price") or {}
+        if price.get("median") and price.get("n"):
+            label = str(cmp.get("short_label") or cmp.get("type_label") or "")
+            add = f"{label} {price['n']}개 중간값 {price['median']:,}원" if label else ""
     if not add:
         return s
     if len(s) + len(add) + 3 > 88:
         return s
-    return f"{add}, {s}"
+    return f"{add}, {s}"   # 훅이 '?‘로 끝나므로 앞에 근거 숫자를 둔다
 
 
 def _review_sentences(product: dict, limit: int = 3, prefer_digits: bool = True) -> list[str]:
@@ -537,9 +634,16 @@ def review_words(intel: dict) -> list[str]:
 
 
 def popup_for(stage: str, product: dict, intel: dict) -> str:
-    """수치 팝업 — 상품 DB 값만(개당·할인·가격). 2단계에만 하나."""
+    """수치 팝업 — 상품 DB 값과 동종 비교 실측만. 2단계에만 하나.
+
+    동종 비교가 있으면 그것을 먼저 쓴다(게이트 B 가 요구하는 '비교'를 화면에 남긴다).
+    없으면 기존처럼 개당·할인·가격. 계산되지 않은 값은 넣지 않는다.
+    """
     if stage != "pros":
         return ""
+    cmp = (intel or {}).get("peer_compare") or {}
+    if cmp.get("short_line"):
+        return str(cmp["short_line"])[:24]
     price = int(product.get("price_krw") or 0)
     disc = int(product.get("discount_pct") or 0)
     name = str(product.get("name") or "")

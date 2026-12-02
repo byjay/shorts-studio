@@ -248,7 +248,8 @@ def gate_payload(video: str, product_id: str = "") -> dict:
     """
     p = Path(video)
     out: dict = {}
-    labels = {"hook": "훅", "pros": "강점", "pick": "아쉬움·타깃", "cta": "CTA"}
+    # pros 는 리뷰 근거 + 동종 비교를 담는 단계 — 게이트가 '근거'를 볼 수 있게 이름을 맞춘다.
+    labels = {"hook": "훅", "pros": "가치·근거", "pick": "아쉬움·타깃", "cta": "CTA"}
     lines: list[dict] = []
     srt = p.with_suffix(".srt")
     if srt.exists():
@@ -336,6 +337,8 @@ def gate_payload(video: str, product_id: str = "") -> dict:
         out["voice"] = str(prep["voice_engine"])
 
     pid = str(product_id or prep.get("product_id") or "").strip()
+    parts: list[str] = []
+    quotes: list[str] = []
     if pid:
         out["product_id"] = pid
         try:
@@ -354,17 +357,12 @@ def gate_payload(video: str, product_id: str = "") -> dict:
         price = int(row.get("price_krw") or 0)
         origin = int(row.get("origin_price_krw") or 0)
         disc = int(row.get("discount_pct") or 0)
-        parts: list[str] = []
         if price and origin and origin > price:
             parts.append(f"정가 {origin:,}원 → {price:,}원" + (f"({disc}% 할인)" if disc else ""))
         elif price and disc:
             parts.append(f"{price:,}원({disc}% 할인)")
         if quotes:
             parts.append(f"구매자 리뷰 원문 {len(quotes)}건 중 인용")
-        if parts:
-            out["comparison"] = " · ".join(parts)
-        out["claims_source"] = (f"구매자 리뷰 원문 {len(quotes)}건 + 쿠팡 상품 페이지 표기만 사용(추정·과장 없음)"
-                                if quotes else "쿠팡 상품 페이지 표기만 사용(리뷰 원문 없음)")
         # 상품명·리뷰 원문에 **적혀 있는** 수치 표기만 모아 둔다(새로 만들지 않는다).
         #   게이트가 이름 붙은 수치(용량·무게·출력·인증)를 실측으로 읽는다(2026-12-03 실측).
         blob = f"{row.get('name') or ''} {row.get('reviews') or ''}"
@@ -395,6 +393,27 @@ def gate_payload(video: str, product_id: str = "") -> dict:
         if specs:
             out["specs"] = specs[:10]
             out["specs_source"] = "상품명·구매자 리뷰 원문에 적힌 표기 그대로"
+    # 동종 비교 — 카탈로그에서 실제로 계산된 값만(studio.peer_compare).
+    #   상품ID 가 없어도(창고 재검수) prep.json 의 분석 결과를 그대로 싣는다.
+    peer = ((prep.get("intel") or {}).get("peer_compare")
+            or prep.get("peer_compare") or {})
+    if peer.get("lines"):
+        out["peer_comparison"] = {k: peer.get(k) for k in
+                                  ("type_label", "peer_count", "priced_count", "price",
+                                   "spec", "reviews", "table", "lines", "basis", "insufficient")
+                                  if peer.get(k) not in (None, "", [])}
+        parts.extend(str(x.get("text") or "") for x in (peer.get("lines") or [])[:2]
+                     if x.get("text"))
+    if parts:
+        out["comparison"] = " · ".join(parts)
+    src = ""
+    if pid:
+        src = (f"구매자 리뷰 원문 {len(quotes)}건 + 쿠팡 상품 페이지 표기만 사용(추정·과장 없음)"
+               if quotes else "쿠팡 상품 페이지 표기만 사용(리뷰 원문 없음)")
+    if peer.get("lines"):
+        src = (src + " + " if src else "") + f"동종 상품 카탈로그 {peer.get('peer_count') or 0}건 중 계산값"
+    if src:
+        out["claims_source"] = src
     return out
 
 

@@ -183,7 +183,7 @@ def check_pick(text: str, intel: dict | None = None) -> list[str]:
         out.append("3단계에 솔직한 아쉬운 점 1개가 없다 — '아쉬운/단점/불편' 중 하나로")
     if not _has_any(t, TARGET_CUES):
         out.append("3단계에 추천 타깃이 없다 — '이런 사람은 무조건' 형태로 콕 집어라")
-    if not re.search(r"사람|분|집|가구|학생|직장인|초보|부모", t):
+    if not re.search(r"사람|분|집|가구|학생|직장인|초보|부모|반려인|집사|자취|운전자|차주|캠퍼|엄마|아빠", t):
         out.append("3단계 타깃이 사람으로 구체화되지 않았다")
     out.extend(check_fake_review_claims(t, intel))
     return out
