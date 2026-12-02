@@ -1,6 +1,6 @@
 {
  "schema": "reviews_cache@1",
- "updated_at": "2026-12-02T09:05:13+09:00",
+ "updated_at": "2026-12-02T10:42:10+09:00",
  "source": "https://shorts-crawler.designssir.workers.dev/api/reviews",
  "reviews": 57,
  "products": 10,

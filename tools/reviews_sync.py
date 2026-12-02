@@ -51,7 +51,8 @@ def normalize(by_product: dict) -> dict:
     for pid, rows in (by_product or {}).items():
         texts = []
         for row in rows or []:
-            text = str((row or {}).get("text") or "").strip().replace("\n", " ")
+            # 크롤러는 {text,rating,created_at} 을 주고, 캐시는 이미 문자열 목록이다.
+            text = str((row.get("text") if isinstance(row, dict) else row) or "").strip().replace("\n", " ")
             if len(text) >= 12 and text not in texts:
                 texts.append(text[:400])
         if texts:

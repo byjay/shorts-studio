@@ -135,17 +135,25 @@ def render(job: dict, seconds: float) -> tuple[dict, str]:
     """factory_auto 로 한 편(또는 이어서). 결과 dict 와 마지막 stderr 꼬리를 돌려준다."""
     cmd = [sys.executable, "tools/factory_auto.py", "--limit", "1",
            "--ids", str(job["product_id"]), "--json", "--publish-mode", "none"]
-    p = subprocess.run(cmd, cwd=str(REPO), env=render_env(seconds),
-                       capture_output=True, text=True, timeout=max(45, seconds + 40))
+    try:
+        p = subprocess.run(cmd, cwd=str(REPO), env=render_env(seconds),
+                           capture_output=True, text=True, timeout=max(45, seconds + 40))
+    except subprocess.TimeoutExpired:
+        # 도구 호출 한도를 넘기면 자식을 끊고 '이어서' 로 넘긴다(빈 완료를 만들지 않는다).
+        return {"pending": True, "stage": "timeout"}, "factory_auto 시간 초과 — 다음 실행이 이어받는다"
     lines = [ln for ln in p.stdout.strip().splitlines() if ln.strip()]
     tail = (p.stderr or "").strip().splitlines()[-3:]
+    # factory_auto 는 `indent=1` 로 **여러 줄** JSON 을 찍는다 — 마지막 '{' 부터 통째로 해석한다.
     data: dict = {}
-    for ln in reversed(lines[-8:]):          # 마지막 JSON 한 덩어리
+    decoder = json.JSONDecoder()
+    for pos in [i for i, ch in enumerate(p.stdout) if ch == "{"]:
         try:
-            data = json.loads(ln)
-            break
+            obj, _end = decoder.raw_decode(p.stdout[pos:])
         except ValueError:
             continue
+        if isinstance(obj, dict) and any(k in obj for k in ("run_id", "items", "pending", "ok")):
+            data = obj
+            break          # **첫** 최상위 객체 — 마지막을 고르면 중첩 장면을 집는다
     if not data:
         data = {"raw": (lines[-1][-400:] if lines else ""), "returncode": p.returncode}
     return data, " | ".join(x[-160:] for x in tail)
@@ -173,10 +181,11 @@ def handle(job: dict, seconds: float) -> str:
     print(f"렌더 시작 {job['id']} · {job.get('product_name')} · 예산 {int(seconds)}s")
     data, err_tail = render(job, seconds)
     if data.get("pending"):
+        pend = data["pending"]
+        stage = (pend[0].get("stage") if isinstance(pend, list) and pend else data.get("stage")) or "?"
         write_pending({"job_id": job["id"], "product_id": job["product_id"],
-                       "name": job.get("product_name"), "at": now(),
-                       "stage": data.get("stage")})
-        print(f"이어서 렌더 {job['id']} — {data.get('stage')} 단계에서 멈췄다(다음 실행이 이어받는다)")
+                       "name": job.get("product_name"), "at": now(), "stage": stage})
+        print(f"이어서 렌더 {job['id']} — {stage} 단계에서 멈췄다(다음 실행이 이어받는다)")
         return "pending"
 
     items = data.get("items") or []
