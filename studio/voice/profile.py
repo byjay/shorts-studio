@@ -33,7 +33,10 @@ def default_profile_dir() -> str:
     if env_path:
         return env_path
     base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    # 2026-12-03: 통화 녹음에서 분리한 clean 프로필을 기본으로 쓴다.
+    # (bong_clean 이 없으면 예전 john 프로필로 내려간다 — 호환 유지)
     candidates = [
+        os.path.join(base_dir, "voices", "bong_clean"),
         os.path.join(base_dir, "..", "work", "voice_profiles", "john"),
         os.path.join(base_dir, "voices", "john"),
     ]

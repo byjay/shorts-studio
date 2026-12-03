@@ -232,7 +232,12 @@ def route(a_key: str, b_key: str) -> dict:
 
 # -------------------------------------------------------------------- episode
 def _lines_for(a: dict, b: dict, dist_km: float, cruise_m: float) -> list[str]:
-    """나레이션 4줄 — 각 26자 이하(CPU 보이스 복제 합성 시간을 줄인다)."""
+    """나레이션 4줄 — 각 30자 이하(CPU 보이스 복제 합성 시간을 줄인다).
+
+    2026-12-03 개편: 안내방송체("~을 떠납니다")를 버리고, **멈추게 하는 훅 → 이어지는 장면 묘사
+    → 도착의 여운 → 자연스러운 준비물 연결**로 바꿨다. 화면 장면(이륙·순항·하강·도착)과
+    문장이 1:1로 대응하므로 자막과 음성이 어긋나지 않는다.
+    """
     tags = set(a.get("tags", [])) | set(b.get("tags", []))
     mood = ("파란 해변이" if ("beach" in tags or "island" in tags)
             else "눈 덮인 거리가" if "winter" in tags
@@ -240,10 +245,10 @@ def _lines_for(a: dict, b: dict, dist_km: float, cruise_m: float) -> list[str]:
             else "도시의 불빛이")
     km = f"{cruise_m / 1000:.1f}"
     return [
-        f"{a['name_ko']}를 떠납니다. {a['landmark']['name']} 아래로.",
-        f"바다 위로 {round(dist_km)}킬로미터, 고도 {km}킬로미터.",
-        f"{b['landmark']['name']}가 아래로 흐릅니다.",
-        f"{b['name_ko']}에 도착했습니다. {mood} 기다립니다.",
+        f"{a['name_ko']} 상공, 딱 한 번만 보세요.",
+        f"바다 위 {round(dist_km)}킬로미터, 고도 {km}킬로미터.",
+        f"{b['landmark']['name']}, 저 앞으로 다가옵니다.",
+        f"{b['name_ko']} 도착. 챙길 건 고정 댓글에.",
     ]
 
 

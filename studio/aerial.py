@@ -422,13 +422,26 @@ def slug(text: str) -> str:
     return re.sub(r'[^a-z0-9]+', '-', text.lower()).strip('-')
 
 
-def build_episode(path: list[dict], spec: dict, lines: list[dict], title: str, fps: int = 30) -> dict:
+def build_episode(path: list[dict], spec: dict, lines: list[dict], title: str, fps: int = 30,
+                  durs: list[float] | None = None) -> dict:
+    """항공 에피소드 대본 → 장면 목록.
+
+    `durs`(장면별 **합성된 음성 길이**)를 주면 장면 경계를 그 길이에서 역산한다.
+    주지 않으면 예전처럼 균등 분할(장면당 5.2초)로 되돌아간다(호환).
+    """
+    from . import scene_timing as ST
+
     n = len(lines)
+    spans, total = ([], None)
+    if durs and len(durs) == n:
+        spans, total = ST.fit_scene_spans(durs)
+        norm = ST.normalized_spans(spans, total)
+    else:
+        norm = [(i / n, (i + 1) / n) for i in range(n)]
     scenes = []
     for i in range(n):
         s_spec = dict(spec)
-        s_spec["t0"] = i / n
-        s_spec["t1"] = (i + 1) / n
+        s_spec["t0"], s_spec["t1"] = norm[i]
         scene = {
             "kind": "aerial",
             "aerial": s_spec,
@@ -437,8 +450,11 @@ def build_episode(path: list[dict], spec: dict, lines: list[dict], title: str, f
             "kicker": lines[i].get("kicker", ""),
             "transition": "crossfade"
         }
+        if spans:
+            # 렌더러가 비율 대신 절대 초를 쓸 수 있게 같이 남긴다(자막·음성 동기용).
+            scene["start_s"], scene["end_s"] = spans[i]
         scenes.append(scene)
-        
+
     short = {
         "id": "aerial-" + slug(title),
         "title": title,
@@ -447,7 +463,7 @@ def build_episode(path: list[dict], spec: dict, lines: list[dict], title: str, f
         "narration": " ".join([l.get("line", "") for l in lines]),
         "cta": lines[-1].get("onscreen", ""),
         "scenes": scenes,
-        "duration_s": round(n * 5.2, 2),
+        "duration_s": round(total, 2) if total else round(n * 5.2, 2),
         "bpm": 92,
         "captions": True,
         "fps": fps

@@ -135,10 +135,13 @@ class Engine:
     def synthesize(self, prof, text: str, tone: str = "explain", out_path: str = "out.wav") -> dict:
         raise NotImplementedError
 
-    # 후처리: 무음 트림 + 쇼츠 기준(-16 LUFS) 라우드니스
+    # 후처리: 숨소리·잡음 게이트 + 쇼츠 기준(-16 LUFS) 라우드니스.
+    # 2026-12-03: 합성 음성에도 통화 유래 잡음이 남지 않도록 highpass/afftdn/agate를
+    # 기본으로 건다(과하게 걸면 먹먹해지므로 nr=14, nf=-28로 제한).
     def _post(self, path: str, loudnorm: bool = True) -> float:
         tmp = path + ".tmp.wav"
-        af = "highpass=f=70,loudnorm=I=-16:TP=-1.5:LRA=11" if loudnorm else "anull"
+        af = (preprocess.clean_speech_af(-16.0) if loudnorm
+              else preprocess.clean_speech_af(None))
         preprocess.run([preprocess.ffmpeg_bin(), "-y", "-v", "error", "-i", path,
                         "-af", af, "-ac", "1", "-ar", "24000", tmp])
         os.replace(tmp, path)
@@ -223,7 +226,10 @@ class LocalCrispASR(Engine):
         import numpy as np
 
         t0 = time.time()
-        pieces, metas, gap = [], [], np.zeros(int(24000 * 0.12), dtype=np.float32)
+        # 조각 사이 쉼: 0.12초는 말이 뚝뚝 끊겨 들렸다(2026-12-03 피드백). 0.18초로 넓혀
+        # 사람이 한 호흡에 이어 말하는 느낌을 낸다. SHORTS_TTS_GAP 으로 조절.
+        gap_s = float(os.environ.get("SHORTS_TTS_GAP", "0.18"))
+        pieces, metas, gap = [], [], np.zeros(int(24000 * gap_s), dtype=np.float32)
         with tempfile.TemporaryDirectory() as td:
             for i, c in enumerate(chunks):
                 tmp = os.path.join(td, f"c{i:02d}.wav")

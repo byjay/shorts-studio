@@ -80,6 +80,41 @@ def to_wav(src: str, dst: str, sr: int = SAMPLE_RATE, denoise: bool = True) -> s
     return dst
 
 
+#: 말소리 정리 체인 — 통화 녹음처럼 숨소리·잡음이 섞인 원천에서
+#: "먹먹해지지 않을 만큼만" 잡음을 걷어내는 기본값 (2026-12-03 실측으로 정함).
+#:   highpass=100  저역 럼블·전원 험 제거 (사람 목소리 기본음 100Hz 이상은 보존)
+#:   afftdn nf=-28 스펙트럴 노이즈 게이트 — 통화 잡음/숨소리의 "쉬익"만 깎음
+#:   agate         말소리 사이 숨소리·키보드 소리를 -26dB까지 내림(완전 컷 아님)
+SPEECH_CLEAN_AF = [
+    "highpass=f=100",
+    "afftdn=nr=14:nf=-28:tn=1",
+    "agate=threshold=0.018:ratio=2:range=0.05:attack=8:release=200",
+]
+
+
+def clean_speech_af(loudnorm_i: float = -16.0, tp: float = -1.5, lra: float = 11.0,
+                    gate: bool = True, denoise: bool = True) -> str:
+    """말소리 정리 필터 문자열. 쇼츠는 -16 LUFS가 기준이다."""
+    af: list[str] = []
+    af.append("highpass=f=100")
+    if denoise:
+        af.append("afftdn=nr=14:nf=-28:tn=1")
+    if gate:
+        af.append("agate=threshold=0.018:ratio=2:range=0.05:attack=8:release=200")
+    if loudnorm_i is not None:
+        af.append(f"loudnorm=I={loudnorm_i}:TP={tp}:LRA={lra}")
+    return ",".join(af)
+
+
+def clean_speech(src: str, dst: str, sr: int = SAMPLE_RATE, loudnorm_i: float = -16.0,
+                 gate: bool = True, denoise: bool = True) -> str:
+    """레퍼런스/합성 음성 공통 후처리: 잡음·숨소리 게이트 + -16 LUFS."""
+    run([ffmpeg_bin(), "-y", "-v", "error", "-i", src,
+         "-af", clean_speech_af(loudnorm_i, gate=gate, denoise=denoise),
+         "-ac", "1", "-ar", str(sr), dst])
+    return dst
+
+
 def read_wav(path: str) -> tuple[np.ndarray, int]:
     with wave.open(path) as w:
         n, ch, sr, sw = w.getnframes(), w.getnchannels(), w.getframerate(), w.getsampwidth()
