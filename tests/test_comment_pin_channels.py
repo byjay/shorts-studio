@@ -464,6 +464,50 @@ class TestOrchestratorCommentConsistency(StateGuardMixin, unittest.TestCase):
         self.assertEqual(payload["results"][0]["outcome"], "SKIPPED")
         self.assertEqual(payload["summary"]["comments"]["channels"], 0)
 
+    def test_youtube_instagram_clip_run_returns_one_comment_shape(self):
+        """세 채널을 live 로 연달아 — 댓글·고정 결과가 같은 키로 한 표에 나온다."""
+        os.environ["GOOGLE_ACCESS_TOKEN"] = "tok"
+        self.addCleanup(os.environ.pop, "GOOGLE_ACCESS_TOKEN", None)
+
+        def transport(method, url, headers, body, timeout):
+            if method == "POST" and url.startswith("https://www.googleapis.com/upload/youtube/v3/videos"):
+                return Resp(200, b"{}", {"Location": "https://upload.example/s/1"})
+            if method == "PUT" and url.startswith("https://upload.example/s/1"):
+                return Resp(200, json.dumps({"id": "VID777"}).encode())
+            if method == "POST" and url.startswith("https://www.googleapis.com/youtube/v3/commentThreads"):
+                return Resp(200, json.dumps({"id": "Ugx1"}).encode())
+            raise AssertionError(f"예상치 못한 호출 {method} {url}")
+
+        page = FakePage(body="등록되었습니다", url="https://clipcreators.naver.com/web",
+                        present=NV_UPLOAD | {NV_BOX, NV_SUBMIT}, attrs={"a[href*='/v/']": CLIP})
+        video = tempfile.NamedTemporaryFile(suffix=".mp4", delete=False)
+        video.write(b"0" * 1024)
+        video.close()
+        self.addCleanup(os.unlink, video.name)
+        job = make_job(video=video.name, privacy="public",
+                       channels=["youtube", "instagram_web", "naver_clip"])
+        payload = run_channels(job, mode="live", http=Http(transport=transport),
+                               page_factory=lambda: page, session_path="/tmp/naver.json")
+
+        outcomes = {r["channel"]: r["outcome"] for r in payload["results"]}
+        self.assertEqual(outcomes["youtube"], "OK", payload["results"])
+        self.assertEqual(outcomes["instagram_web"], "SKIPPED")     # checkpoint 정책 유지
+        self.assertEqual(outcomes["naver_clip"], "OK")
+
+        rows = {r["channel"]: r for r in payload["comments"]}
+        self.assertEqual(set(rows), {"youtube", "naver_clip"})
+        self.assertEqual(rows["youtube"]["comment"], "posted")
+        self.assertEqual(rows["youtube"]["pin"], "no_session")      # 스튜디오 세션 없음
+        self.assertEqual(rows["naver_clip"]["comment"], "posted")
+        self.assertEqual(rows["naver_clip"]["pin"], "no_pin_ui")
+        for row in rows.values():
+            self.assertIn(LINK, row["text"])
+            self.assertIn("파트너스", row["text"])
+            self.assertTrue(row["queued"])
+        self.assertEqual(payload["summary"]["comments"]["comment_posted"], 2)
+        self.assertEqual(payload["summary"]["comments"]["queued"], 2)
+        self.assertEqual({r["channel"] for r in pin_queue.open_rows()}, {"youtube", "naver_clip"})
+
 
 class TestPinQueueChannels(StateGuardMixin, unittest.TestCase):
     def test_same_id_on_two_channels_stays_separate(self):
