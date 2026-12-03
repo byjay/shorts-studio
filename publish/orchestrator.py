@@ -110,9 +110,49 @@ def run_channels(job, channels: list[str] | None = None, mode: str = "dry", *,
         "skipped": sum(1 for r in results if r.outcome is Outcome.SKIPPED),
         "human_tasks": len(tasks),
     }
+    # 채널마다 같은 키로 댓글·고정 결과를 돌려준다(YouTube·인스타·클립 한 표에 모은다).
+    comments = comment_rows(results)
+    summary["comments"] = comment_summary(comments)
     payload = {"summary": summary, "job": job.to_dict(),
                "results": [r.to_dict() for r in results],
+               "comments": comments,
                "human_tasks": [t.get("id") for t in tasks]}
     path = log.write_run(run_id, payload)
     payload["path"] = path
     return payload
+
+
+def comment_rows(results: list[ChannelResult]) -> list[dict]:
+    """YouTube·인스타·클립의 댓글·고정 결과를 같은 키의 행으로 모은다."""
+    from .pin_queue import STATUS_LABEL
+
+    rows: list[dict] = []
+    for result in results:
+        payload = result.payload or {}
+        if "pin" not in payload and "comment" not in payload:
+            continue
+        pin = str(payload.get("pin") or "")
+        rows.append({
+            "channel": result.channel, "label": result.label,
+            "outcome": result.outcome.value,
+            "post_id": result.remote_id, "url": result.url,
+            "comment": str(payload.get("comment") or ""),
+            "comment_id": str(payload.get("comment_id") or ""),
+            "pin": pin, "pin_label": STATUS_LABEL.get(pin, pin),
+            "detail": str(payload.get("pin_detail") or "")[:300],
+            "text": str(payload.get("pinned_comment") or ""),
+            "queued": bool(pin and pin not in ("pinned", "planned", "skipped")),
+        })
+    return rows
+
+
+def comment_summary(rows: list[dict]) -> dict:
+    """댓글·고정 요약 — '고정 확인'과 '사람이 해야 함'을 섞지 않는다."""
+    return {
+        "channels": len(rows),
+        "comment_posted": sum(1 for r in rows if r["comment"] == "posted"),
+        "pinned": sum(1 for r in rows if r["pin"] == "pinned"),
+        "planned": sum(1 for r in rows if r["pin"] == "planned"),
+        "queued": sum(1 for r in rows if r["queued"]),
+        "no_link": sum(1 for r in rows if r["pin"] == "no_link"),
+    }

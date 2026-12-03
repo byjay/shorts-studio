@@ -11,6 +11,8 @@ publish_all.py run --mode live              # 실제 게시(사람이 명시)
 publish_all.py auth google                  # YouTube 1회 OAuth
 publish_all.py session check --session ...  # 네이버 로그인 상태 확인
 publish_all.py log -n 20                    # 발행 원장
+publish_all.py pin --all                    # 고정만 못 한 건 재시도(채널별 세션)
+publish_all.py comment --channel instagram_web --url <릴스 주소> --go-slug cp-p0084
 ```
 
 ## 채널별 수단과 한계
@@ -19,8 +21,8 @@ publish_all.py log -n 20                    # 발행 원장
 |---|---|---|---|---|
 | YouTube 쇼츠 | Data API v3 `videos.insert`(resumable) | 응답 `id` | OAuth(client_id/secret/refresh_token) | 기본 **100편/일**(자체 쿼터 버킷, 2026-06-01~). 동의화면 '테스트'면 refresh token 7일 만료 |
 | Threads | `POST /{user}/threads` → `threads_publish` | 게시 응답 `id` | threads_basic·threads_content_publish | 글 500자·링크 5개·24h 250개. **영상은 공개 URL 필요**(Meta가 내려받음) |
-| Instagram 릴스 | `POST /{ig}/media`(REELS) → `media_publish` | 게시 응답 `id` | 프로페셔널 계정+페이지, instagram_content_publish | **영상은 공개 URL 필요**. 24h 50게시 |
-| 네이버 클립 | Playwright 저장 세션 + clipcreators.naver.com | 화면 성공 문구 | NAVER_SESSION, 클립 프로필 | **공식 업로드 API 없음**. 기본 임시저장 |
+| Instagram 릴스 | `POST /{ig}/media`(REELS) → `media_publish` → `POST /{media}/comments` | 게시 응답 `id` | 프로페셔널 계정+페이지, instagram_content_publish(+instagram_manage_comments) | **영상은 공개 URL 필요**. 24h 50게시. **고정은 API·PC 웹 없음 → 앱** |
+| 네이버 클립 | Playwright 저장 세션 + clipcreators.naver.com | 화면 성공 문구 | NAVER_SESSION, 클립 프로필 | **공식 업로드 API 없음**. 기본 임시저장. **댓글 고정(PICK)은 앱 전용** |
 | 네이버 블로그 | Playwright 저장 세션 + postwrite | 화면 성공 문구 | NAVER_SESSION, 블로그 ID | 글쓰기 API **2020-05-06 종료**. 자동 발행은 약관·제재 위험 → 기본 임시저장 |
 
 > 2026-11-02부터 **미검수(unverified) API 프로젝트의 업로드도 비공개로 잠기지 않는다**(2020-07-28 정책 폐기).
@@ -92,10 +94,50 @@ with sync_playwright() as p:
   그래서 비공개 영상에 미리 시도해 실패를 쌓게 하지 않는다.
 - **채널 조건**: 고정은 채널의 '고급 기능'이 켜져 있어야 된다(없으면 큐로).
 
+## 인스타그램·네이버 클립 고정댓글 (2026-12-03)
+
+김뽕 님 측 요청: 멀티채널 자동 발행 + 고정댓글에 쿠팡 링크.
+YouTube 와 **같은 문장**(`publish/affiliate.py` 의 `comment_text`)을 쓴다 — 제품 단축
+링크 + 대가성 문구. 채널별 댓글 한도(youtube 10,000 · instagram 2,200 · naver_clip 500
+보수값)에 맞춰 본문만 줄이고 링크는 자르지 않는다.
+
+| 채널 | 댓글 | 고정 | 2026-12 확인한 사실 |
+|---|---|---|---|
+| `instagram` (Graph API) | `POST /{ig-media-id}/comments` (권한 `instagram_manage_comments`) | **API 없음** → `api_no_pin` 큐 | 게시 직후 media id 로만 단다 |
+| `instagram_web` (웹 화면) | 저장 세션으로 릴스 화면에서 작성 | **PC 웹 메뉴 없음** → `no_pin_ui` 큐 | 고정은 모바일 앱에만 있다 |
+| `naver_clip` (웹 화면) | 등록 확인 뒤 클립 화면에서 작성 | **PC 웹 메뉴 없음(PICK 은 앱)** → `no_pin_ui` 큐 | 클립 주소는 화면에서 읽는다 |
+| `youtube` | `commentThreads.insert` | 스튜디오 세션 화면 조작 | Data API 에 고정 없음 |
+
+- **게시가 확인된 뒤에만** 댓글을 단다. 임시저장(draft)·미확인(UNCONFIRMED)에는 달지 않는다.
+  네이버 클립 live 판정은 `live_markers`(`등록되었습니다`)만 본다 — 편집기의 '임시저장'
+  버튼 이름을 성공으로 오해하지 않는다.
+- **고정이 안 되는 화면은 실패로 죽이지 않는다.** 상태로 돌려주고 큐에 남긴다:
+  `pinned` / `posted_not_pinned` / `no_pin_ui` / `api_no_pin` / `no_comment_box` /
+  `no_session` / `no_link` / `no_post` / `waiting_public`.
+- **한 번의 댓글**: 재시도는 `comment_posted` 를 보고, 이미 달렸으면 고정만 한다(중복 방지).
+- **checkpoint 정책은 그대로**: 인스타 `@gisaclub` 은 live 에서도 `SKIPPED`(자동 로그인·게시 금지).
+  댓글·고정만 아래 명령으로 따로 실행한다.
+
+```bash
+# 이미 올린 릴스·클립에 링크 댓글 + 고정 1회 시도(세션 필요)
+python publish_all.py comment --channel instagram_web --url https://www.instagram.com/reel/XXXX/ --go-slug cp-p0084
+python publish_all.py comment --channel naver_clip --url https://tv.naver.com/v/12345678 --go-slug cp-p0084
+
+# 고정 대기 건 재시도(채널별 저장 세션으로)
+python publish_all.py pin --all
+python publish_all.py pin --channel instagram_web --post-id XXXX
+```
+
+남은 한계(정직하게): 인스타·클립의 고정은 **웹 화면에 없어서 자동으로 끝낼 수 없다**.
+큐에 쌓인 건은 사람이 앱에서 한 번 눌러야 닫힌다 — 자동화가 안 된 것이지 성공이 아니다.
+
 ## 테스트
 
 ```bash
 python -m unittest tests.test_publish_all tests.test_pin_and_links -v    # 실제 게시 없음
-```
+python -m pytest tests/test_comment_pin_channels.py -q                    # 인스타·클립 댓글·고정
 dry-run 무전송, 서명·본문 구성, 컨테이너 폴링, 화면 신호 판정, 실패 격리, 중복 건너뛰기,
-설명란·고정댓글 링크 보장(본문 누락·중복·길이·고정 미확인 재시도 큐)을 검증한다.
+설명란·고정댓글 링크 보장(본문 누락·중복·길이·고정 미확인 재시도 큐), 인스타·클립의
+게시 후 댓글·고정(임시저장 미실행·세션 없음·고정 메뉴 없음·중복 댓글 금지)을 검증한다.
+테스트는 `tests/state_guard.py` 로 실제 `state/` 큐를 건드리지 않는다.
+```

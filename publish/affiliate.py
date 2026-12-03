@@ -23,6 +23,13 @@ LINK_LABEL = "▶ 상품 링크"
 YOUTUBE_DESCRIPTION_LIMIT = 5000
 YOUTUBE_COMMENT_LIMIT = 10_000
 
+#: 채널별 **댓글** 길이 한도. 넘으면 링크·대가성 문구를 남기고 본문을 줄인다.
+#: - youtube 10,000자(공식 문서), instagram 2,200자(공식 문서).
+#: - naver_clip 은 공개된 댓글 한도가 확인되지 않아 보수적으로 500자로 둔다
+#:   (본문은 100여 자라 실제로 걸리지 않는다. 넘으면 잘라서 보내고 그 사실을 보고한다).
+COMMENT_LIMITS = {"youtube": YOUTUBE_COMMENT_LIMIT, "instagram": 2200,
+                  "instagram_web": 2200, "naver_clip": 500}
+
 
 def has_disclosure(text: str) -> bool:
     body = str(text or "")
@@ -81,21 +88,21 @@ def ensure_description(text: str, link: str, *, disclosure: str = DISCLOSURE,
     return out
 
 
-def pinned_comment_text(job, *, disclosure: str = DISCLOSURE,
-                        limit: int = YOUTUBE_COMMENT_LIMIT) -> str:
-    """고정댓글 본문 — 제품 링크와 대가성 문구를 보장한다.
+def ensure_comment(text: str, link: str, *, limit: int = YOUTUBE_COMMENT_LIMIT,
+                   disclosure: str = DISCLOSURE) -> str:
+    """댓글 본문에 제품 링크·대가성 문구를 보장한다(모든 채널 공통 한 곳).
 
-    업로드 경로가 넘긴 문구(extra.pinned_comment)를 우선 쓰고, 그 안에 링크가
-    없으면 링크를 덧붙인다. 링크 자체가 없으면 링크 줄을 만들지 않는다.
+    - 이미 있는 링크·문구는 다시 붙이지 않는다.
+    - 링크 자체가 없으면 링크 줄도, 제휴 주장도 만들지 않는다.
+    - 길이를 넘으면 본문만 줄이고 링크·문구는 꼬리에 남긴다.
     """
-    link = str(getattr(job, "link", "") or "").strip()
-    given = str(((getattr(job, "extra", {}) or {}).get("pinned_comment") or "")).strip()
-    if given and link and not link_present(given, link):
-        given = f"{given}\n{link}"
-    if not given:
-        given = (f"가격표·품번은 여기서 확인하세요 → {link}" if link
-                 else "가격표·품번은 프로필 링크에서 확인하세요")
-    body = given
+    link = str(link or "").strip()
+    body = str(text or "").strip()
+    if body and link and not link_present(body, link):
+        body = f"{body}\n{link}"
+    if not body:
+        body = (f"가격표·품번은 여기서 확인하세요 → {link}" if link
+                else "가격표·품번은 프로필 링크에서 확인하세요")
     if link and not has_disclosure(body):       # 링크 없으면 제휴 주장도 하지 않는다
         body = f"{body}\n{disclosure}".strip()
     if len(body) > limit:                   # 링크가 잘리지 않게 꼬리를 남긴다
@@ -103,6 +110,24 @@ def pinned_comment_text(job, *, disclosure: str = DISCLOSURE,
         tail = "\n".join(part for part in (link, disclosure) if part)
         body = f"{head}\n{tail}".strip() if link and link not in head else head
     return body[:limit]
+
+
+def comment_text(job, channel: str, *, disclosure: str = DISCLOSURE) -> str:
+    """채널 한도에 맞춘 고정댓글 본문(업로드 직후 다는 그 댓글)."""
+    limit = COMMENT_LIMITS.get(channel, YOUTUBE_COMMENT_LIMIT)
+    return pinned_comment_text(job, disclosure=disclosure, limit=limit)
+
+
+def pinned_comment_text(job, *, disclosure: str = DISCLOSURE,
+                        limit: int = YOUTUBE_COMMENT_LIMIT) -> str:
+    """고정댓글 본문 — 제품 링크와 대가성 문구를 보장한다.
+
+    업로드 경로가 넘긴 문구(extra.pinned_comment)를 우선 쓰고, 그 안에 링크가
+    없으면 링크를 덧붙인다. 링크 자체가 없으면 링크 줄을 만들지 않는다.
+    """
+    given = str(((getattr(job, "extra", {}) or {}).get("pinned_comment") or ""))
+    return ensure_comment(given, str(getattr(job, "link", "") or ""),
+                          limit=limit, disclosure=disclosure)
 
 
 def apply_description_guarantee(job, channels=None) -> dict:

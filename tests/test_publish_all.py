@@ -27,6 +27,7 @@ from publish.gate import check as gate_check  # noqa: E402
 from publish.http import Http, Resp  # noqa: E402
 from publish.job import PublishJob, from_manifest, normalize_channels  # noqa: E402
 from publish.orchestrator import run_channels  # noqa: E402
+from tests.state_guard import isolated_state  # noqa: E402
 
 DISCLOSURE = "쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."
 
@@ -214,6 +215,9 @@ class TestYouTube(unittest.TestCase):
 
 class TestThreadsInstagram(unittest.TestCase):
     def setUp(self):
+        # 테스트가 실제 state/pin_queue.json 에 가짜 건을 남기지 않게 한다.
+        self._state = isolated_state()
+        self._state.__enter__()
         os.environ["THREADS_USER_ID"] = "t-1"
         os.environ["THREADS_ACCESS_TOKEN"] = "tt"
         os.environ["IG_USER_ID"] = "ig-1"
@@ -222,6 +226,7 @@ class TestThreadsInstagram(unittest.TestCase):
     def tearDown(self):
         for key in ("THREADS_USER_ID", "THREADS_ACCESS_TOKEN", "IG_USER_ID", "IG_ACCESS_TOKEN"):
             os.environ.pop(key, None)
+        self._state.__exit__(None, None, None)
 
     def test_threads_text_post_live(self):
         transport = fake_http({
@@ -267,6 +272,14 @@ class TestThreadsInstagram(unittest.TestCase):
 
 
 class TestNaver(unittest.TestCase):
+    def setUp(self):
+        # live 등록 뒤 댓글·고정 시도가 실제 큐를 건드리지 않게 임시 state 로 돌린다.
+        self._state = isolated_state()
+        self._state.__enter__()
+
+    def tearDown(self):
+        self._state.__exit__(None, None, None)
+
     def test_clip_dry_run_does_not_open_browser(self):
         page = FakePage()
         channel = NaverClipChannel(page_factory=lambda: page, session_path="")

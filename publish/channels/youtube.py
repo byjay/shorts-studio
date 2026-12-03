@@ -205,6 +205,8 @@ class YouTubeChannel(Channel):
                 payload={"snippet": body["snippet"], "status": body["status"],
                          "description": body["snippet"]["description"],
                          "pinned_comment": pinned_comment_text(job),
+                         "comment": "planned" if job.link else "no_link",
+                         "pin": "planned" if job.link else "no_link",
                          "link_in_description": link_ok},
                 evidence="dry-run — 외부로 아무 것도 보내지 않았다")
 

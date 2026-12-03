@@ -44,11 +44,23 @@ class NaviConfig:
     publish_button: list[str] = None
     confirm_button: list[str] = None
     success_markers: list[str] = None
+    live_markers: list[str] = None
+    # 게시 후 댓글·고정(2026-12) — 셀렉터는 `/{probe}` 로 내 댓글 앞부분을 넣을 수 있다.
+    clip_link: list[str] = None
+    comment_open: list[str] = None
+    comment_box: list[str] = None
+    comment_submit: list[str] = None
+    pin_menu: list[str] = None
+    pin_item: list[str] = None
+    pin_confirm: list[str] = None
+    pinned_markers: list[str] = None
 
     def __post_init__(self):
         for field_name in ("upload", "file_input", "text_area", "title", "tags", "ad_toggle",
                            "ai_toggle", "draft_button", "publish_button", "confirm_button",
-                           "success_markers"):
+                           "success_markers", "live_markers", "clip_link", "comment_open",
+                           "comment_box", "comment_submit", "pin_menu", "pin_item",
+                           "pin_confirm", "pinned_markers"):
             if getattr(self, field_name) is None:
                 setattr(self, field_name, [])
 
@@ -68,6 +80,19 @@ def channel_config(name: str) -> NaviConfig:
             publish_button=["text=등록"],
             confirm_button=["button:has-text('등록')", "text=확인"],
             success_markers=["등록되었습니다", "저장되었습니다", "임시저장"],
+            # live 판정은 "임시저장" 같은 편집기 버튼 이름을 성공으로 읽지 않는다.
+            live_markers=["등록되었습니다", "등록이 완료"],
+            clip_link=["a[href*='/v/']", "a[href*='clip.naver.com']"],
+            comment_open=["text=댓글", "button:has-text('댓글')"],
+            comment_box=["textarea[placeholder*='댓글']", "input[placeholder*='댓글']",
+                         "[contenteditable=true][data-placeholder*='댓글']",
+                         "textarea[placeholder*='comment' i]"],
+            comment_submit=["button:has-text('등록')", "button:has-text('게시')", "text=등록"],
+            pin_menu=["div:has-text('{probe}') button[aria-label*='더보기']",
+                      "button[aria-label*='더보기']", "button[aria-label*='More']"],
+            pin_item=["text=PICK", "div[role='menuitem']:has-text('PICK')", "text=고정"],
+            pin_confirm=[],
+            pinned_markers=["PICK", "고정된 댓글", "고정됨"],
         ),
         "naver_blog": NaviConfig(
             url="https://blog.naver.com/{blog_id}/postwrite",
@@ -105,9 +130,10 @@ class BrowserChannel(SessionBrowserChannel):
                          headless=headless, timeout_ms=timeout_ms,
                          config=config or channel_config(self.name))
 
-    def _success_seen(self, page) -> str:
+    def _success_seen(self, page, markers=None) -> str:
         body = self._body(page)
-        for marker in (getattr(self.config, "success_markers", None) or []):
+        for marker in (markers if markers is not None
+                       else (getattr(self.config, "success_markers", None) or [])):
             if marker in body:
                 return marker
             if self._wait_text(page, marker, timeout=2_000):

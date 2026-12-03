@@ -18,6 +18,14 @@ Instagram(2026-11-30 확인)
 - 게시:     POST /{ig-user-id}/media_publish (creation_id)
 - 권한: instagram_basic + instagram_content_publish, 프로페셔널 계정 + 페이지 연결.
 - 한도: 24시간 50개 게시·400개 컨테이너.
+
+댓글(2026-12-03 확인)
+- 댓글 작성: POST /{ig-media-id}/comments?message=… (권한 instagram_manage_comments).
+  게시(media_publish)가 돌아준 media id 로만 달 수 있다.
+- **고정(pin)은 Graph API 에 없다.** 문서의 댓글 관리 기능은 생성·답글·hide/unhide·삭제뿐이고,
+  고정은 인스타그램 **모바일 앱**에만 있다(PC 웹에도 없다). 그래서 API 로 댓글을 단 뒤
+  'api_no_pin' 으로 state/pin_queue.json + human_tasks 에 남기고, 앱에서 고정하게 한다.
+  (성공이 아니다 — 성공이라고 쓰지 않는다.)
 """
 from __future__ import annotations
 
@@ -26,6 +34,7 @@ import urllib.parse
 
 from ..gate import LIMITS
 from ..http import Http, PublishError, ok_json
+from ..affiliate import comment_text, missing_link_note
 from ..tokens import meta_config
 from .base import Channel, ChannelResult, Outcome
 
@@ -147,8 +156,63 @@ class InstagramChannel(Channel):
             return Outcome.NEEDS_CONFIG, (
                 "Instagram Graph API 설정 없음(IG_USER_ID / IG_ACCESS_TOKEN). "
                 "인스타 계정을 프로페셔널로 전환 → Facebook 페이지 연결 → Meta 앱에 "
-                "instagram_basic·instagram_content_publish 권한(앱 검수) 필요.")
+                "instagram_basic·instagram_content_publish 권한(앱 검수) 필요. "
+                "게시 직후 링크 댓글까지 달려면 instagram_manage_comments 권한도 필요하다.")
         return Outcome.OK, ""
+
+    # -- 게시 후 댓글·고정 -------------------------------------------------
+    def _post_comment(self, media_id: str, text: str, token: str) -> dict:
+        """POST /{media-id}/comments — 댓글 작성까지만 된다(고정은 API 에 없다)."""
+        info = {"comment": "failed", "comment_id": "", "detail": ""}
+        try:
+            resp = self.http.form("POST", f"{self.api}/{media_id}/comments",
+                                  {"message": text, "access_token": token})
+        except Exception as exc:  # noqa: BLE001 — 댓글 실패가 게시 성공을 뒤집지 않는다
+            info.update(detail=f"댓글 생성 연결 실패: {type(exc).__name__}: {exc}"[:300])
+            return info
+        if 200 <= resp.status < 300:
+            try:
+                info["comment_id"] = str(resp.json().get("id") or "")
+            except PublishError:
+                info["comment_id"] = ""
+            info["comment"] = "posted"
+            return info
+        if resp.status in (401, 403):
+            info["comment"] = "forbidden"
+        info["detail"] = f"댓글 생성 HTTP {resp.status}: {resp.text[:240]}"
+        return info
+
+    def attach_comment_and_pin(self, media_id: str, job, token: str) -> dict:
+        """게시 직후: 링크 댓글 작성 → 고정은 API 에 없으므로 큐로(성공이라고 쓰지 않는다)."""
+        from .. import pin_queue
+
+        text = comment_text(job, self.name)
+        url = f"https://www.instagram.com/reel/{media_id}/"
+        info = {"text": text, "link": bool(job.link), "comment": "skipped", "comment_id": "",
+                "pin": "skipped", "detail": "", "post_url": url, "post_id": media_id}
+        if not job.link:
+            info.update(comment="no_link", pin="no_link", detail=missing_link_note(job))
+            return info
+        if not media_id:
+            info.update(comment="no_post", pin="no_post", detail="게시 id 없음")
+            return info
+
+        posted = self._post_comment(media_id, text, token)
+        info["comment"], info["comment_id"] = posted["comment"], posted.get("comment_id", "")
+        notes = [posted["detail"]] if posted.get("detail") else []
+        if posted["comment"] == "posted":
+            info["pin"] = "api_no_pin"
+            notes.append("Instagram Graph API 에는 댓글 고정 기능이 없다 — 앱에서 고정해야 한다")
+        else:
+            info["pin"] = posted["comment"]       # 댓글이 없으면 고정도 없다
+        info["detail"] = " · ".join(n for n in notes if n)[:400]
+
+        if info["pin"] != "pinned":
+            pin_queue.record_failure(media_id, text=text, job=getattr(job, "id", ""),
+                                     channel=self.name, status=info["pin"],
+                                     detail=info["detail"], comment_id=info.get("comment_id", ""),
+                                     comment_posted=info["comment"] == "posted", url=url)
+        return info
 
     def publish(self, job, *, dry_run: bool = True, allow_publish: bool = False) -> ChannelResult:
         outcome, why = self.preflight(job)
@@ -169,7 +233,12 @@ class InstagramChannel(Channel):
         token = cfg.get("ig_token") or cfg.get("fb_token")
         ig_id = cfg["ig_user_id"]
         plan = {"url": f"{self.api}/{ig_id}/media", "media_type": "REELS",
-                "share_to_feed": "true", "chars": len(caption)}
+                "share_to_feed": "true", "chars": len(caption),
+                "pinned_comment": comment_text(job, self.name) if job.link else "",
+                "comment": "planned" if job.link else "no_link",
+                "pin": "planned" if job.link else "no_link",
+                "comment_plan": ("게시 직후 링크 댓글 작성(고정은 API 없음 → 앱에서)"
+                                 if job.link else "제품 링크 없음 — 댓글을 달지 않는다")}
         if dry_run or not allow_publish:
             return self._result(Outcome.DRY_RUN,
                                 f"릴스 컨테이너+게시 계획: {len(caption)}자 · 공개 URL 사용",
@@ -190,6 +259,17 @@ class InstagramChannel(Channel):
         if not mid:
             return self._result(Outcome.UNCONFIRMED, "게시 id가 없다 — 중복 위험으로 재시도하지 않는다",
                                 payload=published, evidence=f"container={cid}")
-        return self._result(Outcome.OK, "릴스 게시 완료", remote_id=mid,
+        # 게시 확인 뒤에만 댓글을 단다(media id 가 있어야 단다).
+        from ..pin_queue import STATUS_LABEL
+
+        attach = self.attach_comment_and_pin(mid, job, token)
+        pin_label = STATUS_LABEL.get(attach["pin"], attach["pin"])
+        return self._result(Outcome.OK, f"릴스 게시 완료 · 고정댓글 {pin_label}", remote_id=mid,
                             url=f"https://www.instagram.com/reel/{mid}/",
-                            evidence=f"media_publish id={mid} (container={cid})")
+                            evidence=(f"media_publish id={mid} (container={cid}) · "
+                                      f"comment={attach['comment']} pin={attach['pin']}"),
+                            payload={"pinned_comment": attach["text"],
+                                     "comment": attach["comment"],
+                                     "comment_id": attach.get("comment_id", ""),
+                                     "pin": attach["pin"], "pin_detail": attach.get("detail", ""),
+                                     "comment_plan": plan["comment_plan"]})

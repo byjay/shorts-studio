@@ -39,7 +39,7 @@ from publish.gate import hoist_disclosure  # noqa: E402
 from publish.job import load_job  # noqa: E402
 from publish.orchestrator import run_channels  # noqa: E402
 
-COMMANDS = ("run", "channels", "auth", "session", "log", "pin")
+COMMANDS = ("run", "channels", "auth", "session", "log", "pin", "comment")
 
 
 def _print_results(payload: dict) -> None:
@@ -90,44 +90,112 @@ def _cmd_channels() -> int:
 
     pending = pin_queue.summary()
     if pending["open"]:
-        print(f"고정댓글 대기 {pending['open']}건 → `python publish_all.py pin --all`")
+        by_channel = " · ".join(f"{name} {count}" for name, count in
+                                (pending.get("by_channel") or {}).items())
+        print(f"고정댓글 대기 {pending['open']}건({by_channel}) → `python publish_all.py pin --all`")
     return 0
 
 
 def _cmd_pin(args) -> int:
-    """고정만 못 한 영상을 저장된 스튜디오 세션으로 다시 시도한다."""
+    """고정만 못 한 건을 채널에 맞는 방법으로 다시 시도한다."""
     from publish import pin_queue, sessions
-    from publish.channels.youtube_studio import pin_comment_with_session
+    from publish.pin_retry import retry_row
 
-    rows = [r for r in pin_queue.load_open() if r.get("status") != "resolved"]
-    if getattr(args, "video_id", ""):
-        rows = [r for r in rows if r.get("video_id") == args.video_id]
+    resolve = getattr(args, "resolve", "") or ""
+    if resolve:
+        # 앱에서 사람이 직접 고정한 것을 확인하고 큐만 닫는다(자동 확인이 불가능한 채널).
+        hit = pin_queue.resolve(resolve, "사람이 앱에서 고정 확인(pin --resolve)",
+                                channel=getattr(args, "channel", "") or "")
+        print(("고정 확인으로 닫았다: " if hit else "대기 건에 없다: ") + resolve)
+        return 0 if hit else 1
+    rows = pin_queue.open_rows(getattr(args, "channel", "") or "")
+    post_id = getattr(args, "post_id", "") or getattr(args, "video_id", "")
+    if post_id:
+        rows = [r for r in rows if r.get("video_id") == post_id]
     if not rows:
-        print("고정 대기 건이 없다." if not getattr(args, "video_id", "") else
-              f"대기 없음: {args.video_id}")
+        print("고정 대기 건이 없다." if not post_id else f"대기 없음: {post_id}")
         return 0
-    session = getattr(args, "session", "") or sessions.session_path("youtube_studio")
-    if not session:
-        print("스튜디오 세션이 없다 → python publish_all.py session export --channel youtube_studio",
-              file=sys.stderr)
-        return 2
-    done = 0
+
+    # 세션이 아예 없으면 시도하지 않고 그대로 남긴다(채널별로 사정이 다르다).
+    ready = []
     for row in rows:
-        result = pin_comment_with_session(row["video_id"], row.get("text") or "",
-                                          session_path=session,
-                                          headless=not getattr(args, "headed", False),
-                                          post=not bool(row.get("comment_posted")))
+        channel = row.get("channel") or "youtube"
+        if channel == "instagram":
+            print(f'  {row.get("video_id", ""):16s} 앱에서 고정해야 한다(API 고정 없음) · '
+                  f'{row.get("url", "")}')
+            continue
+        key = "youtube_studio" if channel in ("youtube", "youtube_studio") else (
+            "instagram" if channel == "instagram_web" else "naver_clip")
+        if not (getattr(args, "session", "") or sessions.session_path(key)):
+            print(f'  {row.get("video_id", ""):16s} 세션 없음({key}) — '
+                  f'python publish_all.py session export --channel {key}')
+            continue
+        ready.append(row)
+    if not ready:
+        print("\n시도 가능한 건이 없다 · 남은 건은 state/pin_queue.json")
+        return 2
+
+    done = 0
+    for row in ready:
+        result = retry_row(row, headless=not getattr(args, "headed", False),
+                           session_path=getattr(args, "session", ""))
         status = str(result.get("status") or "posted_not_pinned")
-        print(f'  {row["video_id"]:16s} {pin_queue.STATUS_LABEL.get(status, status):24s} '
-              f'{str(result.get("detail") or "")[:120]}')
+        channel = row.get("channel") or "youtube"
+        print(f'  {str(row.get("video_id", "")):16s} {channel:14s} '
+              f'{pin_queue.STATUS_LABEL.get(status, status):26s} '
+              f'{str(result.get("detail") or "")[:100]}')
         if status == "pinned":
-            pin_queue.resolve(row["video_id"], str(result.get("detail") or ""))
+            pin_queue.resolve(row.get("video_id", ""), str(result.get("detail") or ""),
+                              channel=channel)
             done += 1
         else:
-            pin_queue.mark_attempt(row["video_id"], status, str(result.get("detail") or ""),
+            pin_queue.mark_attempt(row.get("video_id", ""), status,
+                                   str(result.get("detail") or ""), channel=channel,
                                    comment_posted=bool(result.get("comment_posted")))
-    print(f"\n고정 확인 {done}/{len(rows)} · 남은 건은 state/pin_queue.json")
-    return 0 if done == len(rows) else 1
+    print(f"\n고정 확인 {done}/{len(ready)} · 남은 건은 state/pin_queue.json")
+    return 0 if done == len(ready) else 1
+
+
+def _cmd_comment(args) -> int:
+    """이미 올라간 영상·릴스·클립에 링크 댓글·고정을 한 번 시도한다."""
+    import json as _json
+
+    from publish.affiliate import comment_text, missing_link_note
+    from publish.job import PublishJob
+    from publish.pin_retry import post_comment_and_pin
+    from publish.pin_queue import STATUS_LABEL
+
+    channel = getattr(args, "channel", "")
+    if channel not in ("instagram_web", "naver_clip"):
+        print("지원 채널: instagram_web · naver_clip (API 경로는 게시할 때 자동으로 단다)",
+              file=sys.stderr)
+        return 2
+    caption = ""
+    if getattr(args, "caption_file", ""):
+        with open(args.caption_file, encoding="utf-8") as fh:
+            caption = fh.read().strip()
+    elif getattr(args, "caption", ""):
+        caption = args.caption
+    job = PublishJob(id=getattr(args, "id", "") or "manual", caption=caption,
+                     go_slug=getattr(args, "go_slug", ""), link_url=getattr(args, "link", ""),
+                     extra={"pinned_comment": getattr(args, "text", "")})
+    if not job.link:
+        print(missing_link_note(job), file=sys.stderr)
+        return 2
+    text = comment_text(job, channel)
+    info = post_comment_and_pin(channel, getattr(args, "url", ""), text, link=job.link,
+                                headless=not getattr(args, "headed", False),
+                                session_path=getattr(args, "session", ""), job_id=job.id)
+    if getattr(args, "json", False):
+        print(_json.dumps(info, ensure_ascii=False, indent=1))
+        return 0 if info.get("pin") == "pinned" else 1
+    print(f"댓글: {info.get('comment')} · 고정: {STATUS_LABEL.get(info.get('pin'), info.get('pin'))}")
+    print(f"본문: {text}")
+    if info.get("detail"):
+        print(f"상세: {info['detail']}")
+    if info.get("pin") != "pinned":
+        print("→ state/pin_queue.json 과 human_tasks 에 남겼다(성공이라고 쓰지 않는다).")
+    return 0 if info.get("pin") == "pinned" else 1
 
 
 def _cmd_auth(args) -> int:
@@ -372,11 +440,27 @@ def main(argv: list[str] | None = None) -> int:
     log = sub.add_parser("log", help="발행 원장")
     log.add_argument("-n", type=int, default=20)
 
-    pin = sub.add_parser("pin", help="고정댓글 재시도(저장된 스튜디오 세션)")
-    pin.add_argument("--video-id", default="", help="한 영상만")
+    pin = sub.add_parser("pin", help="고정댓글 재시도(채널별 저장 세션)")
+    pin.add_argument("--post-id", "--video-id", dest="post_id", default="", help="한 건만")
+    pin.add_argument("--channel", default="", help="instagram_web|naver_clip|youtube|instagram")
     pin.add_argument("--all", action="store_true", help="대기 전부(기본)")
-    pin.add_argument("--session", default="", help="스튜디오 세션 파일(기본: state/sessions/youtube_studio.json)")
+    pin.add_argument("--resolve", default="", metavar="ID",
+                     help="앱에서 직접 고정한 건을 확인 처리(자동 확인 불가 채널)")
+    pin.add_argument("--session", default="", help="세션 파일(기본: state/sessions/<채널>.json)")
     pin.add_argument("--headed", action="store_true")
+
+    comment = sub.add_parser("comment", help="올린 게시물에 링크 댓글·고정 1회 시도")
+    comment.add_argument("--channel", required=True, help="instagram_web|naver_clip")
+    comment.add_argument("--url", default="", help="릴스·클립 주소")
+    comment.add_argument("--go-slug", default="", help="제품 단축링크 slug(예: cp-p0084)")
+    comment.add_argument("--link", default="", help="제품 링크 직접 지정")
+    comment.add_argument("--text", default="", help="댓글 본문(없으면 링크·대가성 문구로 만든다)")
+    comment.add_argument("--id", default="", help="job id(기록용)")
+    comment.add_argument("--caption-file", default="")
+    comment.add_argument("--caption", default="")
+    comment.add_argument("--session", default="")
+    comment.add_argument("--headed", action="store_true")
+    comment.add_argument("--json", action="store_true")
 
     args = ap.parse_args(argv)
 
@@ -390,6 +474,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_log(args)
     if args.cmd == "pin":
         return _cmd_pin(args)
+    if args.cmd == "comment":
+        return _cmd_comment(args)
 
     job = load_job(args)
 

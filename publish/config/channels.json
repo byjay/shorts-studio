@@ -5,6 +5,12 @@
     "셀렉터는 Playwright 셀렉터 문법이다(예: 'text=임시저장', 'button:has-text(\"등록\")').",
     "실행 전 `python publish_all.py session check` 로 로그인 상태를 먼저 본다."
   ],
+  "_pin_note": [
+    "댓글·고정(2026-12): naver_clip 은 등록 직후 링크 댓글을 달고 PICK(고정)을 시도한다.",
+    "사실: 댓글 고정(PICK)은 네이버 앱→클립 탭→검색 진입에서만 보인다. PC 웹에는 없다.",
+    "그래서 PC 웹 실행의 정상 결과는 '댓글 작성됨 · 고정 메뉴 없음(no_pin_ui)' + 사람 할 일이다.",
+    "pinned_markers 의 'PICK' 은 고정을 누른 뒤에만 검사한다(먼저 검사하면 오탐이 난다)."
+  ],
   "naver_clip": {
     "url": "https://clipcreators.naver.com/web",
     "upload": ["text=업로드", "button:has-text('업로드')"],
@@ -15,7 +21,16 @@
     "draft_button": ["text=임시저장"],
     "publish_button": ["text=등록"],
     "confirm_button": ["button:has-text('등록')", "text=확인"],
-    "success_markers": ["등록되었습니다", "저장되었습니다", "임시저장"]
+    "success_markers": ["등록되었습니다", "저장되었습니다", "임시저장"],
+    "live_markers": ["등록되었습니다", "등록이 완료"],
+    "clip_link": ["a[href*='/v/']", "a[href*='clip.naver.com']"],
+    "comment_open": ["text=댓글", "button:has-text('댓글')"],
+    "comment_box": ["textarea[placeholder*='댓글']", "input[placeholder*='댓글']", "[contenteditable=true][data-placeholder*='댓글']", "textarea[placeholder*='comment' i]"],
+    "comment_submit": ["button:has-text('등록')", "button:has-text('게시')", "text=등록"],
+    "pin_menu": ["div:has-text('{probe}') button[aria-label*='더보기']", "button[aria-label*='더보기']", "button[aria-label*='More']"],
+    "pin_item": ["text=PICK", "div[role='menuitem']:has-text('PICK')", "text=고정"],
+    "pin_confirm": [],
+    "pinned_markers": ["PICK", "고정된 댓글", "고정됨"]
   },
   "naver_blog": {
     "url": "https://blog.naver.com/{blog_id}/postwrite",
