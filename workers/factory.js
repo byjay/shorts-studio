@@ -88,9 +88,15 @@ async function ensure(env) {
 async function tick(env) {
   await ensure(env);
   const created = await enqueue(env, Number(env.ENQUEUE_PER_TICK || 4));
+  // 2026-12-04: claimed_at 은 '…T07:19:02+09:00'(KST ISO), datetime('now') 는 '… 21:18:08'(UTC, 공백).
+  // 문자열로 비교하면 같은 날짜에서 'T' > ' ' 라 영원히 회수되지 않았다(rj-20261203-7920407663 이 24시간+ claimed).
+  // datetime() 으로 둘 다 UTC 정규화해 비교한다.
   const stale = await env.DB.prepare(`UPDATE render_jobs SET status='queued', error='stale reclaim'
-    WHERE status='claimed' AND claimed_at < datetime('now','-90 minutes')`).run();
-  return { created, stale: stale.meta?.changes || 0 };
+    WHERE status='claimed' AND datetime(claimed_at) < datetime('now','-90 minutes')`).run();
+  // 이름 없는 상품 작업은 러너가 product_name_missing 으로 떨어뜨린다 — 큐에서 미리 정리한다.
+  const nameless = await env.DB.prepare(`UPDATE render_jobs SET status='failed', error='product_name_missing', finished_at=?
+    WHERE status='queued' AND (product_name IS NULL OR trim(product_name)='')`).bind(iso()).run();
+  return { created, stale: stale.meta?.changes || 0, nameless: nameless.meta?.changes || 0 };
 }
 
 async function enqueue(env, n) {
@@ -107,7 +113,8 @@ async function enqueue(env, n) {
       (SELECT COUNT(*) FROM media_reviews r WHERE r.product_id=p.product_id) AS reviews
     FROM media_products p
     WHERE p.has_image=1
-      AND NOT EXISTS (SELECT 1 FROM render_jobs rj WHERE rj.product_id=p.product_id AND rj.created_at > datetime('now','-7 days'))
+      AND p.name IS NOT NULL AND trim(p.name) <> ''
+      AND NOT EXISTS (SELECT 1 FROM render_jobs rj WHERE rj.product_id=p.product_id AND datetime(rj.created_at) > datetime('now','-7 days'))
       AND NOT EXISTS (SELECT 1 FROM publish_queue pq WHERE pq.product_id=p.product_id AND pq.status IN ('awaiting_gate','ready','published'))
     ORDER BY reviews DESC, p.review_count DESC, p.updated_at DESC LIMIT ?`).bind(take * 3).all();
   let made = 0;
@@ -125,7 +132,8 @@ async function enqueue(env, n) {
 async function nextJobs(env, n) {
   await ensure(env);
   const rows = await env.DB.prepare(`SELECT id, product_id, product_name, image_url, priority, created_at, review_basis
-    FROM render_jobs WHERE status='queued' ORDER BY priority DESC, created_at ASC LIMIT ?`).bind(n).all();
+    FROM render_jobs WHERE status='queued' AND product_name IS NOT NULL AND trim(product_name) <> ''
+    ORDER BY priority DESC, created_at ASC LIMIT ?`).bind(n).all();
   return { ok: true, jobs: rows.results };
 }
 
@@ -162,12 +170,13 @@ async function complete(env, b) {
       script, hook, cta, id).run();
   const gate = await askGate(env, "shorts", id, { job, payload: b });
   const pid = `pq-${id}`;
-  await env.DB.prepare(`INSERT INTO publish_queue (id,job_id,product_id,channel,title,status,gate_verdict,gate_score,created_at)
-    VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET gate_verdict=excluded.gate_verdict, gate_score=excluded.gate_score,
+  await env.DB.prepare(`INSERT INTO publish_queue (id,job_id,product_id,channel,title,status,gate_verdict,gate_score,created_at,error)
+    VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET gate_verdict=excluded.gate_verdict, gate_score=excluded.gate_score,
+      error=excluded.error,
       status=CASE WHEN excluded.gate_verdict='pass' THEN 'ready' WHEN excluded.gate_verdict IN ('fail','blocked') THEN 'blocked' ELSE 'awaiting_gate' END`)
     .bind(pid, id, job.product_id, b.channel || "youtube", b.title || job.product_name,
       gate.verdict === "pass" ? "ready" : (gate.verdict === "fail" ? "blocked" : "awaiting_gate"),
-      gate.verdict, gate.score ?? null, iso()).run();
+      gate.verdict, gate.score ?? null, iso(), gateReason(gate.verdict, gate.notes)).run();
   return { ok: true, status: "rendered", gate };
 }
 
@@ -357,6 +366,7 @@ async function askGate(env, type, targetId, ctx = {}) {
       gemini_score=COALESCE(excluded.gemini_score,eval_runs.gemini_score),
       verdict=excluded.verdict, notes=excluded.notes, updated_at=excluded.updated_at`)
     .bind(runId, type, targetId, score, gscore, verdict, notes, iso(), iso()).run();
+  if (items.length) await env.DB.prepare(`DELETE FROM eval_items WHERE run_id=?`).bind(runId).run();
   for (const it of items.slice(0, 20)) {
     await env.DB.prepare(`INSERT INTO eval_items (run_id,item_key,title,kind,passed,score,detail,source,created_at)
       VALUES (?,?,?,?,?,?,?,?,?)`).bind(runId, it.key || null, it.title || null, it.kind || null,
@@ -378,6 +388,8 @@ async function gateResult(env, b) {
       b.fatal ? 1 : 0, verdict, b.spec_version || null, b.items_passed ?? null, b.items_total ?? null,
       b.notes || null, iso(), iso()).run();
   if (Array.isArray(b.items)) {
+    // 2026-12-04: 같은 run_id 로 두 번 기록되면 eval_items 가 5→10 개로 쌓였다(운영 D1 실측). 덮어쓴다.
+    await env.DB.prepare(`DELETE FROM eval_items WHERE run_id=?`).bind(runId).run();
     for (const it of b.items.slice(0, 400)) {
       await env.DB.prepare(`INSERT INTO eval_items (run_id,item_key,title,kind,passed,score,detail,source,created_at)
         VALUES (?,?,?,?,?,?,?,?,?)`).bind(runId, it.key || null, it.title || null, it.kind || null,
@@ -385,10 +397,17 @@ async function gateResult(env, b) {
     }
   }
   const jobId = runId.replace(/^ev-shorts-/, "");
-  await env.DB.prepare(`UPDATE publish_queue SET gate_verdict=?, gate_score=?,
+  await env.DB.prepare(`UPDATE publish_queue SET gate_verdict=?, gate_score=?, error=?,
     status=CASE WHEN ?='pass' THEN 'ready' WHEN ? IN ('fail','blocked') THEN 'blocked' ELSE 'awaiting_gate' END
-    WHERE job_id=?`).bind(verdict, b.self_score ?? null, verdict, verdict, jobId).run();
+    WHERE job_id=?`).bind(verdict, b.self_score ?? null, gateReason(verdict, b.notes), verdict, verdict, jobId).run();
   return { ok: true, run_id: runId, verdict };
+}
+
+/** 발행 대기열에 보일 탈락 사유(앞 200자). 통과·보류면 비운다 — 대시보드에서 "왜 막혔는지"가 바로 보이게. */
+function gateReason(verdict, notes) {
+  if (verdict !== "fail" && verdict !== "blocked") return null;
+  const t = String(notes || "").trim();
+  return t ? t.slice(0, 200) : `gate ${verdict}`;
 }
 
 async function publishNext(env, n) {
