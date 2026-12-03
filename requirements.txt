@@ -4,3 +4,4 @@ Pillow>=10.2.0          # 프레임 합성·타이포
 numpy>=1.26.0           # 카메라 무브·오디오 믹스
 imageio-ffmpeg>=0.4.9   # ffmpeg 바이너리 확보(시스템 ffmpeg가 있으면 그쪽이 우선)
 boto3>=1.34.0           # R2 업로드(S3 호환). 자격증명 없으면 자동으로 건너뜀
+opencv-python-headless>=4.9.0  # 상공비행·롱폼 고속 렌더(studio/layouts·aerial·fastrender). 없으면 import 단계에서 실패
