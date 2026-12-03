@@ -421,6 +421,10 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--no-skip", action="store_true", help="이미 게시된 채널도 다시 시도")
     run.add_argument("--headed", action="store_true", help="네이버 채널 브라우저를 화면에 띄운다")
     run.add_argument("--json", action="store_true")
+    run.add_argument("--keep", action="store_true",
+                     help="업로드가 전부 확인돼도 원본 MP4·렌더 폴더를 지우지 않는다")
+    run.add_argument("--cleanup-dry", action="store_true",
+                     help="자동 삭제 판정만 하고 실제로 지우지 않는다")
 
     auth = sub.add_parser("auth", help="1회 인증")
     auth.add_argument("provider", choices=["google", "google-code", "threads-refresh"])
@@ -549,10 +553,30 @@ def main(argv: list[str] | None = None) -> int:
                            session_path=args.session or None,
                            headless=not getattr(args, "headed", False),
                            skip_published=not args.no_skip)
+    # 순차 업로드가 **전부 확인(OK + 영상 ID/URL)** 됐을 때만 원본·중간 산출물을 지운다.
+    # 한 채널이라도 SKIPPED/UNCONFIRMED/FAILED 면 그대로 보존하고 이유를 남긴다.
+    cleanup_report = None
+    if args.mode == "live":
+        from publish import cleanup as cleanup_mod
+        from publish.channels.base import ChannelResult, Outcome
+
+        results = [ChannelResult(r["channel"], r.get("label", r["channel"]),
+                                 Outcome(r["outcome"]), detail=r.get("detail", ""),
+                                 remote_id=r.get("remote_id", ""), url=r.get("url", ""))
+                   for r in payload["results"]]
+        cleanup_report = cleanup_mod.run(job, results, keep=args.keep, dry=args.cleanup_dry)
+        payload["cleanup"] = cleanup_report
     if args.json:
         print(json.dumps(payload, ensure_ascii=False, indent=1))
     else:
         _print_results(payload)
+        if cleanup_report is not None:
+            if cleanup_report["deletable"]:
+                print(f'  정리: 삭제 {len(cleanup_report["deleted"])}건 '
+                      f'(보존 {len(cleanup_report["blocked"])} 사유)')
+            else:
+                blocked = ", ".join(f'{b["channel"]}={b["outcome"]}' for b in cleanup_report["blocked"])
+                print(f'  정리: 보존 — {blocked or "keep 옵션"}')
     failed = payload["summary"]["failed"]
     return 1 if failed else 0
 

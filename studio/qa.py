@@ -79,27 +79,37 @@ TARGET = {
 }
 
 
-def check(path: str) -> dict:
+def check(path: str, fmt: str = "shorts") -> dict:
+    """납품 검사. `fmt` 로 포맷별 목표(해상도·fps·길이 상한)를 바꾼다 — 롱폼은 최대 300초."""
     info = probe(path)
     loud = loudness(path)
+    target = TARGET
+    if fmt and str(fmt).lower() not in ("shorts", "short"):
+        try:
+            from studio import formats
+
+            target = dict(TARGET)
+            target.update(formats.qa_target(fmt))
+        except Exception:                     # formats 를 못 읽어도 쇼츠 기준으로는 검사한다
+            target = TARGET
     out: list[dict] = []
 
     def add(name: str, passed: bool, observed) -> None:
         out.append({"check": name, "passed": bool(passed), "observed": observed})
 
-    add("resolution", info.get("width") == TARGET["width"] and info.get("height") == TARGET["height"],
+    add("resolution", info.get("width") == target["width"] and info.get("height") == target["height"],
         {"w": info.get("width"), "h": info.get("height")})
-    add("fps", TARGET["fps_min"] <= info.get("fps", 0) <= TARGET["fps_max"], info.get("fps"))
-    add("vcodec", info.get("vcodec") == TARGET["vcodec"], info.get("vcodec"))
-    add("pix_fmt", info.get("pix_fmt") == TARGET["pix_fmt"], info.get("pix_fmt"))
-    add("acodec", info.get("acodec") == TARGET["acodec"], info.get("acodec"))
-    add("sample_rate", info.get("asr") == TARGET["asr"], info.get("asr"))
-    add("channels", info.get("achannels") == TARGET["achannels"], info.get("achannels"))
+    add("fps", target["fps_min"] <= info.get("fps", 0) <= target["fps_max"], info.get("fps"))
+    add("vcodec", info.get("vcodec") == target["vcodec"], info.get("vcodec"))
+    add("pix_fmt", info.get("pix_fmt") == target["pix_fmt"], info.get("pix_fmt"))
+    add("acodec", info.get("acodec") == target["acodec"], info.get("acodec"))
+    add("sample_rate", info.get("asr") == target["asr"], info.get("asr"))
+    add("channels", info.get("achannels") == target["achannels"], info.get("achannels"))
     dur = info.get("duration_s", 0)
-    add("duration", TARGET["duration_min"] <= dur <= TARGET["duration_max"], dur)
+    add("duration", target["duration_min"] <= dur <= target["duration_max"], dur)
     if loud:
-        add("loudness", abs(loud["input_i"] - TARGET["lufs"]) <= TARGET["lufs_tol"], loud["input_i"])
-        add("true_peak", loud["input_tp"] <= TARGET["tp_max"], loud["input_tp"])
+        add("loudness", abs(loud["input_i"] - target["lufs"]) <= target["lufs_tol"], loud["input_i"])
+        add("true_peak", loud["input_tp"] <= target["tp_max"], loud["input_tp"])
     else:
         add("loudness", False, "unmeasured")
         add("true_peak", False, "unmeasured")
@@ -110,4 +120,5 @@ def check(path: str) -> dict:
 
 
 if __name__ == "__main__":
-    print(json.dumps(check(sys.argv[1]), ensure_ascii=False, indent=2))
+    print(json.dumps(check(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else "shorts"),
+                     ensure_ascii=False, indent=2))
