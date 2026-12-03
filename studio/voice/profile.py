@@ -27,6 +27,23 @@ TONES = ("hook", "explain", "cta")
 DEFAULT_TONE = "explain"
 
 
+def default_profile_dir() -> str:
+    """등록된 목소리 폴더 기본 탐색. 없으면 빈 문자열(→ edge-tts 폴백)."""
+    env_path = os.environ.get("SHORTS_VOICE_PROFILE", "").strip()
+    if env_path:
+        return env_path
+    base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    candidates = [
+        os.path.join(base_dir, "..", "work", "voice_profiles", "john"),
+        os.path.join(base_dir, "voices", "john"),
+    ]
+    for c in candidates:
+        norm_c = os.path.normpath(c)
+        if os.path.isdir(norm_c) and os.path.isfile(os.path.join(norm_c, "profile.json")):
+            return norm_c
+    return ""
+
+
 @dataclass
 class Ref:
     tone: str

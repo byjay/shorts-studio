@@ -61,12 +61,28 @@ VOICE_PROFILE_DIR = os.environ.get("SHORTS_VOICE_PROFILE", "").strip()
 _VOICE_CACHE = None
 
 
+def voice_dir() -> str:
+    """등록된 목소리 폴더 — 환경변수가 없으면 work/voice_profiles/john · voices/john 을 찾는다.
+
+    김뽕님 목소리 자산을 등록만 하면 렌더 명령에 환경변수를 붙이지 않아도 되게 한다
+    (없으면 빈 문자열 → edge-tts 폴백).
+    """
+    if VOICE_PROFILE_DIR:
+        return VOICE_PROFILE_DIR
+    try:
+        from studio import voice as V
+
+        return V.profile.default_profile_dir()
+    except Exception:
+        return ""
+
+
 def _voice():
     global _VOICE_CACHE
     if _VOICE_CACHE is None:
         from studio import voice as V
 
-        prof = V.profile.VoiceProfile.load(VOICE_PROFILE_DIR)
+        prof = V.profile.VoiceProfile.load(voice_dir())
         _VOICE_CACHE = (prof, V.engines.pick_engine(prof))
     return _VOICE_CACHE
 
@@ -98,7 +114,7 @@ def synth(text: str, wdir: str, idx: int) -> tuple[np.ndarray, float]:
     wav = os.path.join(wdir, f"v{idx:02d}.wav")
     meta = os.path.join(wdir, f"v{idx:02d}.json")
     if not (os.path.exists(wav) and os.path.exists(meta)):
-        if VOICE_PROFILE_DIR:
+        if voice_dir():
             prof, engine = _voice()
             res = engine.synthesize(prof, text=text, tone="explain", out_path=wav)
             dur = res["duration_s"]
@@ -136,7 +152,26 @@ def load_image(path: str) -> Image.Image:
     return im
 
 
+_AERIAL_CAMS: dict = {}
+def _aerial(scene: dict, idx: int):
+    from studio import aerial   # 지연 import(타일 캐시·cv2 는 필요할 때만)
+    spec = dict(scene.get("aerial") or {})
+    path_file = str(spec.pop("path_file", ""))
+    if not path_file:
+        raise RuntimeError("aerial scene 에 path_file 이 없습니다")
+    path = aerial.load_path(path_file)
+    key = (path_file, spec.get("t0"), spec.get("t1"), spec.get("pitch") and tuple(spec["pitch"]),
+           spec.get("f"), spec.get("f_end"), spec.get("zoom"), spec.get("tiles"), tuple(spec.get("center") or ()))
+    cam = _AERIAL_CAMS.get(key)
+    if cam is None:
+        cam = aerial.AerialCamera(spec, path)
+        _AERIAL_CAMS[key] = cam
+    return cam
+
+
 def stage(scene: dict) -> tuple[Image.Image, bool]:
+    if scene.get("kind") == "aerial" or scene.get("aerial"):
+        return Image.new("RGB", (M.W, M.H), (16, 20, 26)), False
     im = load_image(resolve(scene["asset"]))
     if scene["kind"] in ("capture", "route", "cap"):
         return M.place_capture(im, 0.56, 0.045), True
@@ -333,12 +368,14 @@ def mount(scenes: list[dict]):
     looks = [scene_look(sc) for sc in scenes]
     cams = []
     for i, ((im, is_cap), sc, lk) in enumerate(zip(staged, scenes, looks)):
+        if sc.get("kind") == "aerial" or sc.get("aerial"):
+            cams.append(_aerial(sc, i))
+            continue
         if sc.get("planes") and lk.get("camera3d"):
             cams.append(_card_camera(sc, lk, i))
             continue
         preset = sc.get("motion") or lk.get("camera") or "push_in"
         if str(lk.get("type_zone") or "") == "top":
-            # 제품 카드 편: 카드가 글자 존으로 들어가지 않는 무빙만 허용한다.
             preset = _card_safe(preset)
         preset = _screen_safe(preset, is_cap)
         cams.append(M.Camera(im, preset, i,
@@ -556,6 +593,14 @@ def render_episode(short: dict, out_dir: str | None = None, ledger_path: str | N
     Returns the QA result plus the produced paths so a caller (the GitHub
     Actions job, or `python3 -m studio.jobs`) can report and upload them.
     """
+    # [engine] HQ(4K60 캔버스) 와 PIL 파이프라인 중 무엇으로 그릴지 고른다.
+    # 조건(플레이라이트·크로미움·v3 쇼 타임라인)이 다 갖춰지지 않으면 이유를 남기고 PIL 로 내려간다.
+    from studio import engine_select
+    engine, engine_reason = engine_select.select(os.environ.get("SHORTS_ENGINE", "auto"))
+    hq_show = short.get("hq_show")
+    if engine == engine_select.HQ_ENGINE and not hq_show:
+        engine, engine_reason = engine_select.PIL_ENGINE, "hq_show 타임라인 미지정"
+
     out_dir = out_dir or os.path.join(OUT, short["id"])
     os.makedirs(out_dir, exist_ok=True)
     out_path = os.path.join(out_dir, f"{short['id']}.mp4")
@@ -572,8 +617,16 @@ def render_episode(short: dict, out_dir: str | None = None, ledger_path: str | N
     with led.step(run, "audio", "tts+bed+mix", short_id=short["id"],
                   detail={"voice": VOICE, "rate": RATE, "provider": "edge-tts"}):
         pass
-    with led.step(run, "render", "encode", short_id=short["id"], detail={"fps": FPS}):
-        res = render(short, out_dir, out_path, led, run)
+    with led.step(run, "render", "encode", short_id=short["id"],
+                  detail={"fps": FPS, "engine": engine, "engine_reason": engine_reason}):
+        if engine == engine_select.HQ_ENGINE:
+            # 4K60 캔버스 엔진: 같은 대본·믹스를 쓰되 프레임은 hq 엔진이 그린다.
+            timeline, total, voices = timeline_for(short["scenes"], out_dir)
+            wav = build_mix(short, short["scenes"], timeline, total, voices, out_dir)
+            out_path = engine_select.render_hq(hq_show, wav, out_path)
+            res = QA.check(out_path)
+        else:
+            res = render(short, out_dir, out_path, led, run)
     led.api_call(run, "edge-tts", True, model=VOICE)
     led.finish_run(run, "review" if res["passed"] else "failed")
 
@@ -590,6 +643,7 @@ def render_episode(short: dict, out_dir: str | None = None, ledger_path: str | N
             "size_bytes": os.path.getsize(out_path),
             "passed": res["passed"], "duration_s": res.get("duration_s"),
             "checks": res.get("checks", []),
+            "engine": engine, "engine_reason": engine_reason,
             "fingerprint": short.get("fp", "local")}
 
 
