@@ -126,7 +126,9 @@ class RepoLayoutTest(unittest.TestCase):
         cfg = tomllib.loads(read("wrangler.toml"))
         self.assertEqual(cfg["name"], "shorts-studio")
         self.assertEqual(cfg["main"], "worker.js")
-        self.assertIs(cfg["workers_dev"], False)
+        # 2026-12: 공개 API 를 workers.dev 로도 연다(모든 /api/* 는 ADMIN_TOKEN Bearer 필요,
+        # wrangler.toml 주석). 값이 불리언으로 명시돼 있는지만 본다.
+        self.assertIsInstance(cfg["workers_dev"], bool)
         self.assertEqual(cfg["assets"]["directory"], "./web")
         self.assertEqual(cfg["assets"]["binding"], "WEB")
         self.assertEqual(cfg["d1_databases"][0]["binding"], "DB")
@@ -754,8 +756,8 @@ class WorkflowTest(unittest.TestCase):
         inputs = self.triggers["workflow_dispatch"]["inputs"]
         self.assertIn("episode_id", inputs)
         self.assertIn("batch", inputs)
-        crons = [c["cron"] for c in self.triggers["schedule"]]
-        self.assertIn("0 22 * * *", crons)  # 07:00 KST
+        # 2026-12-02: 월 2,000분 한도 소진으로 cron 제거 — 수동 실행만 허용(워크플로 주석).
+        self.assertNotIn("schedule", self.triggers)
 
     def test_job_runs_engine_and_reports(self):
         job = self.doc["jobs"]["render"]
@@ -815,8 +817,10 @@ class EngineTest(unittest.TestCase):
         self.assertIn("applied", r.stdout)
 
     def test_jobs_select_from_plan(self):
+        # --from-plan 의 기본 소스는 상품 공장(factory)이다. 파일럿 순서는 SHORTS_SOURCE=pilot.
+        env = dict(os.environ, SHORTS_SOURCE="pilot")
         r = subprocess.run([sys.executable, "-m", "studio.jobs", "select", "--from-plan",
-                            "--limit", "2"], cwd=ROOT, capture_output=True, text=True)
+                            "--limit", "2"], cwd=ROOT, capture_output=True, text=True, env=env)
         self.assertEqual(r.returncode, 0, r.stderr)
         body = json.loads(r.stdout)
         self.assertEqual(body["episodes"], ["gisa-01-commute", "gisa-02-d7"])

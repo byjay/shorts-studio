@@ -657,9 +657,14 @@ def caption_chunks(text: str, max_chars: int = 32) -> list[str]:
     if not src:
         return []
     sentences, cur = [], ""
-    for ch in src:
+    for i, ch in enumerate(src):
         cur += ch
         if ch in _SENT_END:
+            # 소수점(2.5L·4.8점·0.5mm)은 문장 끝이 아니다 — 숫자.숫자 사이의 점은 넘긴다.
+            # 예전에는 "2.5L이" 가 "2." / "5L이" 두 청크로 갈려 자막에 "2." 만 떴다(2026-12-03 실측).
+            if (ch == "." and 0 < i < len(src) - 1
+                    and src[i - 1].isdigit() and src[i + 1].isdigit()):
+                continue
             sentences.append(cur.strip())
             cur = ""
     if cur.strip():

@@ -29,6 +29,15 @@ def _alpha_bbox(layer: Image.Image) -> tuple[int, int, int, int]:
     return int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())
 
 
+def test_caption_chunks_keep_decimals():
+    # 2026-12-03: "2.5L이" 가 "2." / "5L이" 로 갈려 자막에 "2." 만 떴다(렌더 프레임 실측).
+    chunks = M.caption_chunks("같은 세제 49개 중 중간값은 7,150원이고, 2.5L이 13개예요")
+    assert any("2.5L이" in c for c in chunks), chunks
+    assert not any(c.endswith("2.") for c in chunks), chunks
+    chunks = M.caption_chunks("평점 4.8점입니다. 두께는 0.5mm예요.")
+    assert chunks == ["평점 4.8점입니다.", "두께는 0.5mm예요."], chunks
+
+
 def test_headline_never_leaves_margins():
     for head in (LONG, LONG2):
         lines, size, f = M.head_layout(head, 92, M.W - M.MARGIN * 2)

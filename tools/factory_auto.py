@@ -253,6 +253,11 @@ def pick(products: list[dict], limit: int, ids: list[str] | None = None) -> list
         return chosen[:limit]
     history = A._read_json(STATE / "used.json", {}) or {}
     used = set(history.get("ids") or [])
+    # 2026-12-03 수리: 워커 카탈로그 동기화분(products_live.json)에는 상품명이 null 인 행이
+    # 있다(327건 중 16건). 그 행은 사진 URL 이 있어 사진 게이트를 통과했고, 이름 없는 편
+    # ("30,800원? 구성부터 확인해 보세요")이 자동 후보 1·2순위로 뽑혔다(실측). 자동 선택에서는
+    # 이름 없는 상품을 뺀다. `ids` 로 명시한 상품은 위에서 그대로 돌려준다(대체 렌더 금지 원칙).
+    products = [p for p in products if str(p.get("name") or "").strip()]
     ranked = sorted(products, key=lambda p: (0 if (not REQUIRE_PHOTO or photo_ready(p)) else 1,
                                              -(p.get("conversion_fit") or 0),
                                              -(p.get("est_commission_krw") or 0),

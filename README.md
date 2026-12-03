@@ -52,7 +52,7 @@ wrangler deploy
 | `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` | secret | R2 API 토큰 (없으면 업로드만 생략) |
 | `R2_BUCKET` | variable | `shorts-studio` |
 
-> `workers_dev = false` 라서 `*.workers.dev` 로는 열리지 않습니다. 커스텀 도메인을 쓰려면 `wrangler.toml` 의 `[[routes]]` 주석을 풀고 `wrangler deploy` 하세요. 도메인 없이 빠르게 확인하려면 그 줄을 `workers_dev = true` 로 임시 변경하면 됩니다.
+> 현재 `workers_dev = true` 라서 `*.workers.dev` 주소로도 열립니다(모든 `/api/*` 는 Bearer 토큰 필요). 외부 노출을 끄려면 `wrangler.toml` 에서 `workers_dev = false` 로 바꾸고, 커스텀 도메인은 `[[routes]]` 주석을 풀고 `wrangler deploy` 하세요.
 
 ---
 

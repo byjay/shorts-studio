@@ -35,31 +35,54 @@ LOCAL_MAX_CHARS = int(os.environ.get("SHORTS_TTS_MAX_CHARS", "22"))
 
 
 def split_text(text: str, max_chars: int = LOCAL_MAX_CHARS) -> list[str]:
-    """문장 → 절 순서로 잘게 나눠 max_chars 이하 조각으로 묶는다."""
+    """문장 → 절 → 어절 순서로 잘게 나눠 max_chars 이하 조각으로 묶는다.
+
+    숫자는 조각 경계가 되지 않는다. 2026-12-03 수리: 예전에는 `7,150원` 이 `7,` / `150원`,
+    `2.5L` 이 `2.` / `5L` 로 갈려 따로 합성돼 "칠, 백오십원"·"이. 오엘"로 읽혔고, 글자 수
+    강제 분할이 어절 한가운데(`중간값은 7,`)를 잘랐다. 이제 소수점·천 단위 쉼표 뒤가 숫자면
+    자르지 않고, 길이 초과는 공백(어절) 단위로 나눈다. 한 어절이 한도보다 길 때만 글자로 자른다.
+    """
     import re
 
     text = text.strip()
     if len(text) <= max_chars:
         return [text] if text else []
-    # 1차: 문장 단위
-    parts = re.split(r"(?<=[.!?。？！])\s*", text)
-    # 2차: 아직 길면 쉼표 단위
+    # 1차: 문장 단위 — 뒤가 숫자인 점(2.5)은 소수점이다
+    parts = re.split(r"(?<=[.!?。？！])(?!\d)\s*", text)
+    # 2차: 아직 길면 쉼표 단위 — 뒤가 숫자인 쉼표(7,150)는 천 단위 구분이다
     out: list[str] = []
     for p in parts:
         if len(p) <= max_chars:
             out.append(p)
             continue
-        for q in re.split(r"(?<=[,،、])\s*", p):
+        for q in re.split(r"(?<=[,،、])(?!\d)\s*", p):
             out.append(q)
-    # 3차: 그래도 길면 글자 수로 강제 분할
+    # 3차: 그래도 길면 어절(공백) 단위로, 어절 하나가 한도보다 길 때만 글자 수로
     chunks: list[str] = []
     for p in out:
         p = p.strip()
-        while len(p) > max_chars:
-            chunks.append(p[:max_chars])
-            p = p[max_chars:]
-        if p:
+        if not p:
+            continue
+        if len(p) <= max_chars:
             chunks.append(p)
+            continue
+        piece = ""
+        for w in p.split():
+            while len(w) > max_chars:
+                if piece:
+                    chunks.append(piece)
+                    piece = ""
+                chunks.append(w[:max_chars])
+                w = w[max_chars:]
+            if not w:
+                continue
+            if piece and len(piece) + 1 + len(w) > max_chars:
+                chunks.append(piece)
+                piece = w
+            else:
+                piece = f"{piece} {w}" if piece else w
+        if piece:
+            chunks.append(piece)
     # 짧은 조각은 앞뒤와 합쳐 호출 횟수를 줄인다
     merged: list[str] = []
     for c in chunks:
