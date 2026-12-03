@@ -29,7 +29,11 @@ from studio import pool as P  # noqa: E402
 from studio import script_rules  # noqa: E402
 from studio import switcher  # noqa: E402
 
-PRODUCTS = REPO.parents[1] / "work" / "product_db_1000" / "products_1000.json"
+# 운영 박스의 상품 DB(work/product_db_1000)가 없으면 저장소 사본으로 — factory_auto 와 같은 규칙
+OPS_PRODUCTS = REPO.parents[1] / "work" / "product_db_1000" / "products_1000.json"
+PRODUCTS = OPS_PRODUCTS
+if not PRODUCTS.exists():
+    PRODUCTS = REPO / "data" / "products_1000.json"
 
 
 class LinkDomainTest(unittest.TestCase):
@@ -148,8 +152,9 @@ class EngineProtocolTest(unittest.TestCase):
 
 class PipelineDryRunTest(unittest.TestCase):
     def test_dry_run_marks_all_stages_and_holds_items(self):
-        if not PRODUCTS.exists():
-            self.skipTest("상품 DB 없음")
+        # 전체 드라이런은 운영 박스(work/product_db_1000·repos/gisablog)가 있어야 한다
+        if not OPS_PRODUCTS.exists():
+            self.skipTest("운영 상품 DB 없음")
         tmp = Path(tempfile.mkdtemp())
         env = {"AUTOPILOT_STATE_DIR": str(tmp / "state"),
                "AUTOPILOT_STATUS_DOC": str(tmp / "status.json")}

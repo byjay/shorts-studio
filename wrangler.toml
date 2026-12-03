@@ -19,9 +19,9 @@
 #      npx wrangler secret put GITHUB_PAT            # repo:actions write (선택)
 #   4) npx wrangler deploy
 #
-# 공개 범위: workers_dev=false 로 workers.dev 노출을 끄고 커스텀 도메인/라우트에만
-# 붙인다. 토큰만으로 /api/* 가 막히지만, 외부에 공개할 필요가 없다면 Cloudflare
-# Access 정책을 라우트에 한 겹 더 두는 것을 권한다.
+# 공개 범위: 현재 workers_dev=true — workers.dev 주소로도 열려 있다(아래 설정 참고).
+# 모든 /api/* 는 ADMIN_TOKEN Bearer 로 막히지만, 외부에 공개할 필요가 없다면
+# workers_dev=false 로 되돌리거나 Cloudflare Access 정책을 한 겹 더 두는 것을 권한다.
 
 name = "shorts-studio"
 main = "worker.js"

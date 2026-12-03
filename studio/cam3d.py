@@ -104,8 +104,15 @@ class Camera3D:
 def warp_texture(tex: Image.Image, Hm: np.ndarray, size: tuple[int, int]) -> Image.Image:
     """텍스처를 호모그래피로 워프한다(PIL PERSPECTIVE = 출력→입력 역변환).
 
-    RGBA 는 **프리멀티플라이**해서 워프한다. 안 하면 투명 영역의 RGB(0,0,0)와 카드의
-    흰 패널이 보간되어 카드 테두리에 회색 후광이 생긴다(2026-12-01 실측).
+    알파가 있는 텍스처는 **프리멀티플라이(RGBa)로 워프**하고 RGBA 로 돌려준다. 안 하면 투명
+    영역의 RGB(0,0,0)와 카드의 흰 패널이 보간되어 카드 테두리에 회색 후광이 생긴다(2026-12-01).
+
+    2026-12-03 수리: 예전에는 numpy 로 직접 프리멀티플라이한 배열을 'RGBA' 로 넘겼다. Pillow 가
+    RGBA 변형을 내부에서 다시 프리멀티플라이하는 버전(13.0 실측)에서는 **이중 프리멀티플라이**가 되어
+    흰 패널 옆 그림자 경계가 255 로 하얗게 떴다(정답 181, 경계 3천 px). 'RGBa' 모드는 '이미
+    프리멀티플라이됨'으로 다뤄져 다시 곱해지지 않으므로(13.0 실측, tests/test_cam3d_premul) 그 경로만
+    쓴다. C 구현이라 numpy 경로보다 2배 빠르다.
+    `PlaneStack` 은 텍스처를 미리 RGBa 로 바꿔 두어 프레임마다 다시 변환하지 않는다.
     """
     M = np.linalg.inv(Hm @ np.array([[1.0 / tex.width, 0, 0],
                                      [0, 1.0 / tex.height, 0],
@@ -114,19 +121,16 @@ def warp_texture(tex: Image.Image, Hm: np.ndarray, size: tuple[int, int]) -> Ima
         M = M / 1e-12
     M = M / M[2, 2]
     coeffs = (M[0, 0], M[0, 1], M[0, 2], M[1, 0], M[1, 1], M[1, 2], M[2, 0], M[2, 1])
-    if tex.mode != "RGBA":
+    if tex.mode not in ("RGBA", "RGBa", "LA", "PA") and "transparency" not in tex.info:
         return tex.convert("RGB").transform(size, Image.PERSPECTIVE, coeffs,
                                             resample=Image.BICUBIC)
+    pre = tex if tex.mode == "RGBa" else tex.convert("RGBA").convert("RGBa")
+    return pre.transform(size, Image.PERSPECTIVE, coeffs, resample=Image.BICUBIC).convert("RGBA")
 
-    arr = np.asarray(tex.convert("RGBA"), dtype=np.float32)
-    a = arr[:, :, 3:4] / 255.0
-    pre = np.concatenate([arr[:, :, :3] * a, arr[:, :, 3:4]], axis=2)
-    warped = Image.fromarray(pre.clip(0, 255).astype(np.uint8), "RGBA").transform(
-        size, Image.PERSPECTIVE, coeffs, resample=Image.BICUBIC)
-    wa = np.asarray(warped, dtype=np.float32)
-    al = np.clip(wa[:, :, 3:4] / 255.0, 1e-6, 1.0)
-    rgb = np.clip(wa[:, :, :3] / al, 0, 255)
-    return Image.fromarray(np.dstack([rgb, wa[:, :, 3:4]]).astype(np.uint8), "RGBA")
+
+#: 이 이상 흐린(심도) 평면은 반해상도로 워프한 뒤 키운다 — σ≥2 블러 아래에서는 차이가 안 보이고
+#: 배경 워프 비용이 약 1/4 로 준다(2026-12-03 실측, 변경 기록 참고).
+LOWRES_BLUR = 2.0
 
 
 class PlaneStack:
@@ -139,19 +143,26 @@ class PlaneStack:
             blur = float(spec.get("blur") or 0)
             if blur > 0:                                   # 심도: 먼 평면만 살짝 흐리게
                 im = im.filter(ImageFilter.GaussianBlur(blur))
-            self.planes.append((im, spec))
+            # 프리멀티플라이는 텍스처마다 한 번만(프레임마다 하면 그 자체가 렌더 시간의 1/3 이었다)
+            self.planes.append((im.convert("RGBa"), spec))
         self.bg = tuple(bg_color[:3])
 
     def render(self, cam: Camera3D, size: tuple[int, int] = (W, H)) -> Image.Image:
-        out = Image.new("RGB", size, self.bg)
+        out = Image.new("RGBA", size, self.bg + (255,))
         for tex, spec in self.planes:
             z = float(spec.get("z", CARD_Z))
             depth = cam.depth_of(spec["center"], z)
             if depth <= NEAR:
                 continue                                   # 근평면 뒤 — 그리지 않는다
-            warped = warp_texture(tex, cam.H_plane(spec["center"], spec["size"], z), size)
-            out = Image.alpha_composite(out.convert("RGBA"), warped).convert("RGB")
-        return out
+            Hm = cam.H_plane(spec["center"], spec["size"], z)
+            if float(spec.get("blur") or 0) >= LOWRES_BLUR and not spec.get("full_res"):
+                half = (max(1, size[0] // 2), max(1, size[1] // 2))
+                sx, sy = half[0] / size[0], half[1] / size[1]
+                warped = warp_texture(tex, np.diag([sx, sy, 1.0]) @ Hm, half).resize(size, Image.BILINEAR)
+            else:
+                warped = warp_texture(tex, Hm, size)
+            out = Image.alpha_composite(out, warped)
+        return out.convert("RGB")
 
 
 # ------------------------------------------------------------------- 3D 무빙

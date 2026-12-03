@@ -657,9 +657,14 @@ def caption_chunks(text: str, max_chars: int = 32) -> list[str]:
     if not src:
         return []
     sentences, cur = [], ""
-    for ch in src:
+    for i, ch in enumerate(src):
         cur += ch
         if ch in _SENT_END:
+            # 소수점(2.5L·4.8점·0.5mm)은 문장 끝이 아니다 — 숫자.숫자 사이의 점은 넘긴다.
+            # 예전에는 "2.5L이" 가 "2." / "5L이" 두 청크로 갈려 자막에 "2." 만 떴다(2026-12-03 실측).
+            if (ch == "." and 0 < i < len(src) - 1
+                    and src[i - 1].isdigit() and src[i + 1].isdigit()):
+                continue
             sentences.append(cur.strip())
             cur = ""
     if cur.strip():
@@ -701,7 +706,12 @@ def caption_chunks(text: str, max_chars: int = 32) -> list[str]:
             "없어요", "좋아요", "싫어요", "싶어요", "거예요", "줄게요")
     merged: list[str] = []
     for c in out:
-        if merged and c.split(" ")[0].startswith(glue):
+        # 2026-12-03: "…확인해야 한다는" / "것입니다." 처럼 술어 꼬리만 남은 짧은 청크가 혼자 한 화면을
+        # 차지했다(1초 간격 프레임 감사). 글자 5자 이하 꼬리는 앞 청크에 붙인다 — 자막 박스가
+        # 2줄로 접으므로 한도를 조금 넘어도 괜찮다(+10자 이내만).
+        core = re.sub(r"[\s.,!?…;:'\"]", "", c)
+        tail = merged and len(core) <= 5 and len(merged[-1]) + 1 + len(c) <= max_chars + 10
+        if merged and (c.split(" ")[0].startswith(glue) or tail):
             merged[-1] = f"{merged[-1].rstrip(' ,;')} {c}".strip()
         else:
             merged.append(c)

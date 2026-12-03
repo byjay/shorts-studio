@@ -155,6 +155,22 @@ class TestEngines(unittest.TestCase):
             self.assertLessEqual(len(c), 22)
         self.assertEqual("".join(chunks).replace(" ", ""), long.replace(" ", ""))
 
+    def test_split_text_never_splits_numbers(self):
+        # 2026-12-03: "7,150원" 이 "7," / "150원", "2.5L" 이 "2." / "5L" 로 갈려 따로 읽혔다.
+        line = "같은 세제 49개 중 중간값은 7,150원이고, 2.5L이 13개예요"
+        chunks = engines.split_text(line, max_chars=12)
+        for c in chunks:
+            self.assertLessEqual(len(c), 12)
+            self.assertFalse(c.endswith(("7,", "2.")), chunks)
+        self.assertTrue(any("7,150원이고" in c for c in chunks), chunks)
+        self.assertTrue(any("2.5L이" in c for c in chunks), chunks)
+        self.assertEqual("".join(chunks).replace(" ", ""), line.replace(" ", ""))
+        # 어절 한가운데를 자르지 않는다(공백으로 나눌 수 있는 한)
+        words = set(line.replace(",", " ").split())
+        for c in chunks:
+            for w in c.replace(",", " ").split():
+                self.assertIn(w, words, chunks)
+
     def test_split_text_short_passthrough(self):
         self.assertEqual(engines.split_text("짧은 문장", 22), ["짧은 문장"])
 
