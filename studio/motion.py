@@ -706,7 +706,12 @@ def caption_chunks(text: str, max_chars: int = 32) -> list[str]:
             "없어요", "좋아요", "싫어요", "싶어요", "거예요", "줄게요")
     merged: list[str] = []
     for c in out:
-        if merged and c.split(" ")[0].startswith(glue):
+        # 2026-12-03: "…확인해야 한다는" / "것입니다." 처럼 술어 꼬리만 남은 짧은 청크가 혼자 한 화면을
+        # 차지했다(1초 간격 프레임 감사). 글자 5자 이하 꼬리는 앞 청크에 붙인다 — 자막 박스가
+        # 2줄로 접으므로 한도를 조금 넘어도 괜찮다(+10자 이내만).
+        core = re.sub(r"[\s.,!?…;:'\"]", "", c)
+        tail = merged and len(core) <= 5 and len(merged[-1]) + 1 + len(c) <= max_chars + 10
+        if merged and (c.split(" ")[0].startswith(glue) or tail):
             merged[-1] = f"{merged[-1].rstrip(' ,;')} {c}".strip()
         else:
             merged.append(c)

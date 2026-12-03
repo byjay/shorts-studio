@@ -453,6 +453,16 @@ def _unit_particle(text: str) -> str:
     return "가"
 
 
+# 스펙 비교 서술어 (더 클 때, 더 작을 때) × (이어 말할 때, 끝낼 때)
+SPEC_COMPARE_WORDS: dict[str, tuple[tuple[str, str], tuple[str, str]]] = {
+    "": (("넉넉하고", "넉넉해요"), ("작고", "작아요")),
+    "weight_g": (("무겁고", "무거워요"), ("가볍고", "가벼워요")),
+    "power_w": (("세고", "세요"), ("낮고", "낮아요")),
+    "capacity_mah": (("넉넉하고", "넉넉해요"), ("적고", "적어요")),
+}
+NARRATION_MAX = 52
+
+
 def _narration(type_label: str, price: dict | None, spec: dict | None) -> str:
     """내레이션에 넣는 짧은 비교 한 문장 — 52자 안쪽, 해요체.
 
@@ -463,33 +473,53 @@ def _narration(type_label: str, price: dict | None, spec: dict | None) -> str:
     if not price and not spec:
         return ""
     prefix = f"같은 {type_label}"
-    parts: list[str] = []
+    # (이어 말할 때, 문장을 끝낼 때) 쌍 — 마지막 구절만 끝맺음형을 쓴다.
+    # 2026-12-03: 예전 끝맺음은 꼬리 '고'를 '요'로만 바꿔 "작요·넉넉하요·500ml요" 가 나왔다.
+    parts: list[tuple[str, str]] = []
     if price and price.get("target"):
         n, rank = price["n"], price["rank"]
         if rank == 1:
-            parts.append(f"{n}개 중 가장 싸고")
+            parts.append((f"{n}개 중 가장 싸고", f"{n}개 중 가장 싸요"))
         elif rank == 2:
-            parts.append(f"{n}개 중 두 번째로 싸고")
+            parts.append((f"{n}개 중 두 번째로 싸고", f"{n}개 중 두 번째로 싸요"))
         elif rank == 3:
-            parts.append(f"{n}개 중 세 번째로 싸고")
+            parts.append((f"{n}개 중 세 번째로 싸고", f"{n}개 중 세 번째로 싸요"))
         elif rank * 2 <= n:
-            parts.append(f"{n}개 중 낮은 편이고")
+            parts.append((f"{n}개 중 낮은 편이고", f"{n}개 중 낮은 편이에요"))
         else:
-            parts.append(f"{n}개 중 중간값은 {price['median']:,}원이고")
+            med = f"{price['median']:,}원"
+            parts.append((f"{n}개 중 중간값은 {med}이고", f"{n}개 중 중간값은 {med}이에요"))
     elif price:
-        parts.append(f"가격 중간값은 {price['median']:,}원이고")
-    if spec:
-        parts.append(f"{spec['mode_text']}{_unit_particle(str(spec['mode_text']))} {spec['mode_count']}개예요")
+        med = f"{price['median']:,}원"
+        parts.append((f"가격 중간값은 {med}이고", f"가격 중간값은 {med}이에요"))
+    # 2026-12-03: 대상 상품에 그 스펙이 없으면 분포만 읽는 문장("2.5L이 13개예요")이 됐다 —
+    # 캡슐세제 150개입 영상에서 시청자에게 아무 뜻이 없었다(렌더 실측). 대상 값이 있을 때만,
+    # 가장 흔한 값과 **비교**해서 말한다.
+    if spec and spec.get("target") is not None and spec.get("target_text"):
+        tgt, mode = float(spec["target"]), float(spec["mode"])
+        own = str(spec["target_text"])
+        vowel = _unit_particle(own) == "가"          # 읽는 소리가 모음으로 끝남
+        label = str(spec.get("label") or "용량")
+        topic = "는" if label.endswith("게") else "은"   # 무게는 / 용량은·소비전력은
+        if abs(tgt - mode) <= 1e-9:
+            mid, end = ("고", "예요") if vowel else ("이고", "이에요")
+            head = f"{label}{topic} 가장 흔한 {own}"
+            parts.append((f"{head}{mid}", f"{head}{end}"))
+        else:
+            ro = "으로" if own.endswith(("kg", "g")) else "로"   # 그램(ㅁ) 뒤만 '으로'
+            head = f"{own}{ro} 흔한 {spec['mode_text']}보다"
+            up, down = SPEC_COMPARE_WORDS.get(str(spec.get("key")), SPEC_COMPARE_WORDS[""])
+            pair = up if tgt > mode else down
+            parts.append((f"{head} {pair[0]}", f"{head} {pair[1]}"))
     if not parts:
         return ""
-    joined = ", ".join(parts)
-    if joined.endswith("싸고"):                   # 마지막이 이으면 문장을 끝낸다
-        joined = joined[:-2] + "싸요"
-    elif joined.endswith("이고"):
-        joined = joined[:-2] + "이에요"
-    elif joined.endswith("고"):
-        joined = joined[:-1] + "요"
-    return f"{prefix} {joined}"
+    joined = ", ".join([m for m, _ in parts[:-1]] + [parts[-1][1]])
+    if not price:                                  # "같은 세탁세제 용량은…" → "…세탁세제 중 용량은…"
+        prefix += " 중"
+    out = f"{prefix} {joined}"
+    if len(out) > NARRATION_MAX:                   # 10,000mAh → 10000mAh (읽는 소리는 같다)
+        out = re.sub(r"(?<=\d),(?=\d{3})", "", out)
+    return out
 
 
 def build(product: dict, *, catalog_rows: list[dict] | None = None) -> dict:

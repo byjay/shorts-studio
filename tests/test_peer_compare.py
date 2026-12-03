@@ -199,8 +199,38 @@ class NarrationTest(unittest.TestCase):
         n = self.cmp["narration"]
         self.assertIn("같은 보조배터리", n)
         self.assertIn("두 번째", n)
-        self.assertIn(self.cmp["spec"]["mode_text"], n)   # 동종에서 가장 많은 용량
+        self.assertIn(self.cmp["spec"]["mode_text"].replace(",", ""), n.replace(",", ""))
         self.assertLessEqual(len(n), 52)
+
+    def test_no_spec_phrase_when_target_lacks_the_spec(self):
+        target = dict(TARGET, reviews="슬림해서 들고 다니기 좋아요.")   # 이름·리뷰에 mAh 없음
+        cmp = PC.build(target, catalog_rows=powerbank_catalog())
+        self.assertIsNotNone(cmp["spec"])
+        self.assertNotIn(cmp["spec"]["mode_text"], cmp["narration"])
+        self.assertNotIn("mAh", cmp["narration"])
+
+    def test_sentence_endings_are_grammatical(self):
+        price = dict(target=1, n=12, rank=1, median=9900)
+        cases = [
+            (dict(key="volume_ml", label="용량", target=2500, mode=2500,
+                  target_text="2.5L", mode_text="2.5L"), "용량은 가장 흔한 2.5L이에요"),
+            (dict(key="volume_ml", label="용량", target=500, mode=500,
+                  target_text="500ml", mode_text="500ml"), "용량은 가장 흔한 500ml예요"),
+            (dict(key="volume_ml", label="용량", target=3000, mode=2500,
+                  target_text="3L", mode_text="2.5L"), "3L로 흔한 2.5L보다 넉넉해요"),
+            (dict(key="weight_g", label="무게", target=1000, mode=2000,
+                  target_text="1kg", mode_text="2kg"), "1kg으로 흔한 2kg보다 가벼워요"),
+        ]
+        for spec, tail in cases:
+            n = PC._narration("세탁세제", price, spec)
+            self.assertEqual(n, f"같은 세탁세제 12개 중 가장 싸고, {tail}")
+        self.assertEqual(PC._narration("세탁세제", None, cases[0][0]),
+                         "같은 세탁세제 중 용량은 가장 흔한 2.5L이에요")
+        self.assertEqual(PC._narration("세탁세제", dict(target=1, n=12, rank=9, median=9900), None),
+                         "같은 세탁세제 12개 중 중간값은 9,900원이에요")
+        for bad in ("작요", "하요", "ml요", "L요"):
+            for spec, _ in cases:
+                self.assertNotIn(bad, PC._narration("세탁세제", price, spec))
 
     def test_popup_is_short_and_has_a_number(self):
         s = self.cmp["short_line"]

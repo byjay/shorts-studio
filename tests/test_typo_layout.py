@@ -38,6 +38,33 @@ def test_caption_chunks_keep_decimals():
     assert chunks == ["평점 4.8점입니다.", "두께는 0.5mm예요."], chunks
 
 
+def test_caption_chunks_do_not_leave_orphan_tail():
+    # 2026-12-03: 어절 단위로 자르다 "낫습니다." 같은 술어 꼬리만 한 화면을 차지했다(1초 간격 프레임 감사).
+    chunks = M.caption_chunks("다만 한 가지, 강한 향을 싫어하신다면 무향 제품을 고르는 것이 더 낫습니다.")
+    assert chunks[-1].endswith("더 낫습니다."), chunks
+    for text in ("다만 한 가지, 강한 향을 싫어하신다면 무향 제품을 고르는 것이 더 낫습니다.",
+                 "아쉬운 점은 헹굼과 잔여물을 사용 후에 한 번 확인해야 한다는 것입니다.",
+                 "계량컵 기울이면 바닥에 주르륵, 끈적해진 적 있죠? 이제 한 알 넣으면 끝이에요."):
+        chunks = M.caption_chunks(text)
+        assert "".join(chunks).replace(" ", "").replace(",", "") == text.replace(" ", "").replace(",", ""), chunks
+        for c in chunks[1:]:
+            core = "".join(ch for ch in c if ch.isalnum())
+            assert len(core) > 5, chunks
+
+
+def test_type_reveal_runs_on_absolute_time():
+    # 2026-12-03: 타이핑이 장면 진행률(p)에 묶여 9초 장면에서는 헤드라인이 5초 넘게 다 안 보였다.
+    # 이제 일반 장면 1.8초·훅 1.0초 안에 '진행률 1.0' 에 도달한다(장면이 그보다 짧으면 예전과 같다).
+    assert P.reveal_clock(0.2, 9.0) == 1.0                      # 1.8초 지점 = 다 보임
+    assert abs(P.reveal_clock(0.1, 9.0) - 0.5) < 1e-9           # 0.9초 = 절반
+    assert abs(P.reveal_clock(0.1, 6.0, hook=True) - 0.6) < 1e-9
+    assert P.reveal_clock(0.5, 1.5) == 0.5                      # 짧은 장면은 그대로
+    assert P.reveal_clock(0.1, 9.0, ref=0.9) == 1.0             # 장면별 type_reveal_s 우선
+    assert P.reveal_clock(-0.2, 9.0) == 0.0
+    for p in (0.0, 0.05, 0.3, 0.9, 1.0):
+        assert 0.0 <= P.reveal_clock(p, 7.0) <= 1.0
+
+
 def test_headline_never_leaves_margins():
     for head in (LONG, LONG2):
         lines, size, f = M.head_layout(head, 92, M.W - M.MARGIN * 2)

@@ -221,6 +221,23 @@ def type_plan(sc: dict, lk: dict, captions: bool) -> dict:
                 popup=str(sc.get("popup", "") or ""))
 
 
+#: 타이포 리빌 기준 길이(초). kinetic_type 의 리빌 구간(헤드라인 p≤0.6, 배지 p 0.06~0.22 …)은
+#: 장면 진행도 비율이라, 기준보다 긴 장면에서는 이 길이에 맞춰 압축한다.
+#: 2026-12-03: 상품 편 장면은 6~9초라 헤드라인이 다 뜨는 데 4~5초, 가격 배지는 1~2초 걸렸고
+#: 비트가 바뀔 때마다 1초가량 제목이 빈 화면이 나왔다(1초 간격 프레임 감사). 훅은 첫 0.6초 안에
+#: 읽혀야 하므로 더 짧게 둔다. 장면/룩의 `type_reveal_s` 로 덮어쓸 수 있다.
+REVEAL_REF_S = 1.8
+REVEAL_HOOK_S = 1.0
+
+
+def reveal_clock(p: float, dur: float, hook: bool = False, ref: float | None = None) -> float:
+    """장면 진행도 p(0..1) → 타이포 리빌 진행도. 기준보다 짧은 장면은 그대로 둔다."""
+    r = float(ref or (REVEAL_HOOK_S if hook else REVEAL_REF_S))
+    if r <= 0 or dur <= r:
+        return p
+    return min(1.0, max(0.0, p) * (float(dur) / r))
+
+
 def compose_frame(now: float, timeline, cams, scenes, staged, looks,
                   captions: bool = True, safe_platform: str | None = None) -> Image.Image:
     """이 시각의 완성 프레임 1장(카메라 → 그레이드 → 타입 → 자막)."""
@@ -249,6 +266,8 @@ def compose_frame(now: float, timeline, cams, scenes, staged, looks,
     hand = sc.get("hand_drawn", lk.get("hand_drawn", True)) is not False
     prof = T.profile("hook" if idx == 0 else "type")
     pp_type = prof.p(pp, max(1, int(round(timeline[idx][2] * FPS)))) if hand else pp
+    pp_type = reveal_clock(pp_type, timeline[idx][2], hook=idx == 0,
+                           ref=sc.get("type_reveal_s") or lk.get("type_reveal_s"))
     layer = M.kinetic_type(plan["kicker"], plan["head"], pp_type, y=plan["ty"],
                            head_size=int(lk.get("head_size", 92)),
                            kicker_size=int(lk.get("kicker_size", 40)),
