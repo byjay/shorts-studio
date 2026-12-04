@@ -93,22 +93,33 @@ SPEECH_CLEAN_AF = [
 
 
 def clean_speech_af(loudnorm_i: float = -16.0, tp: float = -1.5, lra: float = 11.0,
-                    gate: bool = True, denoise: bool = True) -> str:
-    """말소리 정리 필터 문자열. 쇼츠는 -16 LUFS가 기준이다."""
-    af: list[str] = []
-    af.append("highpass=f=100")
+                    gate: bool = False, denoise: bool = False, presence: float = 1.5) -> str:
+    """말소리 정리 필터 문자열. 쇼츠는 -16 LUFS가 기준이다.
+
+    2026-12-04 실측으로 기본값을 바꿨다. 예전 기본값은
+    `highpass 100 + afftdn(nr=14, nf=-28) + agate + loudnorm` 이었는데,
+    합성음에 이 체인을 걸면 800 Hz 위 성분이 거의 사라져 "먹먹한·코맹맹이" 소리가 됐다
+    (합성음 2-4 kHz 에너지 4.0% → 0.02%, f99 3.9 kHz → 1.3 kHz).
+    잡음 게이트와 스펙트럴 게이트는 이제 **명시적으로 켜야** 걸린다.
+    대신 저역 럼블(80 Hz 이하)만 highpass 로 걷고, 명료도 대역을 살짝 올린다.
+    """
+    af: list[str] = ["highpass=f=80:poles=2"]
     if denoise:
-        af.append("afftdn=nr=14:nf=-28:tn=1")
+        # nf=-50(기본 잡음바닥). nf=-28 은 말소리 고역을 잡음으로 오인해 지운다.
+        af.append("afftdn=nr=10:nf=-50:tn=1")
     if gate:
         af.append("agate=threshold=0.018:ratio=2:range=0.05:attack=8:release=200")
+    if presence:
+        af.append("equalizer=f=240:t=q:w=1.1:g=-1.5")
+        af.append(f"equalizer=f=3000:t=q:w=1.3:g={presence}")
     if loudnorm_i is not None:
         af.append(f"loudnorm=I={loudnorm_i}:TP={tp}:LRA={lra}")
     return ",".join(af)
 
 
 def clean_speech(src: str, dst: str, sr: int = SAMPLE_RATE, loudnorm_i: float = -16.0,
-                 gate: bool = True, denoise: bool = True) -> str:
-    """레퍼런스/합성 음성 공통 후처리: 잡음·숨소리 게이트 + -16 LUFS."""
+                 gate: bool = False, denoise: bool = False) -> str:
+    """레퍼런스/합성 음성 공통 후처리: 저역 럼블 제거 + 명료도 보정 + -16 LUFS."""
     run([ffmpeg_bin(), "-y", "-v", "error", "-i", src,
          "-af", clean_speech_af(loudnorm_i, gate=gate, denoise=denoise),
          "-ac", "1", "-ar", str(sr), dst])

@@ -39,15 +39,20 @@ class FastAerialCamera:
 
     def _haze_alpha(self, po: aerial.Pose, f: float) -> float:
         """장면 평균 헤이즈 강도(0~1). 픽셀별 계산은 1080p 에서 48 ms 였고,
-        cv2.addWeighted 한 번(2 ms)과 육안 차이가 거의 없어 평균값으로 내렸다."""
-        key = (int(po.alt // 200), int(round(po.pitch)))
+        cv2.addWeighted 한 번(2 ms)과 육안 차이가 거의 없어 평균값으로 내렸다.
+
+        거리 구간은 고도에서 나온다(aerial.haze_range). 6.5 km 순항을 5 km 고정
+        구간으로 계산하면 프레임이 통째로 하늘색이 된다(2026-12-04 수리).
+        """
+        key = (int(po.alt // 100), int(round(po.pitch * 2)))
         a = self._haze_cache.get(key)
         if a is None:
             ys = np.linspace(0.0, float(self.h), 48)
             hy = aerial.horizon_y(f, po.pitch, self.h / 2)
             theta = np.maximum(np.arctan2(ys - hy, f), 1e-3)
             dist = np.minimum(po.alt / np.sin(theta), 60000.0)
-            w = np.clip((dist - 900.0) / (5200.0 - 900.0), 0.0, 1.0) ** 0.85 * 0.94
+            d0, d1 = aerial.haze_range(po.alt)
+            w = np.clip((dist - d0) / max(1.0, d1 - d0), 0.0, 1.0) ** 0.85 * 0.55
             a = float(w.mean())
             self._haze_cache[key] = a
         return a
