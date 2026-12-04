@@ -224,6 +224,26 @@ def horizon_y(f: float, pitch: float, cy: float = H / 2) -> float:
     return cy + f * math.tan(math.radians(pitch))
 
 
+def safe_pitch(f: float, h: float, margin_frac: float = 0.06) -> float:
+    """하늘이 화면에 들어오지 않는 **가장 얕은** 피치(도, 음수=아래).
+
+    지평선 y = h/2 + f·tan(pitch) 이므로, 지평선이 화면 위쪽 여백(margin)보다
+    위로 올라가려면 pitch 가 이 값보다 더 아래를 봐야 한다. 1920x1080·f=1500 이면
+    약 -17°, 1080x1920(쇼츠)이면 약 -27° 다. 렌더는 언제나 이 값보다 아래로 고정한다.
+    """
+    cy = h / 2.0
+    return math.degrees(math.atan2(-(cy - margin_frac * h), max(1e-6, f)))
+
+
+def bearing_deg(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
+    """방위각(0=북, 시계방향) — 경로 접선(진행 방향)을 구할 때 쓴다."""
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dl = math.radians(lng2 - lng1)
+    y = math.sin(dl) * math.cos(p2)
+    x = math.cos(p1) * math.sin(p2) - math.sin(p1) * math.cos(p2) * math.cos(dl)
+    return (math.degrees(math.atan2(y, x)) + 360.0) % 360.0
+
+
 def project_point(
     right: np.ndarray,
     up: np.ndarray,
@@ -265,19 +285,36 @@ def _sky() -> np.ndarray:
     return arr
 
 
-def _haze_weight(alt: float, f: float, pitch: float, d0: float = 900.0, d1: float = 5200.0) -> np.ndarray:
+def haze_range(alt: float) -> tuple[float, float]:
+    """고도에 맞춘 헤이즈 거리 구간(d0, d1).
+
+    2026-12-04 실측 수리: 예전에는 d0=900 m·d1=5200 m 고정이라, 6.5 km 순항에서는
+    화면의 **모든** 지면 픽셀이 5 km 보다 멀어 가중치가 0.94 로 포화됐다. 하늘이 아니라
+    지면을 보고 있는데도 프레임 전체가 하늘색 안개로 덮여 "빈 화면"이 나왔다.
+    안개는 고도에 비례해 멀리서 시작해야 실제 원경처럼 보인다.
+    """
+    d0 = max(1200.0, alt * 1.1)
+    d1 = max(6000.0, alt * 7.0)
+    return d0, d1
+
+
+def _haze_weight(alt: float, f: float, pitch: float, d0: float | None = None,
+                 d1: float | None = None) -> np.ndarray:
     """대기 원근법을 위한 거리별 헤이즈 가중치 배열(H//4, W//4)을 계산합니다."""
     hy = horizon_y(f, pitch)
+    dd0, dd1 = haze_range(alt)
+    d0 = dd0 if d0 is None else d0
+    d1 = dd1 if d1 is None else d1
     ys = np.linspace(2, H - 2, H // 4, dtype=np.float32)
     xs = np.linspace(2, W - 2, W // 4, dtype=np.float32)
     xv, yv = np.meshgrid(xs, ys)
-    
+
     theta = np.arctan2(yv - hy, f)
     theta = np.maximum(theta, 1e-4)
     dist = alt / np.sin(theta)
     dist = np.minimum(dist, 60000.0)
-    
-    w = np.clip((dist - d0) / (d1 - d0), 0.0, 1.0) ** 0.85 * 0.94
+
+    w = np.clip((dist - d0) / max(1.0, d1 - d0), 0.0, 1.0) ** 0.85 * 0.55
     return w.astype(np.float32)
 
 
@@ -321,6 +358,21 @@ class AerialCamera:
             
         self._sky_arr = _sky()
 
+    def heading_at(self, t: float, dt: float = 0.0025) -> float:
+        """경로 접선(진행 방향) 방위각.
+
+        웨이포인트의 headingDeg 를 그대로 믿지 않는다. 그 값은 편성 단계에서 채워지지만
+        선회 구간(중심 조준)이나 손으로 만든 경로에서는 접선과 90°까지 어긋난다.
+        실제 좌표를 앞뒤로 조금씩 샘플링해 방위각을 새로 계산하면 항상 "지금 나아가는 쪽"이다.
+        """
+        t = float(np.clip(t, 0.0, 1.0))
+        a = self.path_at(max(0.0, t - dt))
+        b = self.path_at(min(1.0, t + dt))
+        if abs(b["lat"] - a["lat"]) < 1e-9 and abs(b["lng"] - a["lng"]) < 1e-9:
+            # 제자리(호버) — 편성된 방위각을 쓴다
+            return float(self.path_at(t)["yaw"])
+        return bearing_deg(a["lat"], a["lng"], b["lat"], b["lng"])
+
     def path_at(self, t: float) -> dict:
         t = float(np.clip(t, 0.0, 1.0))
         n_pts = len(self.path)
@@ -347,21 +399,43 @@ class AerialCamera:
         return {"lat": lat, "lng": lng, "alt": alt, "yaw": yaw, "roll": roll}
 
     def pose(self, p: float) -> Pose:
+        """장면 진행도 p → 카메라 자세.
+
+        시선(yaw)의 기준은 언제나 **경로 접선(전방)** 이고, 그 위에 ±swing 도의 사인파를
+        얹는다(기본 45°, 장면당 1회). 피치는 지평선이 화면 위로 새지 않는 범위로 고정해
+        "하늘만 보이는 빈 화면"이 구조적으로 나올 수 없게 한다.
+        """
         t0 = float(self.spec.get("t0", 0.0))
         t1 = float(self.spec.get("t1", 1.0))
         ease_p = float(self.spec.get("ease_p", 1.0))
         pp = float(np.clip(p, 0.0, 1.0) ** ease_p)
-        
-        wp = self.path_at(t0 + (t1 - t0) * pp)
-        
+
+        u = t0 + (t1 - t0) * pp
+        wp = self.path_at(u)
+        forward = self.heading_at(u)
+
+        # 좌우 스윙: p=0 정면 → 1/4 좌 45° → 1/2 정면 → 3/4 우 45° → 1 정면
+        amp = float(self.spec.get("swing", 45.0))
+        cycles = float(self.spec.get("swing_cycles", 1.0))
+        phase = math.radians(float(self.spec.get("swing_phase", 180.0)))
+        swing = amp * math.sin(2.0 * math.pi * cycles * p + phase)
+        # 아주 작은 손떨림만 — 미세 흔들림이 없으면 CG 티가 나고, 크면 방향이 흔들린다.
+        jitter = float(self.spec.get("wobble", 0.12)) * 1.6 * math.sin(p * 11.0 + 1.7)
+        yaw = forward + float(self.spec.get("yaw_offset", 0.0)) + swing + jitter
+
         p_range = self.spec.get("pitch", [-52, -62])
-        pitch = p_range[0] + (p_range[1] - p_range[0]) * pp
-        
+        if isinstance(p_range, (int, float)):
+            pitch = float(p_range)
+        else:
+            pitch = float(p_range[0]) + (float(p_range[1]) - float(p_range[0])) * pp
         wob = float(self.spec.get("wobble", 0.12))
-        pitch += wob * float(np.sin(p * 21.0 + 0.7))
-        yaw = wp["yaw"] + wob * 1.4 * float(np.sin(p * 13.0 + 2.1))
+        pitch += wob * float(np.sin(p * 17.0 + 0.7))
+        # 지평선이 프레임 위로 새지 않게 한다(빈 하늘 프레임 0건 보장).
+        pitch = min(pitch, safe_pitch(self.focal(p), float(self.h)))
+
         roll = wp["roll"] * float(self.spec.get("roll_gain", 1.0))
-        
+        roll = float(np.clip(roll, -8.0, 8.0))
+
         return Pose(lat=wp["lat"], lng=wp["lng"], alt=wp["alt"], yaw=yaw, pitch=pitch, roll=roll)
 
     def focal(self, p: float) -> float:

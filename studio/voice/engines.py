@@ -29,9 +29,9 @@ from . import preprocess
 CONSENT_FLAG = "--i-have-rights"
 
 #: 로컬 CPU에서 한 프로세스가 감당할 수 있는 글자 수.
-#: 실측: 21자(3.8초 오디오) = 116초, 34자 = 300초 초과(프로세스 CPU 한도).
-#: 안전하게 22자(≈3.5초)로 잡고, 넘으면 문장/절 단위로 나눠 합성 후 이어 붙인다.
-LOCAL_MAX_CHARS = int(os.environ.get("SHORTS_TTS_MAX_CHARS", "22"))
+#: 실측(2026-12-04, 2.5 GB 박스): 22자(4초대)는 hift_decode `alloc_graph failed` 로 죽는다.
+#: 9자(2.8초)는 정상. 안전하게 10자로 잡고 넘으면 어절/절 단위로 나눈다.
+LOCAL_MAX_CHARS = int(os.environ.get("SHORTS_TTS_MAX_CHARS", "10"))
 
 
 def split_text(text: str, max_chars: int = LOCAL_MAX_CHARS) -> list[str]:
@@ -228,8 +228,11 @@ class LocalCrispASR(Engine):
         t0 = time.time()
         # 조각 사이 쉼: 0.12초는 말이 뚝뚝 끊겨 들렸다(2026-12-03 피드백). 0.18초로 넓혀
         # 사람이 한 호흡에 이어 말하는 느낌을 낸다. SHORTS_TTS_GAP 으로 조절.
-        gap_s = float(os.environ.get("SHORTS_TTS_GAP", "0.18"))
-        pieces, metas, gap = [], [], np.zeros(int(24000 * gap_s), dtype=np.float32)
+        # 2026-12-04: 10자 단위로 잘게 나누면서 조각 수가 늘어 0.12초로는 다시 뚝뚝 끊겼다.
+        # 문장 안쪽 조각은 0.12초, 문장이 바뀌는 곳은 0.28초로 둔다(대본의 마침표를 존중).
+        gap_s = float(os.environ.get("SHORTS_TTS_GAP", "0.12"))
+        sent_gap_s = float(os.environ.get("SHORTS_TTS_SENT_GAP", "0.28"))
+        pieces, metas = [], []
         with tempfile.TemporaryDirectory() as td:
             for i, c in enumerate(chunks):
                 tmp = os.path.join(td, f"c{i:02d}.wav")
@@ -238,7 +241,10 @@ class LocalCrispASR(Engine):
                 x, sr = preprocess.read_wav(tmp)
                 pieces.append(x.astype(np.float32))
                 if i != len(chunks) - 1:
-                    pieces.append(gap)
+                    # 조각이 문장부호로 끝나면 숨을 쉬고, 아니면 단어 사이 정도로 짧게
+                    tail = c.rstrip()[-1:] if c.strip() else ""
+                    g = sent_gap_s if tail in ".!?。？！,，、" else gap_s
+                    pieces.append(np.zeros(int(24000 * g), dtype=np.float32))
         merged = np.concatenate(pieces)
         os.makedirs(os.path.dirname(os.path.abspath(out_path)) or ".", exist_ok=True)
         preprocess.write_wav(out_path, merged, 24000)

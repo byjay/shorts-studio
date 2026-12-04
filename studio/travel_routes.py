@@ -136,10 +136,17 @@ def cruise_altitude(distance_km: float) -> float:
 def flight_path(from_key: str, to_key: str, cruise_m: float | None = None, n: int = 96) -> list[dict]:
     """이륙 → 순항 → 하강. 거리로 순항 고도를 정한다."""
     a, b = TD.city(from_key), TD.city(to_key)
-    dist = TD.haversine_km(a["lat"], a["lng"], b["lat"], b["lng"])
+    return flight_path_coords(a["lat"], a["lng"], b["lat"], b["lng"], cruise_m=cruise_m, n=n)
+
+
+def flight_path_coords(lat1: float, lng1: float, lat2: float, lng2: float,
+                       cruise_m: float | None = None, n: int = 96,
+                       landmark_name: str = "") -> list[dict]:
+    """좌표 두 점 사이의 이륙→순항→하강 경로(도시 키 없이 랜드마크끼리도 잇는다)."""
+    dist = TD.haversine_km(lat1, lng1, lat2, lng2)
     cruise = float(cruise_m or cruise_altitude(dist))
     pts = []
-    for i, (lat, lng) in enumerate(great_circle(a["lat"], a["lng"], b["lat"], b["lng"], n)):
+    for i, (lat, lng) in enumerate(great_circle(lat1, lng1, lat2, lng2, n)):
         t = i / n
         if t < 0.18:
             alt = 900.0 + (cruise - 900.0) * _smooth(t / 0.18)
@@ -148,8 +155,94 @@ def flight_path(from_key: str, to_key: str, cruise_m: float | None = None, n: in
         else:
             alt = cruise + (1200.0 - cruise) * _smooth((t - 0.75) / 0.25)
         pts.append({"lat": lat, "lng": lng, "altitudeMeters": alt,
-                    "landmarkName": f"{a['name_ko']} → {b['name_ko']}"})
+                    "landmarkName": landmark_name})
     return with_metrics(pts)
+
+
+def leg_from(lat: float, lng: float, bearing_deg_: float, length_m: float,
+             alt0: float, alt1: float, n: int = 48, landmark_name: str = "") -> list[dict]:
+    """한 점에서 방위각 방향으로 뻗는 직선 구간 — 전방 시점 장면의 기본 단위."""
+    pts = []
+    for i in range(n + 1):
+        t = i / n
+        d = length_m * t
+        la, ln = _offset(lat, lng, bearing_deg_, d)
+        pts.append({"lat": la, "lng": ln, "altitudeMeters": alt0 + (alt1 - alt0) * t,
+                    "landmarkName": landmark_name})
+    return with_metrics(pts)
+
+
+def leg_to(lat: float, lng: float, bearing_deg_: float, length_m: float,
+           alt0: float, alt1: float, n: int = 48, landmark_name: str = "") -> list[dict]:
+    """목적지(lat,lng)로 **들어가는** 직선 구간. bearing 은 접근 방위(목적지에서 본 반대).
+
+    `bearing_deg_` 방향으로 length_m 떨어진 점에서 출발해 목적지에 닿는다. 랜드마크가
+    화면 정면에 계속 커지므로 "저 앞으로 다가옵니다" 나레이션과 화면이 맞는다.
+    """
+    la, ln = _offset(lat, lng, (bearing_deg_ + 180.0) % 360.0, length_m)
+    return leg_from(la, ln, bearing_deg_, length_m, alt0, alt1, n=n,
+                    landmark_name=landmark_name)
+
+
+def _offset(lat: float, lng: float, bearing_deg_: float, dist_m: float) -> tuple[float, float]:
+    """구면 위 한 점에서 방위각·거리만큼 이동한 좌표."""
+    br = math.radians(bearing_deg_)
+    la1, ln1 = math.radians(lat), math.radians(lng)
+    dr = dist_m / R_EARTH_M
+    la2 = math.asin(math.sin(la1) * math.cos(dr) + math.cos(la1) * math.sin(dr) * math.cos(br))
+    ln2 = ln1 + math.atan2(math.sin(br) * math.sin(dr) * math.cos(la1),
+                           math.cos(dr) - math.sin(la1) * math.sin(la2))
+    return math.degrees(la2), (math.degrees(ln2) + 540.0) % 360.0 - 180.0
+
+
+def _coast_spec(points: list[dict], alt_mid: float, size: tuple[int, int],
+                pitch: tuple[float, float] = (-30.0, -36.0)) -> dict:
+    """해안 접근 — 바다와 육지가 같이 걸리게 살짝 틀고 스윙을 줄인다(빈 바다 프레임 방지)."""
+    spec = forward_spec(points, alt_mid, pitch=pitch, tiles=16, size=size, swing=28.0)
+    spec["yaw_offset"] = 12.0
+    return spec
+
+
+def _sea_spec(points: list[dict], alt_mid: float, size: tuple[int, int]) -> dict:
+    """바다 위 순항 — 좌우가 모두 바다라 ±45° 스윙은 절반이 빈 바다가 된다.
+
+    해안이 화면 오른쪽에 걸리도록 10° 틀고 스윙은 30°로 줄인다. 엔진 기본값은 45° 그대로다.
+    """
+    spec = forward_spec(points, alt_mid, pitch=(-28.0, -32.0), tiles=16, size=size, swing=30.0)
+    spec["yaw_offset"] = 10.0
+    return spec
+
+
+def path_length_m(points: list[dict]) -> float:
+    return float(points[-1].get("distanceFromStartMeters", 0.0)) if points else 0.0
+
+
+def forward_spec(points: list[dict], alt_mid: float, pitch: tuple[float, float] = (-36.0, -42.0),
+                 tiles: int = 16, swing: float = 45.0, extra_m: float = 0.0,
+                 size: tuple[int, int] = (1920, 1080), f: float = 1500.0) -> dict:
+    """전방 시점 장면 spec — 화면이 실제로 보는 지상 폭을 덮게 줌을 정한다.
+
+    예전처럼 고도만 보고 줌을 정하면 300 km 횡단 장면에서 모자이크가 경로를 못 덮어
+    프레임 위쪽이 하늘로 떴다(2026-12-03 영상의 빈 화면). 덮어야 할 폭은
+    **경로 길이 + 화면 위쪽 모서리가 보는 거리×2** 다.
+
+    화면 위쪽 모서리의 시선이 지평선 아래로 내려간 각도는
+        θ = |pitch| - atan(h/2 / f)
+    이므로(지평선이 프레임 밖에 있을 때), 위성 타일은 alt/tan(θ) 너머까지 필요하다.
+    코너는 좌우로도 벌어져 그만큼 더 멀리 본다.
+    """
+    w, h = size
+    p_shallow = min(abs(float(x)) for x in pitch) if not isinstance(pitch, (int, float)) else abs(float(pitch))
+    top_deg = p_shallow - math.degrees(math.atan2(h / 2.0, f))
+    top_deg = max(3.0, min(80.0, top_deg))
+    far_corner = alt_mid / math.tan(math.radians(top_deg)) / math.cos(math.atan2(w / 2.0, f))
+    span = (path_length_m(points) + 2.0 * far_corner + extra_m) * 1.06
+    spec = aerial_spec(points, alt_mid, span_m=span, tiles=tiles, pitch=pitch)
+    spec["swing"] = float(swing)
+    spec["swing_cycles"] = 1.0
+    spec["f"] = f
+    return spec
+
 
 
 def zoom_for_alt(alt_m: float) -> tuple[int, int]:
@@ -285,42 +378,62 @@ def build_episode(a_key: str = "busan", b_key: str = "jeju", fmt: str = "long",
 
     lines = _lines_for(a, b, r["distance_km"], r["cruise_m"])
     alt_km = f"{r['cruise_m'] / 1000:.1f}"
-    z0 = sum(p["altitudeMeters"] for p in orbit(a["lat"], a["lng"], 2600, 1.15, 900, 650)) / 65.0
-    dep_r, arr_r, glide_r = 2600.0, 2400.0, 900.0
-    dep = orbit(a["landmark"]["lat"], a["landmark"]["lng"], dep_r, 1.15, 900, 650, landmark_name=a["landmark"]["name"])
-    arr = orbit(b["landmark"]["lat"], b["landmark"]["lng"], arr_r, 1.0, 2600, 700, landmark_name=b["landmark"]["name"])
-    glide = orbit(b["landmark"]["lat"], b["landmark"]["lng"], glide_r, 0.6, 340, 320, landmark_name=b["landmark"]["name"])
-    span_dep = 2.4 * dep_r + 3.0 * 900
-    span_arr = 2.4 * arr_r + 3.0 * 2600
-    span_glide = 2.4 * glide_r + 3.0 * 340
-    span_cruise = 1.25 * r["distance_km"] * 1000.0
-    fly = flight_path(a_key, b_key, r["cruise_m"])
-    fly_out = fly[:max(2, int(len(fly) * 0.62))]
-    fly_in = fly[max(0, int(len(fly) * 0.55)):]
+    # ── 장면 궤적: "전방 시점" 으로 다시 짰다(2026-12-04).
+    # 예전에는 300 km 노선 전체를 30초에 횡단하는 궤적 + 랜드마크 중심 선회를 썼다.
+    # 결과: (1) 모자이크가 경로를 못 덮어 하늘만 보이는 프레임, (2) 선회 중 접선이 계속
+    # 돌아 측면만 보이는 구간. 이제 장면마다 **짧은 직선 구간**을 날고, 카메라는 그 접선을
+    # 기준으로 ±45° 스윙한다. 모자이크는 "구간 길이 + 시야 거리"로 크기를 잡아 항상 덮는다.
+    dep_name = a["landmark"]["name"]
+    arr_name = b["landmark"]["name"]
+    dep_lat, dep_lng = a["landmark"]["lat"], a["landmark"]["lng"]
+    arr_lat, arr_lng = b["landmark"]["lat"], b["landmark"]["lng"]
+    route_bearing = bearing(dep_lat, dep_lng, arr_lat, arr_lng)
+    approach_bearing = 245.0          # 제주 동해안 쪽(바다)에서 해안으로 들어오는 각
 
+    dep = leg_from(dep_lat, dep_lng, route_bearing, 5000.0, 780.0, 1150.0,
+                   landmark_name=dep_name)
+    cruise_key = "mid" if long else "in"
+    cruise_len = 9000.0 if long else 7000.0
+    cruise_from_t = 0.95 if long else 0.96
+    # 노선(랜드마크→랜드마크) 위 한 점에서 목적지 쪽으로 직선 순항 — 제주 해안이 정면에 걸리게
+    clat, clng = slerp(dep_lat, dep_lng, arr_lat, arr_lng, cruise_from_t)
+    cruise = leg_from(clat, clng, bearing(clat, clng, arr_lat, arr_lng), cruise_len,
+                      r["cruise_m"], r["cruise_m"] - 300.0, n=64,
+                      landmark_name=f"{a['name_ko']} → {b['name_ko']}")
+    desc = leg_to(arr_lat, arr_lng, approach_bearing, 4000.0, 2600.0, 1100.0,
+                  n=64, landmark_name=arr_name)
+    glide_start = _offset(arr_lat, arr_lng, (approach_bearing + 180.0) % 360.0, 600.0)
+    glide = leg_from(glide_start[0], glide_start[1], approach_bearing, 300.0, 340.0, 325.0,
+                     n=48, landmark_name=arr_name)
+
+    size = (1920, 1080) if long else (1080, 1920)
     scenes: list[dict] = []
     if long:
-        scenes.append({"kind": "aerial", "aerial": aerial_spec(dep, 780, span_m=span_dep, tiles=16),
+        scenes.append({"kind": "aerial",
+                       "aerial": forward_spec(dep, 950, pitch=(-40.0, -46.0), tiles=16, size=size),
                        "line": lines[0], "onscreen": f"{a['name_ko']} → {b['name_ko']}",
                        "kicker": "이륙", "chapter": f"01 {a['name_ko']} 출발",
-                       "hud_left": f"{a['name_ko']} · 상공", "hud_right": "고도 780 m · 0 km",
+                       "hud_left": f"{a['name_ko']} · {dep_name}", "hud_right": "고도 0.9 km · 0 km",
                        "min_s": durs[0]})
-        scenes.append({"kind": "aerial", "aerial": aerial_spec(fly_out, r["cruise_m"], span_m=span_cruise, tiles=10, pitch=(-32.0, -38.0)),
+        scenes.append({"kind": "aerial",
+                       "aerial": _sea_spec(cruise, r["cruise_m"], size),
                        "line": lines[1], "onscreen": f"바다 위 {round(r['distance_km'])} km",
                        "kicker": "순항", "chapter": f"02 {a['name_ko']}에서 {b['name_ko']}로",
                        "hud_left": f"{a['name_ko']} → {b['name_ko']}",
                        "hud_right": f"고도 {alt_km} km · {round(r['distance_km'] * 0.5)} km",
                        "min_s": durs[1]})
-        scenes.append({"kind": "aerial", "aerial": aerial_spec(arr, 1600, span_m=span_arr, tiles=16),
-                       "line": lines[2], "onscreen": b["landmark"]["name"],
+        scenes.append({"kind": "aerial",
+                       "aerial": _coast_spec(desc, 1700, size),
+                       "line": lines[2], "onscreen": arr_name,
                        "kicker": "하강", "chapter": f"03 {b['name_ko']} 도착",
                        "hud_left": f"{b['name_ko']} · 접근",
-                       "hud_right": f"고도 1.6 km · {round(r['distance_km'])} km",
+                       "hud_right": f"고도 1.7 km · {round(r['distance_km'])} km",
                        "min_s": durs[2]})
-        scenes.append({"kind": "aerial", "aerial": aerial_spec(glide, 330, span_m=span_glide, tiles=12),
+        scenes.append({"kind": "aerial",
+                       "aerial": forward_spec(glide, 330, pitch=(-40.0, -42.0), tiles=16, size=size),
                        "line": lines[3], "onscreen": f"{b['name_ko']}의 아침",
                        "kicker": "도착", "chapter": f"04 {b['name_ko']}",
-                       "hud_left": f"{b['name_ko']} · 지상", "hud_right": "고도 330 m",
+                       "hud_left": f"{b['name_ko']} · {arr_name}", "hud_right": "고도 330 m",
                        "min_s": durs[3]})
         if products:
             p1 = _product_for(a_key, b_key, r["distance_km"], r["profile"], 0)
@@ -330,17 +443,20 @@ def build_episode(a_key: str = "busan", b_key: str = "jeju", fmt: str = "long",
             if p2:
                 scenes[2]["product"] = p2
     else:
-        scenes.append({"kind": "aerial", "aerial": aerial_spec(dep, 780, span_m=span_dep, tiles=16),
+        scenes.append({"kind": "aerial",
+                       "aerial": forward_spec(dep, 950, pitch=(-40.0, -46.0), tiles=16, size=size),
                        "line": lines[0], "onscreen": f"{a['name_ko']} → {b['name_ko']}",
                        "kicker": "이륙", "chapter": f"01 {a['name_ko']}",
-                       "hud_left": f"{a['name_ko']}", "hud_right": "고도 780 m", "min_s": durs[0]})
-        scenes.append({"kind": "aerial", "aerial": aerial_spec(fly_in, r["cruise_m"], span_m=span_cruise, tiles=10, pitch=(-30.0, -36.0)),
+                       "hud_left": f"{a['name_ko']}", "hud_right": "고도 950 m", "min_s": durs[0]})
+        scenes.append({"kind": "aerial",
+                       "aerial": _sea_spec(cruise, r["cruise_m"], size),
                        "line": lines[1], "onscreen": f"{round(r['distance_km'])} km",
                        "kicker": "순항", "chapter": "02 이동",
                        "hud_left": f"{a['name_ko']} → {b['name_ko']}",
                        "hud_right": f"고도 {alt_km} km", "min_s": durs[1]})
-        scenes.append({"kind": "aerial", "aerial": aerial_spec(arr, 1600, span_m=span_arr, tiles=16),
-                       "line": lines[3], "onscreen": b["landmark"]["name"],
+        scenes.append({"kind": "aerial",
+                       "aerial": _coast_spec(desc, 1600, size, pitch=(-30.0, -34.0)),
+                       "line": lines[3], "onscreen": arr_name,
                        "kicker": "도착", "chapter": f"03 {b['name_ko']}",
                        "hud_left": f"{b['name_ko']}", "hud_right": "고도 1.6 km", "min_s": durs[2]})
         if products:
